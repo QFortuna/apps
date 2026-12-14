@@ -4,25 +4,6 @@
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
   let deck = [], last = -1, shown = 0, cur = 0;
-  // Tempo dei 60 carte: parte quando compare la prima carta del giro, si ferma quando si passa la 60ª.
-  const recordEl = document.getElementById('record');
-  const tempoEl = document.getElementById('tempo');
-  const CHIAVE = 'makebreak-record';
-  let inizio = 0;
-  function fmt(ms) {
-    const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
-    const ss = String(s).padStart(2, '0');
-    return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
-  }
-  function leggiRecord() { try { return parseInt(localStorage.getItem(CHIAVE), 10) || 0; } catch (e) { return 0; } }
-  function mostraRecord() { const r = leggiRecord(); recordEl.textContent = r ? 'record ' + fmt(r) : ''; }
-  function giroFinito(ms) {
-    tempoEl.textContent = 'tempo ' + fmt(ms);
-    const r = leggiRecord();
-    if (!r || ms < r) { try { localStorage.setItem(CHIAVE, String(Math.round(ms))); } catch (e) {} }
-    mostraRecord();
-  }
-  mostraRecord();
 
   // disegna la carta corrente adattandola alle dimensioni attuali della finestra
   function draw() {
@@ -45,11 +26,7 @@
   }
 
   function next() {
-    const ora = performance.now();
-    if (!deck.length) {
-      if (shown === CARDS.length) giroFinito(ora - inizio); // appena passata la 60ª carta
-      deck = shuffle(); shown = 0; inizio = ora;
-    }
+    if (!deck.length) { deck = shuffle(); shown = 0; }
     const i = deck.pop(); last = i; shown++;
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
