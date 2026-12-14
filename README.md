@@ -6,4 +6,4 @@ This page is only an **automatic card picker**. It shows one random card from th
 
 *Unofficial personal tool, not affiliated with Ravensburger.*
 
-**Open:** [qfortuna.github.io/alfabetico/makebreak/](https://qfortuna.github.io/alfabetico/makebreak/)
+**Open:** [qfortuna.github.io/apps/makebreak/](https://qfortuna.github.io/apps/makebreak/)
