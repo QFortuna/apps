@@ -130,7 +130,7 @@
     s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => s.classList.remove('lampo'), 900);
-    setTimeout(() => lampeggia(mio), 1800 + Math.random() * 1700);
+    setTimeout(() => lampeggia(mio), 500 + Math.pow(Math.random(), 1.5) * 5500); // irregular gap, 0.5-6 s, often short
   }
   function mostraHome() {
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
