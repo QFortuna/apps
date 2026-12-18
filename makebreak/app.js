@@ -63,6 +63,7 @@
 
   function mostraTempi() {
     const m = giroN ? giroSum / giroN / 1000 : null;
+    if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify(m)); } catch (e) {} }
     tempoEl.textContent = 'Avg ' + (m == null ? '—' : fmt(m));
     let t = 'Prev ' + (prev == null ? '—' : fmt(prev));
     if (prev != null && m != null) {
@@ -102,11 +103,25 @@
     mostraTempi();
   }
 
+  // Start screen: title, all cards as small thumbnails, last average time. Tap anywhere to start.
+  const home = document.getElementById('home');
+  let ultima = null;
+  try { ultima = JSON.parse(localStorage.getItem('mb-last-avg')); } catch (e) {}
+  home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
+    CARDS.map(c => MB.cardSvg(c)).join('') + '</div>' +
+    '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
+    '<div class="invito">Tap to start</div>';
+  function avvia() {
+    document.body.classList.remove('casa');
+    home.remove();
+    next();
+  }
+  home.addEventListener('click', avvia);
+
   stage.addEventListener('click', () => { next(); });
   document.addEventListener('keydown', e => {
-    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (document.body.classList.contains('casa')) avvia(); else next(); }
   });
-  next();
 
   // Versione (da ?v=N dello script) e ora del primo avvio di quella versione su questo telefono.
   (function () {
