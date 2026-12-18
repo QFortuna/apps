@@ -125,6 +125,15 @@
   }
   adatta();
   window.addEventListener('resize', adatta);
+  // After the cascade, one random card gives a short, soft flash every 1.5-3 s.
+  function lampeggia() {
+    if (!home.isConnected) return;
+    const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
+    s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
+    setTimeout(() => s.classList.remove('lampo'), 700);
+    setTimeout(lampeggia, 1500 + Math.random() * 1500);
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(lampeggia, 2600);
   function avvia() {
     document.body.classList.remove('casa');
     home.remove();
