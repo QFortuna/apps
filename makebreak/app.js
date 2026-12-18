@@ -46,6 +46,19 @@
   next();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const aveva = !!navigator.serviceWorker.controller;
+    let mostrato = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!aveva || mostrato) return; // prima installazione: niente banner
+      mostrato = true;
+      const b = document.createElement('button');
+      b.id = 'aggiorna';
+      b.textContent = 'Aggiornamento disponibile, tocca per ricaricare';
+      b.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+      document.body.appendChild(b);
+    });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
   }
 })();
