@@ -237,13 +237,19 @@
       const d = ultima - prec;
       diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + ms(Math.abs(d));
     }
+    // thin open chevron next to "Last": up = slower than the previous round, down = faster
+    let freccia = '';
+    if (typeof ultima === 'number' && typeof prec === 'number' && ultima !== prec) {
+      const su = ultima > prec;
+      freccia = ' <svg class="freccia" viewBox="0 0 10 6" width="11" height="7" aria-hidden="true"><path d="' + (su ? 'M1 5.2 5 1.2 9 5.2' : 'M1 .8 5 4.8 9 .8') + '" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="stat">' + (typeof ultima === 'number'
         ? '<div class="media sotto" id="copia">Avg time per card</div>' +
-          '<div class="media">Last: ' + num(ultima) + '</div>' +
+          '<div class="media">Last: ' + num(ultima) + freccia + '</div>' +
           '<div class="media">Previous: ' + num(prec) + diff + '</div>'
         : '<div class="media sotto" id="copia">No full round recorded yet</div>') + '</div>';
     griglia = home.querySelector('.griglia');
