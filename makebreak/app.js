@@ -249,7 +249,7 @@
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="stat">' + (typeof ultima === 'number'
         ? '<div class="media sotto" id="copia">Avg time per card</div>' +
-          '<div class="media">Last: ' + num(ultima) + freccia + '</div>' +
+          '<div class="media">Last:' + freccia + ' ' + num(ultima) + '</div>' +
           '<div class="media">Previous: ' + num(prec) + diff + '</div>'
         : '<div class="media sotto" id="copia">No full round recorded yet</div>') + '</div>';
     griglia = home.querySelector('.griglia');
