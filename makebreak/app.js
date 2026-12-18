@@ -124,9 +124,14 @@
   }
   window.addEventListener('resize', adatta);
   // After the cascade, one random card pops up softly every 1.8-3.5 s.
+  let recenti = [];
   function lampeggia(mio) {
     if (mio !== giro || !document.body.classList.contains('casa')) return;
-    const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
+    // never pick one of the last 12 animated cards (no repeats, no overlap on the same card)
+    let k;
+    do { k = Math.floor(Math.random() * griglia.children.length); } while (recenti.includes(k));
+    recenti.push(k); if (recenti.length > 12) recenti.shift();
+    const s = griglia.children[k];
     s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
     const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
@@ -144,7 +149,7 @@
       const d = ultima - prec;
       diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + fmt(Math.abs(d));
     }
-    giro++; const mio = giro;
+    giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="media titolo">Full round</div>' +
