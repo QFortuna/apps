@@ -39,9 +39,7 @@
   #home .media.titolo { margin-bottom: 0; opacity: .75; font-size: .85rem; }
   #home .media.sotto { margin: 0 0 6px; opacity: .6; font-size: .75rem; }
   #home .media + .media:not(.titolo):not(.sotto) { margin-top: 2px; }
-  #home .invito { flex: 0 0 auto; margin: 0 0 8px; font-size: 1.05rem; animation: respiro 2.6s ease-in-out infinite; }
-  @keyframes respiro { 0%,100% { opacity: .2; letter-spacing: .02em; } 50% { opacity: 1; letter-spacing: .09em; } }
-  @media (prefers-reduced-motion: reduce) { #home .invito { animation: none; opacity: .8; } }
+  #home .invito { flex: 0 0 auto; margin: 0 0 8px; font-size: 1.05rem; }
   @keyframes cascata { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
   #home .griglia svg { animation: cascata .45s ease-out backwards; animation-delay: calc(var(--i) * 25ms); }
   @keyframes lampo {
@@ -75,8 +73,8 @@
     <div id="info"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=51"></script>
-  <script src="render.js?v=51"></script>
-  <script src="app.js?v=51"></script>
+  <script src="cards.js?v=52"></script>
+  <script src="render.js?v=52"></script>
+  <script src="app.js?v=52"></script>
 </body>
 </html>

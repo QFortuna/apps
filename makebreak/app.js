@@ -162,6 +162,23 @@
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 500 + Math.pow(Math.random(), 1.5) * 5500); // irregular gap, 0.5-6 s, often short
   }
+  // "tap to start": fully random pulse. Each step picks a random target (opacity, tiny scale) and a random duration.
+  function respira(el, mio) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = (a, b) => a + Math.random() * (b - a);
+    let o = 1, sc = 1, su = true;
+    (function passo() {
+      if (mio !== giro || !el.isConnected) return;
+      su = !su; // alternate fading down / up, with random depth each time
+      const o2 = su ? r(0.7, 1) : r(0.08, 0.55);
+      const sc2 = r(0.97, 1.04);
+      const dur = r(900, 2600);
+      const an = el.animate([{ opacity: o, transform: 'scale(' + sc + ')' }, { opacity: o2, transform: 'scale(' + sc2 + ')' }],
+        { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+      o = o2; sc = sc2;
+      an.onfinish = passo;
+    })();
+  }
   function mostraHome() {
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
     const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
@@ -184,6 +201,7 @@
     const copia = home.querySelector('#copia'); // tap the heading to copy the raw timing log
     copia.addEventListener('click', e => { e.stopPropagation(); exportLog(copia); });
     document.body.classList.add('casa');
+    respira(home.querySelector('.invito'), mio);
     adatta();
     // cascade done: stop the entrance animation for good (otherwise it would replay after each pop)
     setTimeout(() => { if (mio === giro) griglia.classList.add('pronto'); }, 2500);
