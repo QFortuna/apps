@@ -29,7 +29,7 @@
   #ieri, #versione { flex: 0 0 auto; }
   #info { flex: 1 1 auto; text-align: center; }
   #tempo { flex: 0 0 auto; }
-  #versione { background: none; border: 0; padding: 0 0 0 4px; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
+  #versione { background: none; border: 0; padding: 0 4px 0 0; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
   #ieri, #tempo { font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
@@ -41,14 +41,14 @@
 <body>
   <main id="stage" aria-live="polite" role="button" tabindex="0" aria-label="Tocca per la prossima carta"></main>
   <footer>
+    <button id="versione" type="button" aria-label="Versione dell'app"></button>
     <div id="ieri"></div>
     <div id="info"></div>
     <div id="tempo"></div>
-    <button id="versione" type="button" aria-label="Versione dell'app"></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=18"></script>
-  <script src="render.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="cards.js?v=19"></script>
+  <script src="render.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
