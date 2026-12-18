@@ -4,7 +4,7 @@
   "description": "Mostra una carta casuale del gioco Make 'n' Break.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#5a3a1c",
   "theme_color": "#f4a24f",
