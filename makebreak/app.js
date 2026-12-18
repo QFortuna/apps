@@ -68,7 +68,7 @@
   }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
-  // (different blocks always stay different colors). All-white cards stay white but may be mirrored left/right.
+  // (different blocks always stay different colors). Every card may also be mirrored left/right (all-white cards only get the mirror).
   // Chosen when the start screen appears, so thumbnails and the round that follows match.
   // The real set has exactly 8 bricks, all different: white, red, orange, yellow, green, brown, blue, dark blue.
   // The card data uses three blue codes (B, C, V) but never more than two on one card, so they are folded into
@@ -78,12 +78,11 @@
   function nuoviColori() {
     return CARDS.map(c => {
       const bars = c.r.split(';').map(t => t.trim()).filter(Boolean).map(t => t.split(/\s+/));
-      if (bars.every(b => b[0] === 'W')) {
-        if (Math.random() < .5) bars.forEach(b => { // mirror: x -> -x (a bar along x covers x..x+L)
-          const L = b[5] ? +b[5] : 3, x = +b[2];
-          b[2] = String(-(x + (b[1] === 'x' ? L : 1)));
-        });
-      } else {
+      if (Math.random() < .5) bars.forEach(b => { // random mirror (all cards): x -> -x (a bar along x covers x..x+L)
+        const L = b[5] ? +b[5] : 3, x = +b[2];
+        b[2] = String(-(x + (b[1] === 'x' ? L : 1)));
+      });
+      if (!bars.every(b => b[0] === 'W')) {
         const blues = Object.keys(BLU).filter(k => bars.some(b => b[0] === k)).sort((x, y) => BLU[x] - BLU[y]);
         const fold = {}; // original blue code -> one of the two real blues
         blues.forEach((k, i) => { fold[k] = blues.length === 2 ? PAL[6 + i] : (k === 'V' ? 'V' : 'B'); });
