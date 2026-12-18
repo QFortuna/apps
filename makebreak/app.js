@@ -208,13 +208,14 @@
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
     s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => { // when the pop ends, the card gets new random colors and a random mirror (same logic as a new round)
+    setTimeout(() => { // at the peak of the pop (enlarged, glowing) the card gets new random colors and a random mirror
       if (mio !== giro || !s.isConnected) return;
       R[k] = variante(CARDS[k]);
       const t = document.createElement('div');
-      t.innerHTML = MB.cardSvg(R[k]).replace('<svg ', '<svg style="--i:' + k + '" ');
-      s.replaceWith(t.firstElementChild);
-    }, dur + 50);
+      t.innerHTML = MB.cardSvg(R[k]);
+      s.innerHTML = t.firstElementChild.innerHTML; // same <svg> element, so the running animation is not interrupted
+    }, dur * 0.3);
+    setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
   }
   // "tap to start": fully random pulse. Each step picks a random target (opacity, tiny scale) and a random duration.
