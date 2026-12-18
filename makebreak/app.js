@@ -147,8 +147,9 @@
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="media">Last full round: ' + num(ultima) + '</div>' +
-      '<div class="media">Previous full round: ' + num(prec) + diff + '</div>' +
+      '<div class="media titolo">Full round</div>' +
+      '<div class="media">Last: ' + num(ultima) + '</div>' +
+      '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
       '<div class="invito">Tap to start</div>';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
