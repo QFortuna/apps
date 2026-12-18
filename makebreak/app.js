@@ -130,9 +130,11 @@
     if (!home.isConnected) return;
     const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => s.classList.remove('lampo'), 700);
+    setTimeout(() => s.classList.remove('lampo'), 400);
     setTimeout(lampeggia, 1500 + Math.random() * 1500);
   }
+  // cascade done: stop the entrance animation for good (otherwise it would replay after each flash)
+  setTimeout(() => griglia.classList.add('pronto'), 2500);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(lampeggia, 2600);
   function avvia() {
     document.body.classList.remove('casa');
