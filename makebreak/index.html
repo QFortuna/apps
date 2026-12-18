@@ -35,6 +35,9 @@
   #home .griglia svg { display: block; width: 100%; height: auto; border-radius: 4px; }
   #home .media { flex: 0 0 auto; margin: 8px 0 2px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   #home .invito { flex: 0 0 auto; opacity: .65; font-size: .8rem; }
+  @keyframes cascata { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
+  #home .griglia svg { animation: cascata .45s ease-out backwards; animation-delay: calc(var(--i) * 25ms); }
+  @media (prefers-reduced-motion: reduce) { #home .griglia svg { animation: none; } }
   body.casa #stage, body.casa #ieri, body.casa #info, body.casa #tempo { display: none; }
   #info { flex: 1 1 auto; text-align: center; }
   #tempo { flex: 0 0 auto; }
@@ -57,8 +60,8 @@
     <div id="tempo"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=25"></script>
-  <script src="render.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="cards.js?v=26"></script>
+  <script src="render.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
