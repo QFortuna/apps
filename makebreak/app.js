@@ -11,7 +11,7 @@
   // if the app stayed in the foreground (fast flipping or long pauses don't count).
   // Right: average of the current round (resets after each full round of cards).
   // Left: average of the previous round and how the current round compares to it.
-  const MIN_MS = 5000, MAX_MS = 60000, KEY = 'mb-prev-round';
+  const MIN_MS = 2000, MAX_MS = 60000, KEY = 'mb-prev-round';
   let t0 = 0, nascosta = false, giroSum = 0, giroN = 0, prev = null;
   try { prev = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   document.addEventListener('visibilitychange', () => { if (document.hidden) nascosta = true; });
@@ -133,22 +133,26 @@
     setTimeout(() => lampeggia(mio), 1800 + Math.random() * 1700);
   }
   function mostraHome() {
-    // Last average = latest round average; compared with the round finished just before it (faster = minus).
-    let ultima = null, base = null;
+    // Last = latest round average (also a round left half-way), Previous = the one before it.
+    // If the page was reloaded mid-round, that unfinished round's saved average counts as "last".
+    let ultima = null, prec = null;
     try {
       let l = JSON.parse(localStorage.getItem('mb-last-avg'));
-      if (typeof l === 'number') l = { v: l, r: storia.length };
-      if (l && typeof l.v === 'number') { ultima = l.v; base = storia[l.r - 1]; }
+      if (typeof l === 'number') l = null;
+      if (l && typeof l.v === 'number' && l.r >= storia.length) { ultima = l.v; prec = storia[storia.length - 1]; }
+      else { ultima = storia[storia.length - 1]; prec = storia[storia.length - 2]; }
     } catch (e) {}
-    let testo = typeof ultima === 'number' ? fmt(ultima) : '\u2014';
-    if (typeof ultima === 'number' && typeof base === 'number') {
-      const d = ultima - base;
-      testo += ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + fmt(Math.abs(d));
+    const num = x => typeof x === 'number' ? fmt(x) : '\u2014';
+    let diff = '';
+    if (typeof ultima === 'number' && typeof prec === 'number') {
+      const d = ultima - prec;
+      diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + fmt(Math.abs(d));
     }
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="media">Last average: ' + testo + '</div>' +
+      '<div class="media">Last average: ' + num(ultima) + '</div>' +
+      '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
       '<div class="invito">Tap to start</div>';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
@@ -165,7 +169,7 @@
   home.addEventListener('click', avvia);
   info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
     e.stopPropagation();
-    deck = []; shown = 0; giroSum = 0; giroN = 0;
+    chiudiGiro(); deck = []; shown = 0;
     mostraHome();
   });
   mostraHome();
