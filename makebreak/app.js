@@ -3,7 +3,6 @@
 (function () {
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
-  const tempoEl = document.getElementById('tempo');
   let deck = [], last = -1, shown = 0, cur = 0;
 
   // --- Average time per card ---
@@ -34,14 +33,14 @@
     t0 = now; nascosta = false;
   }
 
-  function exportLog() {
+  function exportLog(el) {
     const s = log.slice().sort((x, y) => x - y), n = s.length;
     const q = p => n ? s[Math.min(n - 1, Math.floor(p * n))] : null;
     const lines = ['Make n Break intervals (s), n=' + n + ', limits now ' + MIN_MS / 1000 + '-' + MAX_MS / 1000,
       'percentiles: ' + [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99].map(p => 'p' + p * 100 + '=' + q(p)).join(' '),
       'raw (in order): ' + log.join(',')];
     const txt = lines.join('\n');
-    const done = ok => { tempoEl.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(mostraTempi, 1500); };
+    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = 'Full round'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false));
     else {
       const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -49,8 +48,6 @@
       ta.remove(); done(ok);
     }
   }
-  tempoEl.addEventListener('click', exportLog);
-  tempoEl.style.cursor = 'pointer';
 
   // History of finished round averages, used on the start screen to compare the last average with the round before.
   let storia = [];
@@ -65,10 +62,9 @@
     giroSum = 0; giroN = 0;
   }
 
-  function mostraTempi() {
+  function mostraTempi() { // the average is not shown during play, only remembered
     const m = giroN ? giroSum / giroN / 1000 : null;
     if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify({ v: m, r: storia.length })); } catch (e) {} }
-    tempoEl.textContent = 'Avg ' + (m == null ? '—' : fmt(m));
   }
 
   // disegna la carta corrente adattandola alle dimensioni attuali della finestra
@@ -147,20 +143,23 @@
   function mostraHome() {
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
     const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
-    const num = x => typeof x === 'number' ? fmt(x) : '\u2014';
+    const ms = s => s.toFixed(3) + ' s'; // start screen shows milliseconds
+    const num = x => typeof x === 'number' ? ms(x) : '\u2014';
     let diff = '';
     if (typeof ultima === 'number' && typeof prec === 'number') {
       const d = ultima - prec;
-      diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + fmt(Math.abs(d));
+      diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + ms(Math.abs(d));
     }
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="media titolo">Full round</div>' +
+      '<div class="media titolo" id="copia">Full round</div>' +
       '<div class="media">Last: ' + num(ultima) + '</div>' +
       '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
       '<div class="invito">Tap to start</div>';
     griglia = home.querySelector('.griglia');
+    const copia = home.querySelector('#copia'); // tap the heading to copy the raw timing log
+    copia.addEventListener('click', e => { e.stopPropagation(); exportLog(copia); });
     document.body.classList.add('casa');
     adatta();
     // cascade done: stop the entrance animation for good (otherwise it would replay after each pop)
@@ -181,9 +180,16 @@
   mostraHome();
 
   stage.addEventListener('click', () => { next(); });
+  // Physical keyboard: Space / Enter / right arrow = next card (also starts from the start screen).
+  const TASTI = [' ', 'Spacebar', 'Enter', 'ArrowRight'];
   document.addEventListener('keydown', e => {
-    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (document.body.classList.contains('casa')) avvia(); else next(); }
+    if (!TASTI.includes(e.key) && e.code !== 'Space') return;
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
+    if (e.repeat) return;
+    if (document.body.classList.contains('casa')) avvia(); else next();
   });
+  document.addEventListener('keyup', e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); });
 
   // Versione (da ?v=N dello script) e ora del primo avvio di quella versione su questo telefono.
   (function () {
