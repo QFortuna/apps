@@ -18,11 +18,40 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) nascosta = true; });
   const fmt = s => (s < 10 ? s.toFixed(1) : String(Math.round(s))) + ' s';
 
+  // Raw log of every interval (also the ones outside the limits), to tune MIN/MAX later.
+  // Tap "Avg" to copy a summary + the raw list to the clipboard.
+  const LOG = 'mb-intervals';
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem(LOG)) || []; } catch (e) {}
+
   function misura() {
     const now = Date.now(), dt = now - t0;
+    if (t0 && !nascosta) {
+      log.push(Math.round(dt / 100) / 10);
+      if (log.length > 5000) log.splice(0, log.length - 5000);
+      try { localStorage.setItem(LOG, JSON.stringify(log)); } catch (e) {}
+    }
     if (t0 && !nascosta && dt >= MIN_MS && dt < MAX_MS) { giroSum += dt; giroN++; }
     t0 = now; nascosta = false;
   }
+
+  function exportLog() {
+    const s = log.slice().sort((x, y) => x - y), n = s.length;
+    const q = p => n ? s[Math.min(n - 1, Math.floor(p * n))] : null;
+    const lines = ['Make n Break intervals (s), n=' + n + ', limits now ' + MIN_MS / 1000 + '-' + MAX_MS / 1000,
+      'percentiles: ' + [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99].map(p => 'p' + p * 100 + '=' + q(p)).join(' '),
+      'raw (in order): ' + log.join(',')];
+    const txt = lines.join('\n');
+    const done = ok => { tempoEl.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(mostraTempi, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false));
+    else {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); done(ok);
+    }
+  }
+  tempoEl.addEventListener('click', exportLog);
+  tempoEl.style.cursor = 'pointer';
 
   function chiudiGiro() { // a round just ended: it becomes the "previous" one
     if (giroN) {
