@@ -130,6 +130,7 @@
     s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
     const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
+    s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 500 + Math.pow(Math.random(), 1.5) * 5500); // irregular gap, 0.5-6 s, often short
