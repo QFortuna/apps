@@ -46,13 +46,35 @@
   next();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // Installazione: pulsante su Android, suggerimento su iPhone.
+    const installata = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+    const pulsante = (id, testo, clic) => {
+      const b = document.createElement('button');
+      b.id = id; b.className = 'flottante'; b.textContent = testo;
+      b.addEventListener('click', e => { e.stopPropagation(); clic(b); });
+      document.body.appendChild(b);
+    };
+    let invito = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); invito = e;
+      if (installata) return;
+      pulsante('installa', 'Installa l\u2019app', b => {
+        invito.prompt(); invito = null; b.remove();
+      });
+    });
+    window.addEventListener('appinstalled', () => document.getElementById('installa')?.remove());
+    if (!installata && /iphone|ipad|ipod/i.test(navigator.userAgent) && !localStorage.getItem('ios-ok')) {
+      pulsante('ios', 'Per installare: tocca Condividi, poi \u201CAggiungi a Home\u201D (tocca per chiudere)',
+        b => { try { localStorage.setItem('ios-ok', '1'); } catch (_) {} b.remove(); });
+    }
+
     const aveva = !!navigator.serviceWorker.controller;
     let mostrato = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!aveva || mostrato) return; // prima installazione: niente banner
       mostrato = true;
       const b = document.createElement('button');
-      b.id = 'aggiorna';
+      b.id = 'aggiorna'; b.className = 'flottante';
       b.textContent = 'Aggiornamento disponibile, tocca per ricaricare';
       b.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
       document.body.appendChild(b);
