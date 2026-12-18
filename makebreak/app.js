@@ -210,7 +210,9 @@
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => { // at the peak of the pop (enlarged, glowing) the card gets new random colors and a random mirror
       if (mio !== giro || !s.isConnected) return;
-      R[k] = variante(CARDS[k]);
+      let nuova, n = 0; // re-roll until the card really looks different (max 30 tries)
+      do { nuova = variante(CARDS[k]); } while (nuova.r === R[k].r && ++n < 30);
+      R[k] = nuova;
       const t = document.createElement('div');
       t.innerHTML = MB.cardSvg(R[k]);
       s.innerHTML = t.firstElementChild.innerHTML; // same <svg> element, so the running animation is not interrupted
