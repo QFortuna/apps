@@ -154,13 +154,7 @@
     const el = document.getElementById('versione');
     const m = /[?&]v=(\d+)/.exec((document.querySelector('script[src^="app.js"]') || {}).src || '');
     const ver = m ? m[1] : '?';
-    let t = null;
-    try {
-      const salvato = JSON.parse(localStorage.getItem('mb-versione') || 'null');
-      if (salvato && salvato.v === ver) t = salvato.t;
-      else { t = Date.now(); localStorage.setItem('mb-versione', JSON.stringify({ v: ver, t })); }
-    } catch (_) { t = Date.now(); }
-    el.textContent = 'v. ' + ver + ' ' + new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    el.textContent = 'v. ' + ver;
     el.addEventListener('click', e => {
       e.stopPropagation();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
