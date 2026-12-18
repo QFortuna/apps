@@ -9,11 +9,11 @@
 
   // --- Tempo medio per carta ---
   // Si misura il tempo tra una carta e la successiva, ma solo se è sotto 1 minuto
-  // (pausa lunga = non si conta) e solo se l'app è rimasta in primo piano.
+  // (pausa lunga = non si conta); sotto 2 secondi non si conta (carte sfogliate di corsa) e solo se l'app è rimasta in primo piano.
   // Giro: media delle carte di questo giro (si azzera a ogni rimescolata).
   // Giorno: media di oggi, salvata nel browser; a sinistra si mostra la media di ieri
   // e la differenza di oggi rispetto a ieri.
-  const MAX_MS = 60000, KEY = 'mb-tempi';
+  const MIN_MS = 2000, MAX_MS = 60000, KEY = 'mb-tempi';
   let t0 = 0, nascosta = false, giroSum = 0, giroN = 0;
   let giorni = {};
   try { giorni = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
@@ -24,7 +24,7 @@
 
   function misura() {
     const now = Date.now(), dt = now - t0;
-    if (t0 && !nascosta && dt < MAX_MS) {
+    if (t0 && !nascosta && dt >= MIN_MS && dt < MAX_MS) {
       giroSum += dt; giroN++;
       const k = oggi(), g = giorni[k] || (giorni[k] = [0, 0]);
       g[0] += dt; g[1]++;
