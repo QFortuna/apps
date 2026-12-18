@@ -29,6 +29,7 @@
   #info { grid-column: 2; }
   #ieri { grid-column: 1; grid-row: 1; justify-self: start; }
   #tempo { grid-column: 3; grid-row: 1; justify-self: end; }
+  #versione { grid-column: 1; grid-row: 2; justify-self: start; background: none; border: 0; padding: 0; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
   #ieri, #tempo { font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
@@ -43,10 +44,11 @@
     <div id="ieri"></div>
     <div id="info"></div>
     <div id="tempo"></div>
+    <button id="versione" type="button" aria-label="Versione dell'app"></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=16"></script>
-  <script src="render.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="cards.js?v=17"></script>
+  <script src="render.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
