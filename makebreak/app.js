@@ -67,10 +67,14 @@
     if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify({ v: m, r: storia.length })); } catch (e) {} }
   }
 
-  // Every round the cards get new colors: each card's colors are randomly swapped among the 9 palette colors
+  // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
   // (different blocks always stay different colors). All-white cards stay white but may be mirrored left/right.
   // Chosen when the start screen appears, so thumbnails and the round that follows match.
-  const PAL = ['W', 'R', 'O', 'Y', 'G', 'B', 'C', 'N', 'V'];
+  // The real set has exactly 8 bricks, all different: white, red, orange, yellow, green, brown, blue, dark blue.
+  // The card data uses three blue codes (B, C, V) but never more than two on one card, so they are folded into
+  // the two real blues first (lighter = blue, darker = dark blue). After the shuffle no color appears twice on a card.
+  const PAL = ['W', 'R', 'O', 'Y', 'G', 'N', 'B', 'V'];
+  const BLU = { C: 0, B: 1, V: 2 }; // lighter -> darker
   function nuoviColori() {
     return CARDS.map(c => {
       const bars = c.r.split(';').map(t => t.trim()).filter(Boolean).map(t => t.split(/\s+/));
@@ -80,9 +84,12 @@
           b[2] = String(-(x + (b[1] === 'x' ? L : 1)));
         });
       } else {
+        const blues = Object.keys(BLU).filter(k => bars.some(b => b[0] === k)).sort((x, y) => BLU[x] - BLU[y]);
+        const fold = {}; // original blue code -> one of the two real blues
+        blues.forEach((k, i) => { fold[k] = blues.length === 2 ? PAL[6 + i] : (k === 'V' ? 'V' : 'B'); });
         const p = PAL.slice();
         for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-        bars.forEach(b => { const k = PAL.indexOf(b[0]); if (k >= 0) b[0] = p[k]; });
+        bars.forEach(b => { const o = fold[b[0]] || b[0], k = PAL.indexOf(o); if (k >= 0) b[0] = p[k]; });
       }
       return Object.assign({}, c, { r: bars.map(b => b.join(' ')).join('; ') });
     });
