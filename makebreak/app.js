@@ -102,13 +102,7 @@
     mostraTempi();
   }
 
-  // Browsers allow fullscreen only after a user gesture: the first tap enters it.
-  function goFull() {
-    const el = document.documentElement;
-    if (document.fullscreenElement || !el.requestFullscreen) return;
-    el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-  }
-  stage.addEventListener('click', () => { goFull(); next(); });
+  stage.addEventListener('click', () => { next(); });
   document.addEventListener('keydown', e => {
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
   });
@@ -126,7 +120,11 @@
       else { t = Date.now(); localStorage.setItem('mb-versione', JSON.stringify({ v: ver, t })); }
     } catch (_) { t = Date.now(); }
     el.textContent = 'v. ' + ver + ' ' + new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    el.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    });
   })();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
