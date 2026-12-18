@@ -214,20 +214,7 @@
       an.onfinish = passo;
     })();
   }
-  // Background: always the original brown (#5a3a1c); near the cards a very faint lighter glow whose position,
-  // size and strength change at random each time the start screen appears, so it is barely noticeable.
-  function sfondoCasuale() {
-    const r = (x, y) => x + Math.random() * (y - x), t = r(0.08, 0.16);
-    const mix = (c, k) => Math.round(c + (255 - c) * k);
-    const st = document.body.style;
-    st.setProperty('--gx', r(38, 62).toFixed(0) + '%');
-    st.setProperty('--gy', r(44, 66).toFixed(0) + '%');
-    st.setProperty('--gw', r(70, 105).toFixed(0) + '%');
-    st.setProperty('--gh', r(45, 70).toFixed(0) + '%');
-    st.setProperty('--gc', 'rgb(' + [90, 58, 28].map(c => mix(c, t)).join(',') + ')');
-  }
   function mostraHome() {
-    sfondoCasuale();
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
     const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
     const ms = s => s.toFixed(3) + ' s'; // start screen shows milliseconds
