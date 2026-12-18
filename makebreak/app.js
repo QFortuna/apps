@@ -93,7 +93,12 @@
 
   function next() {
     misura();
-    if (!deck.length) { deck = shuffle(); shown = 0; chiudiGiro(); }
+    if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
+      mostraTempi(); chiudiGiro(); shown = 0;
+      mostraHome();
+      return;
+    }
+    if (!deck.length) deck = shuffle();
     const i = deck.pop(); last = i; shown++;
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
