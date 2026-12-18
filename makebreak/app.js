@@ -139,8 +139,35 @@
       if (w > best) { best = w; cols = c; }
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
+    centraInvito();
+  }
+  // Put "tap to start" so that the VISIBLE glyphs sit exactly midway between the visible bottom of the title
+  // and the top of the first row of cards (text boxes have invisible padding, so we measure the real glyph edges).
+  function centraInvito() {
+    const h1 = home.querySelector('h1'), inv = home.querySelector('.invito');
+    if (!h1 || !inv || !griglia) return;
+    inv.style.top = '0px';
+    const cv = centraInvito.cv || (centraInvito.cv = document.createElement('canvas').getContext('2d'));
+    const base = el => { // y of the text baseline on screen
+      const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0';
+      el.appendChild(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y;
+    };
+    const glyphs = el => { // visible ascent/descent of the text, in px
+      const s = getComputedStyle(el);
+      cv.font = s.fontStyle + ' ' + s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+      let t = el.textContent;
+      if (s.textTransform === 'uppercase') t = t.toUpperCase(); else if (s.textTransform === 'lowercase') t = t.toLowerCase();
+      const m = cv.measureText(t); return { up: m.actualBoundingBoxAscent, down: m.actualBoundingBoxDescent };
+    };
+    const g1 = glyphs(h1), g2 = glyphs(inv);
+    const titleBottom = base(h1) + g1.down;
+    const y2 = base(inv), txtTop = y2 - g2.up, txtBottom = y2 + g2.down;
+    const cardTop = griglia.getBoundingClientRect().top;
+    const gapAbove = txtTop - titleBottom, gapBelow = cardTop - txtBottom;
+    inv.style.top = ((gapBelow - gapAbove) / 2).toFixed(1) + 'px';
   }
   window.addEventListener('resize', adatta);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => adatta());
   // After the cascade, one random card pops up softly every 1.8-3.5 s.
   let recenti = [], dirs = [];
   function lampeggia(mio) {
