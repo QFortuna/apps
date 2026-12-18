@@ -135,6 +135,7 @@
       b.id = id; b.className = 'flottante'; b.textContent = testo;
       b.addEventListener('click', e => { e.stopPropagation(); clic(b); });
       document.body.appendChild(b);
+      setTimeout(() => b.remove(), 8000); // sparisce da solo dopo 8 secondi
     };
     let invito = null;
     window.addEventListener('beforeinstallprompt', e => {
