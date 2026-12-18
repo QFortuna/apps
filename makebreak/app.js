@@ -111,6 +111,20 @@
     CARDS.map(c => MB.cardSvg(c)).join('') + '</div>' +
     '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
     '<div class="invito">Tap to start</div>';
+  // Pick the number of columns that makes the thumbnails as big as possible while all fit.
+  const griglia = home.querySelector('.griglia');
+  function adatta() {
+    const W = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
+    let best = 0, cols = 1;
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c);
+      const w = Math.min((W - G * (c - 1)) / c, ((H - G * (rows - 1)) / rows) * asp);
+      if (w > best) { best = w; cols = c; }
+    }
+    griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
+  }
+  adatta();
+  window.addEventListener('resize', adatta);
   function avvia() {
     document.body.classList.remove('casa');
     home.remove();
