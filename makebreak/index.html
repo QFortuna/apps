@@ -52,12 +52,11 @@
   @media (prefers-reduced-motion: reduce) { #home .griglia svg { animation: none !important; } }
   body.casa #home { display: flex; }
   #info { cursor: pointer; }
-  body.casa #stage, body.casa #info, body.casa #tempo { display: none; }
-  #info { flex: 0 0 auto; text-align: center; }
-  #tempo { flex: 0 0 auto; }
-  #versione, #info, #tempo { border: 1px solid rgba(233,211,176,.14); border-radius: 8px; padding: 3px 9px; }
+  body.casa #stage, body.casa #info { display: none; }
+  footer { position: relative; }
+  #info { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin-top: -4px; text-align: center; }
+  #versione, #info { border: 1px solid rgba(233,211,176,.14); border-radius: 8px; padding: 3px 9px; }
   #versione { background: none; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
-  #tempo { font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
   }
@@ -71,11 +70,10 @@
   <footer>
     <button id="versione" type="button" aria-label="Versione dell'app"></button>
     <div id="info"></div>
-    <div id="tempo"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=47"></script>
-  <script src="render.js?v=47"></script>
-  <script src="app.js?v=47"></script>
+  <script src="cards.js?v=48"></script>
+  <script src="render.js?v=48"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>
