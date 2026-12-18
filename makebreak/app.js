@@ -67,11 +67,33 @@
     if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify({ v: m, r: storia.length })); } catch (e) {} }
   }
 
+  // Every round the cards get new colors: each card's colors are randomly swapped among the 9 palette colors
+  // (different blocks always stay different colors). All-white cards stay white but may be mirrored left/right.
+  // Chosen when the start screen appears, so thumbnails and the round that follows match.
+  const PAL = ['W', 'R', 'O', 'Y', 'G', 'B', 'C', 'N', 'V'];
+  function nuoviColori() {
+    return CARDS.map(c => {
+      const bars = c.r.split(';').map(t => t.trim()).filter(Boolean).map(t => t.split(/\s+/));
+      if (bars.every(b => b[0] === 'W')) {
+        if (Math.random() < .5) bars.forEach(b => { // mirror: x -> -x (a bar along x covers x..x+L)
+          const L = b[5] ? +b[5] : 3, x = +b[2];
+          b[2] = String(-(x + (b[1] === 'x' ? L : 1)));
+        });
+      } else {
+        const p = PAL.slice();
+        for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+        bars.forEach(b => { const k = PAL.indexOf(b[0]); if (k >= 0) b[0] = p[k]; });
+      }
+      return Object.assign({}, c, { r: bars.map(b => b.join(' ')).join('; ') });
+    });
+  }
+  let R = nuoviColori();
+
   // disegna la carta corrente adattandola alle dimensioni attuali della finestra
   function draw() {
     const r = stage.getBoundingClientRect();
     const aspect = Math.max(0.3, Math.min(3, (r.width - 20) / Math.max(1, r.height - 20)));
-    stage.innerHTML = MB.sceneSvg(CARDS[cur], aspect);
+    stage.innerHTML = MB.sceneSvg(R[cur], aspect);
   }
   window.addEventListener('resize', draw);
 
@@ -150,9 +172,10 @@
       const d = ultima - prec;
       diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + ms(Math.abs(d));
     }
+    R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
-      CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
+      R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="media titolo" id="copia">Full round</div>' +
       '<div class="media">Last: ' + num(ultima) + '</div>' +
       '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
