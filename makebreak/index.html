@@ -18,7 +18,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
   body {
-    display: flex; flex-direction: column; background: radial-gradient(ellipse 90% 58% at 50% 56%, #b89d80 0%, #8f6e50 32%, #5a3a1c 72%) fixed #5a3a1c;
+    display: flex; flex-direction: column; background: radial-gradient(ellipse var(--gw, 90%) var(--gh, 58%) at var(--gx, 50%) var(--gy, 56%), var(--gc, #71563b) 0%, #5a3a1c 70%) fixed #5a3a1c;
     font-family: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select: none; -webkit-user-select: none; overscroll-behavior: none; text-transform: lowercase;
@@ -46,11 +46,10 @@
   #home .invito { flex: 0 0 auto; position: relative; margin: 10px 0 7px; font-size: .92rem; font-weight: 300; line-height: 1.2; }
   @keyframes cascata { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
   #home .griglia svg { animation: cascata .45s ease-out backwards; animation-delay: calc(var(--i) * 25ms); }
-  @keyframes lampo { /* subtle: edges darken first, then a slight lift and a small tilt */
+  @keyframes lampo {
     0%   { transform: none; filter: none; }
-    20%  { transform: scale(1.01); filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }
-    45%  { transform: scale(var(--s, 1.06)) rotate(var(--r)); filter: drop-shadow(0 0 2px rgba(0,0,0,.6)) drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
-    70%  { transform: scale(calc(var(--s, 1.06) - .015)) rotate(calc(var(--r) * -.6)); filter: drop-shadow(0 0 2px rgba(0,0,0,.4)) drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+    30%  { transform: scale(var(--s, 1.22)) rotate(var(--r)); filter: drop-shadow(0 0 10px rgba(255,236,150,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.5)) brightness(1.15); }
+    55%  { transform: scale(calc(var(--s, 1.22) - .04)) rotate(calc(var(--r) * -.6)); filter: drop-shadow(0 0 8px rgba(255,236,150,.7)) drop-shadow(0 5px 8px rgba(0,0,0,.4)) brightness(1.1); }
     100% { transform: none; filter: none; }
   }
   #home .griglia.pronto svg { animation: none; }
@@ -78,8 +77,8 @@
     <div id="info"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=62"></script>
-  <script src="render.js?v=62"></script>
-  <script src="app.js?v=62"></script>
+  <script src="cards.js?v=63"></script>
+  <script src="render.js?v=63"></script>
+  <script src="app.js?v=63"></script>
 </body>
 </html>
