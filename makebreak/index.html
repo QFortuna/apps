@@ -33,7 +33,10 @@
   footer { padding: 6px 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e9d3b0; font-size: clamp(.6rem, 2.7vw, .85rem); white-space: nowrap; min-height: 1.1em; }
   #versione { flex: 0 0 auto; }
   #home { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 8px 10px; color: #f3e2c4; text-align: center; cursor: pointer; }
-  #home h1 { margin: 0; flex: 0 0 auto; font-size: clamp(1.3rem, 6vw, 2.2rem); letter-spacing: .02em; }
+  #home h1 { margin: 0; flex: 0 0 auto; font-size: clamp(1.3rem, 6vw, 2.2rem); letter-spacing: .02em;
+    color: #e0262f; -webkit-text-stroke: .7px rgba(255,255,255,.8); paint-order: stroke fill;
+    text-shadow: 0 2px 3px rgba(0,0,0,.5), 0 0 1px rgba(255,255,255,.35); }
+  body.casa { background: radial-gradient(ellipse 120% 80% at 50% 62%, #243f7e 0%, #17295c 45%, #0c1633 100%) fixed #0c1633; }
   #home .griglia { flex: 1 1 0; min-height: 0; display: grid; gap: 4px; justify-content: center; align-content: start; }
   #home .griglia svg { display: block; width: 100%; height: auto; border-radius: 4px; }
   #home .media { flex: 0 0 auto; margin: 8px 0 2px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
@@ -74,8 +77,8 @@
     <div id="info"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=54"></script>
-  <script src="render.js?v=54"></script>
-  <script src="app.js?v=54"></script>
+  <script src="cards.js?v=55"></script>
+  <script src="render.js?v=55"></script>
+  <script src="app.js?v=55"></script>
 </body>
 </html>
