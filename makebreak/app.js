@@ -177,6 +177,7 @@
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="media titolo" id="copia">Full round</div>' +
+      '<div class="media sotto">Average time per card</div>' +
       '<div class="media">Last: ' + num(ultima) + '</div>' +
       '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
       '<div class="invito">Tap to start</div>';
