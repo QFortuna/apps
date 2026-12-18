@@ -46,7 +46,7 @@
     100% { transform: none; filter: none; }
   }
   #home .griglia.pronto svg { animation: none; }
-  #home .griglia.pronto svg.lampo { position: relative; z-index: 2; animation: lampo .85s cubic-bezier(.3,.7,.3,1); }
+  #home .griglia.pronto svg.lampo { position: relative; z-index: 2; animation: lampo var(--d, 850ms) cubic-bezier(.3,.7,.3,1); }
   @media (prefers-reduced-motion: reduce) { #home .griglia svg { animation: none !important; } }
   body.casa #home { display: flex; }
   #info { cursor: pointer; }
@@ -72,8 +72,8 @@
     <div id="tempo"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=42"></script>
-  <script src="render.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="cards.js?v=43"></script>
+  <script src="render.js?v=43"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>
