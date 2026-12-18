@@ -108,7 +108,7 @@
   let ultima = null;
   try { ultima = JSON.parse(localStorage.getItem('mb-last-avg')); } catch (e) {}
   home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
-    CARDS.map(c => MB.cardSvg(c)).join('') + '</div>' +
+    CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
     '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
     '<div class="invito">Tap to start</div>';
   // Pick the number of columns that makes the thumbnails as big as possible while all fit.
