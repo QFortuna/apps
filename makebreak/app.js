@@ -7,42 +7,37 @@
   const tempoEl = document.getElementById('tempo');
   let deck = [], last = -1, shown = 0, cur = 0;
 
-  // --- Tempo medio per carta ---
-  // Si misura il tempo tra una carta e la successiva, ma solo se è sotto 1 minuto
-  // (pausa lunga = non si conta); sotto 5 secondi non si conta (carte sfogliate di corsa) e solo se l'app è rimasta in primo piano.
-  // Giro: media delle carte di questo giro (si azzera a ogni rimescolata).
-  // Giorno: media di oggi, salvata nel browser; a sinistra si mostra la media di ieri
-  // e la differenza di oggi rispetto a ieri.
-  const MIN_MS = 5000, MAX_MS = 60000, KEY = 'mb-tempi';
-  let t0 = 0, nascosta = false, giroSum = 0, giroN = 0;
-  let giorni = {};
-  try { giorni = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-  const oggi = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // --- Average time per card ---
+  // Time between one card and the next. Only counted between 5 s and 60 s, and only
+  // if the app stayed in the foreground (fast flipping or long pauses don't count).
+  // Right: average of the current round (resets after each full round of cards).
+  // Left: average of the previous round and how the current round compares to it.
+  const MIN_MS = 5000, MAX_MS = 60000, KEY = 'mb-prev-round';
+  let t0 = 0, nascosta = false, giroSum = 0, giroN = 0, prev = null;
+  try { prev = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   document.addEventListener('visibilitychange', () => { if (document.hidden) nascosta = true; });
-  const fmt = s => (s < 10 ? s.toFixed(1) : String(Math.round(s))).replace('.', ',') + ' s';
-  const media = g => g && g[1] ? g[0] / g[1] / 1000 : null;
+  const fmt = s => (s < 10 ? s.toFixed(1) : String(Math.round(s))) + ' s';
 
   function misura() {
     const now = Date.now(), dt = now - t0;
-    if (t0 && !nascosta && dt >= MIN_MS && dt < MAX_MS) {
-      giroSum += dt; giroN++;
-      const k = oggi(), g = giorni[k] || (giorni[k] = [0, 0]);
-      g[0] += dt; g[1]++;
-      const tieni = Object.keys(giorni).sort().slice(-14); // solo le ultime due settimane
-      Object.keys(giorni).forEach(x => { if (tieni.indexOf(x) < 0) delete giorni[x]; });
-      try { localStorage.setItem(KEY, JSON.stringify(giorni)); } catch (e) {}
-    }
+    if (t0 && !nascosta && dt >= MIN_MS && dt < MAX_MS) { giroSum += dt; giroN++; }
     t0 = now; nascosta = false;
   }
 
+  function chiudiGiro() { // a round just ended: it becomes the "previous" one
+    if (giroN) {
+      prev = giroSum / giroN / 1000;
+      try { localStorage.setItem(KEY, JSON.stringify(prev)); } catch (e) {}
+    }
+    giroSum = 0; giroN = 0;
+  }
+
   function mostraTempi() {
-    tempoEl.textContent = 'Ø ' + (giroN ? fmt(giroSum / giroN / 1000) : '—');
-    const k = oggi(), prima = Object.keys(giorni).sort().filter(x => x < k).pop();
-    const m = media(giorni[k]), mp = prima && media(giorni[prima]);
-    if (mp == null) { ieriEl.textContent = 'ieri —'; return; }
-    let t = 'ieri ' + fmt(mp);
-    if (m != null) {
-      const d = m - mp;
+    const m = giroN ? giroSum / giroN / 1000 : null;
+    tempoEl.textContent = 'Avg ' + (m == null ? '—' : fmt(m));
+    let t = 'Prev ' + (prev == null ? '—' : fmt(prev));
+    if (prev != null && m != null) {
+      const d = m - prev;
       t += ' · ' + (d < 0 ? '−' : '+') + fmt(Math.abs(d));
     }
     ieriEl.textContent = t;
@@ -70,7 +65,7 @@
 
   function next() {
     misura();
-    if (!deck.length) { deck = shuffle(); shown = 0; giroSum = 0; giroN = 0; }
+    if (!deck.length) { deck = shuffle(); shown = 0; chiudiGiro(); }
     const i = deck.pop(); last = i; shown++;
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
