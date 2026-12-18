@@ -3,7 +3,6 @@
 (function () {
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
-  const ieriEl = document.getElementById('ieri');
   const tempoEl = document.getElementById('tempo');
   let deck = [], last = -1, shown = 0, cur = 0;
 
@@ -65,12 +64,6 @@
     const m = giroN ? giroSum / giroN / 1000 : null;
     if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify(m)); } catch (e) {} }
     tempoEl.textContent = 'Avg ' + (m == null ? '—' : fmt(m));
-    let t = 'Prev ' + (prev == null ? '—' : fmt(prev));
-    if (prev != null && m != null) {
-      const d = m - prev;
-      t += ' · ' + (d < 0 ? '−' : '+') + fmt(Math.abs(d));
-    }
-    ieriEl.textContent = t;
   }
 
   // disegna la carta corrente adattandola alle dimensioni attuali della finestra
@@ -136,6 +129,7 @@
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
+      (typeof prev === 'number' ? '<div class="media prec">Previous round: ' + fmt(prev) + '</div>' : '') +
       '<div class="invito">Tap to start</div>';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');

@@ -30,7 +30,7 @@
   @keyframes entra { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #stage.nuova svg { animation: none; } }
   footer { padding: 6px 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e9d3b0; font-size: clamp(.6rem, 2.7vw, .85rem); white-space: nowrap; min-height: 1.1em; }
-  #ieri, #versione { flex: 0 0 auto; }
+  #versione { flex: 0 0 auto; }
   #home { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 8px 10px; color: #f3e2c4; text-align: center; cursor: pointer; }
   #home h1 { margin: 0 0 8px; flex: 0 0 auto; font-size: clamp(1.3rem, 6vw, 2.2rem); letter-spacing: .02em; }
   #home .griglia { flex: 1 1 0; min-height: 0; display: grid; gap: 4px; justify-content: center; align-content: center; }
@@ -50,12 +50,12 @@
   @media (prefers-reduced-motion: reduce) { #home .griglia svg { animation: none !important; } }
   body.casa #home { display: flex; }
   #info { cursor: pointer; }
-  body.casa #stage, body.casa #ieri, body.casa #info, body.casa #tempo { display: none; }
+  body.casa #stage, body.casa #info, body.casa #tempo { display: none; }
   #info { flex: 0 0 auto; text-align: center; }
   #tempo { flex: 0 0 auto; }
   #versione, #info, #tempo { border: 1px solid rgba(233,211,176,.35); border-radius: 8px; padding: 3px 9px; }
   #versione { background: none; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
-  #ieri, #tempo { font-variant-numeric: tabular-nums; }
+  #tempo { font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
   }
@@ -68,13 +68,12 @@
   <main id="stage" aria-live="polite" role="button" tabindex="0" aria-label="Tocca per la prossima carta"></main>
   <footer>
     <button id="versione" type="button" aria-label="Versione dell'app"></button>
-    <div id="ieri"></div>
     <div id="info"></div>
     <div id="tempo"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=34"></script>
-  <script src="render.js?v=34"></script>
-  <script src="app.js?v=34"></script>
+  <script src="cards.js?v=35"></script>
+  <script src="render.js?v=35"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>
