@@ -5,7 +5,7 @@
   const info = document.getElementById('info');
   let deck = [], last = -1, shown = 0, cur = 0;
 
-  // --- Average time per card ---
+  // --- Avg time per card ---
   // Time between one card and the next. Only counted between 5 s and 60 s, and only
   // if the app stayed in the foreground (fast flipping or long pauses don't count).
   // Right: average of the current round (resets after each full round of cards).
@@ -236,7 +236,7 @@
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="stat"><div class="media titolo" id="copia">Full round</div>' +
-      '<div class="media sotto">Average time per card</div>' +
+      '<div class="media sotto">Avg time per card</div>' +
       '<div class="media">Last: ' + num(ultima) + '</div>' +
       '<div class="media">Previous: ' + num(prec) + diff + '</div></div>';
     griglia = home.querySelector('.griglia');
