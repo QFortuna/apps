@@ -36,10 +36,10 @@
   }
 
   function mostraTempi() {
-    tempoEl.textContent = giroN ? 'Ø ' + fmt(giroSum / giroN / 1000) : '';
+    tempoEl.textContent = 'Ø ' + (giroN ? fmt(giroSum / giroN / 1000) : '—');
     const k = oggi(), prima = Object.keys(giorni).sort().filter(x => x < k).pop();
     const m = media(giorni[k]), mp = prima && media(giorni[prima]);
-    if (mp == null) { ieriEl.textContent = ''; return; }
+    if (mp == null) { ieriEl.textContent = 'ieri —'; return; }
     let t = 'ieri ' + fmt(mp);
     if (m != null) {
       const d = m - mp;
