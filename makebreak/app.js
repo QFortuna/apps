@@ -75,8 +75,8 @@
   // the two real blues first (lighter = blue, darker = dark blue). After the shuffle no color appears twice on a card.
   const PAL = ['W', 'R', 'O', 'Y', 'G', 'N', 'B', 'V'];
   const BLU = { C: 0, B: 1, V: 2 }; // lighter -> darker
-  function nuoviColori() {
-    return CARDS.map(c => {
+  function variante(c) {
+    {
       const bars = c.r.split(';').map(t => t.trim()).filter(Boolean).map(t => t.split(/\s+/));
       if (Math.random() < .5) bars.forEach(b => { // random mirror (all cards): x -> -x (a bar along x covers x..x+L)
         const L = b[5] ? +b[5] : 3, x = +b[2];
@@ -91,8 +91,9 @@
         bars.forEach(b => { const o = fold[b[0]] || b[0], k = PAL.indexOf(o); if (k >= 0) b[0] = p[k]; });
       }
       return Object.assign({}, c, { r: bars.map(b => b.join(' ')).join('; ') });
-    });
+    }
   }
+  function nuoviColori() { return CARDS.map(variante); }
   let R = nuoviColori();
 
   // disegna la carta corrente adattandola alle dimensioni attuali della finestra
@@ -207,7 +208,13 @@
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
     s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => s.classList.remove('lampo'), dur + 50);
+    setTimeout(() => { // when the pop ends, the card gets new random colors and a random mirror (same logic as a new round)
+      if (mio !== giro || !s.isConnected) return;
+      R[k] = variante(CARDS[k]);
+      const t = document.createElement('div');
+      t.innerHTML = MB.cardSvg(R[k]).replace('<svg ', '<svg style="--i:' + k + '" ');
+      s.replaceWith(t.firstElementChild);
+    }, dur + 50);
     setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
   }
   // "tap to start": fully random pulse. Each step picks a random target (opacity, tiny scale) and a random duration.
