@@ -25,8 +25,11 @@
   #stage.nuova svg { animation: entra .22s ease-out; }
   @keyframes entra { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #stage.nuova svg { animation: none; } }
-  footer { padding: 6px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  #info { color: #e9d3b0; font-size: .85rem; min-height: 1.1em; }
+  footer { padding: 6px 12px 14px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; color: #e9d3b0; font-size: .85rem; min-height: 1.1em; }
+  #info { grid-column: 2; }
+  #ieri { grid-column: 1; grid-row: 1; justify-self: start; }
+  #tempo { grid-column: 3; grid-row: 1; justify-self: end; }
+  #ieri, #tempo { font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
   }
@@ -35,11 +38,13 @@
 <body>
   <main id="stage" aria-live="polite" role="button" tabindex="0" aria-label="Tocca per la prossima carta"></main>
   <footer>
+    <div id="ieri"></div>
     <div id="info"></div>
+    <div id="tempo"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=11"></script>
-  <script src="render.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="cards.js?v=12"></script>
+  <script src="render.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
