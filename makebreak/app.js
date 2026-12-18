@@ -163,7 +163,11 @@
     next();
   }
   home.addEventListener('click', avvia);
-  info.addEventListener('click', e => { e.stopPropagation(); mostraHome(); });
+  info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
+    e.stopPropagation();
+    deck = []; shown = 0; giroSum = 0; giroN = 0;
+    mostraHome();
+  });
   mostraHome();
 
   stage.addEventListener('click', () => { next(); });
