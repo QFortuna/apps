@@ -139,7 +139,14 @@
       if (w > best) { best = w; cols = c; }
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
+    alineaSinistra(griglia.getBoundingClientRect().left + (W - (cols * Math.floor(best) + G * (cols - 1))) / 2);
     centraInvito();
+  }
+  // Stats block and version button share the left edge of the card grid (start screen only).
+  function alineaSinistra(left) {
+    const st = home.querySelector('.stat'), v = document.getElementById('versione');
+    if (st) { st.style.marginLeft = '0px'; st.style.marginLeft = (left - st.getBoundingClientRect().left).toFixed(1) + 'px'; }
+    if (v) { v.style.transform = 'none'; v.style.transform = 'translateX(' + (left - v.getBoundingClientRect().left).toFixed(1) + 'px)'; }
   }
   // Put "tap to start" so that the VISIBLE glyphs sit exactly midway between the visible bottom of the title
   // and the top of the first row of cards (text boxes have invisible padding, so we measure the real glyph edges).
@@ -243,7 +250,7 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => lampeggia(mio), 2600);
   }
   function avvia() {
-    document.body.classList.remove('casa');
+    document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none';
     t0 = 0; // time spent on the start screen is not a card interval
     next();
   }
