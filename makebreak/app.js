@@ -167,6 +167,14 @@
     inv.style.top = ((gapBelow - gapAbove) / 2).toFixed(1) + 'px';
   }
   window.addEventListener('resize', adatta);
+  // The grid size is measured whenever its box changes (fonts loading, mobile address bar, rotation...),
+  // so the layout is the same on every load instead of depending on when it was first measured.
+  let rafAdatta = 0;
+  const richiedi = () => { cancelAnimationFrame(rafAdatta); rafAdatta = requestAnimationFrame(adatta); };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(richiedi); ro.observe(home); }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', richiedi);
+  window.addEventListener('load', richiedi);
+  if (document.fonts) document.fonts.addEventListener('loadingdone', richiedi);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => adatta());
   // After the cascade, one random card pops up softly every 1.8-3.5 s.
   let recenti = [], dirs = [];
@@ -187,7 +195,7 @@
     s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
-    setTimeout(() => lampeggia(mio), 500 + Math.pow(Math.random(), 1.5) * 5500); // irregular gap, 0.5-6 s, often short
+    setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
   }
   // "tap to start": fully random pulse. Each step picks a random target (opacity, tiny scale) and a random duration.
   function respira(el, mio) {
