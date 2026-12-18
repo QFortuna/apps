@@ -124,7 +124,7 @@
   }
   window.addEventListener('resize', adatta);
   // After the cascade, one random card pops up softly every 1.8-3.5 s.
-  let recenti = [];
+  let recenti = [], dirs = [];
   function lampeggia(mio) {
     if (mio !== giro || !document.body.classList.contains('casa')) return;
     // never pick one of the last 12 animated cards (no repeats, no overlap on the same card)
@@ -132,7 +132,11 @@
     do { k = Math.floor(Math.random() * griglia.children.length); } while (recenti.includes(k));
     recenti.push(k); if (recenti.length > 12) recenti.shift();
     const s = griglia.children[k];
-    s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
+    // tilt direction: random, but never the same way more than twice in a row (so both orders show up)
+    let dir = Math.random() < .5 ? -1 : 1;
+    if (dirs.length >= 2 && dirs[dirs.length - 1] === dirs[dirs.length - 2]) dir = -dirs[dirs.length - 1];
+    dirs.push(dir); if (dirs.length > 2) dirs.shift();
+    s.style.setProperty('--r', dir * (3 + Math.random() * 3) + 'deg');
     const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
     s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
