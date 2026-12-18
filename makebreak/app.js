@@ -174,13 +174,12 @@
     }
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
-    home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
+    home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '<div class="media titolo" id="copia">Full round</div>' +
       '<div class="media sotto">Average time per card</div>' +
       '<div class="media">Last: ' + num(ultima) + '</div>' +
-      '<div class="media">Previous: ' + num(prec) + diff + '</div>' +
-      '<div class="invito">Tap to start</div>';
+      '<div class="media">Previous: ' + num(prec) + diff + '</div>';
     griglia = home.querySelector('.griglia');
     const copia = home.querySelector('#copia'); // tap the heading to copy the raw timing log
     copia.addEventListener('click', e => { e.stopPropagation(); exportLog(copia); });
