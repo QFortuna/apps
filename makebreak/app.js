@@ -172,7 +172,7 @@
       su = !su; // alternate fading down / up, with random depth each time
       const o2 = su ? r(0.7, 1) : r(0.08, 0.55);
       const sc2 = r(0.97, 1.04);
-      const dur = r(900, 2600);
+      const dur = r(2700, 7800); // 3x slower than before
       const an = el.animate([{ opacity: o, transform: 'scale(' + sc + ')' }, { opacity: o2, transform: 'scale(' + sc2 + ')' }],
         { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
       o = o2; sc = sc2;
