@@ -104,16 +104,12 @@
   }
 
   // Start screen: title, all cards as small thumbnails, last average time. Tap anywhere to start.
+  // Tapping the card counter ("12 / 60") during play brings it back.
   const home = document.getElementById('home');
-  let ultima = null;
-  try { ultima = JSON.parse(localStorage.getItem('mb-last-avg')); } catch (e) {}
-  home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
-    CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-    '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
-    '<div class="invito">Tap to start</div>';
+  let griglia = null, giro = 0;
   // Pick the number of columns that makes the thumbnails as big as possible while all fit.
-  const griglia = home.querySelector('.griglia');
   function adatta() {
+    if (!griglia || !document.body.classList.contains('casa')) return;
     const W = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
     let best = 0, cols = 1;
     for (let c = 1; c <= n; c++) {
@@ -123,26 +119,39 @@
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
   }
-  adatta();
   window.addEventListener('resize', adatta);
-  // After the cascade, one random card gives a short, soft flash every 1.5-3 s.
-  function lampeggia() {
-    if (!home.isConnected) return;
+  // After the cascade, one random card pops up softly every 1.8-3.5 s.
+  function lampeggia(mio) {
+    if (mio !== giro || !document.body.classList.contains('casa')) return;
     const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
     s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => s.classList.remove('lampo'), 900);
-    setTimeout(lampeggia, 1800 + Math.random() * 1700);
+    setTimeout(() => lampeggia(mio), 1800 + Math.random() * 1700);
   }
-  // cascade done: stop the entrance animation for good (otherwise it would replay after each flash)
-  setTimeout(() => griglia.classList.add('pronto'), 2500);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(lampeggia, 2600);
+  function mostraHome() {
+    let ultima = null;
+    try { ultima = JSON.parse(localStorage.getItem('mb-last-avg')); } catch (e) {}
+    giro++; const mio = giro;
+    home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
+      CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
+      '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
+      '<div class="invito">Tap to start</div>';
+    griglia = home.querySelector('.griglia');
+    document.body.classList.add('casa');
+    adatta();
+    // cascade done: stop the entrance animation for good (otherwise it would replay after each pop)
+    setTimeout(() => { if (mio === giro) griglia.classList.add('pronto'); }, 2500);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => lampeggia(mio), 2600);
+  }
   function avvia() {
     document.body.classList.remove('casa');
-    home.remove();
+    t0 = 0; // time spent on the start screen is not a card interval
     next();
   }
   home.addEventListener('click', avvia);
+  info.addEventListener('click', e => { e.stopPropagation(); mostraHome(); });
+  mostraHome();
 
   stage.addEventListener('click', () => { next(); });
   document.addEventListener('keydown', e => {
