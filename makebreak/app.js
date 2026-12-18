@@ -114,6 +114,21 @@
   });
   next();
 
+  // Versione (da ?v=N dello script) e ora del primo avvio di quella versione su questo telefono.
+  (function () {
+    const el = document.getElementById('versione');
+    const m = /[?&]v=(\d+)/.exec((document.querySelector('script[src^="app.js"]') || {}).src || '');
+    const ver = m ? m[1] : '?';
+    let t = null;
+    try {
+      const salvato = JSON.parse(localStorage.getItem('mb-versione') || 'null');
+      if (salvato && salvato.v === ver) t = salvato.t;
+      else { t = Date.now(); localStorage.setItem('mb-versione', JSON.stringify({ v: ver, t })); }
+    } catch (_) { t = Date.now(); }
+    el.textContent = 'v. ' + ver + ' ' + new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    el.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+  })();
+
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     // Installazione: pulsante su Android, suggerimento su iPhone.
     const installata = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
