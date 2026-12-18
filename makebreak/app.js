@@ -189,10 +189,10 @@
     let dir = Math.random() < .5 ? -1 : 1;
     if (dirs.length >= 2 && dirs[dirs.length - 1] === dirs[dirs.length - 2]) dir = -dirs[dirs.length - 1];
     dirs.push(dir); if (dirs.length > 2) dirs.shift();
-    s.style.setProperty('--r', dir * (1.2 + Math.random() * 1.6) + 'deg');
+    s.style.setProperty('--r', dir * (3 + Math.random() * 3) + 'deg');
     const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
-    s.style.setProperty('--s', (1.04 + Math.random() * 0.04).toFixed(3)); // peak zoom +4..8%: only slightly visible
+    s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
@@ -214,7 +214,20 @@
       an.onfinish = passo;
     })();
   }
+  // Background: always the original brown (#5a3a1c); near the cards a very faint lighter glow whose position,
+  // size and strength change at random each time the start screen appears, so it is barely noticeable.
+  function sfondoCasuale() {
+    const r = (x, y) => x + Math.random() * (y - x), t = r(0.08, 0.16);
+    const mix = (c, k) => Math.round(c + (255 - c) * k);
+    const st = document.body.style;
+    st.setProperty('--gx', r(38, 62).toFixed(0) + '%');
+    st.setProperty('--gy', r(44, 66).toFixed(0) + '%');
+    st.setProperty('--gw', r(70, 105).toFixed(0) + '%');
+    st.setProperty('--gh', r(45, 70).toFixed(0) + '%');
+    st.setProperty('--gc', 'rgb(' + [90, 58, 28].map(c => mix(c, t)).join(',') + ')');
+  }
   function mostraHome() {
+    sfondoCasuale();
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
     const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
     const ms = s => s.toFixed(3) + ' s'; // start screen shows milliseconds
