@@ -1,5 +1,5 @@
 // Cache minima per usare l'app anche offline.
-const NOME = 'makebreak-v14';
+const NOME = 'makebreak-v15';
 const FILE = ['./', 'index.html', 'cards.js', 'render.js', 'app.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -7,7 +7,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+  // Rete prima; se è lenta (>4 s) o assente, usa la copia in cache.
+  const rete = fetch(e.request, { cache: 'no-cache' }).then(r => {
     const copia = r.clone(); caches.open(NOME).then(c => c.put(e.request, copia)); return r;
-  }).catch(() => caches.match(e.request)));
+  });
+  const lento = new Promise((_, no) => setTimeout(no, 4000));
+  e.respondWith(Promise.race([rete, lento]).catch(() =>
+    caches.match(e.request).then(c => c || rete)));
 });

@@ -91,6 +91,48 @@
   next();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // Installazione: pulsante su Android, suggerimento su iPhone.
+    const installata = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+    const pulsante = (id, testo, clic) => {
+      const b = document.createElement('button');
+      b.id = id; b.className = 'flottante'; b.textContent = testo;
+      b.addEventListener('click', e => { e.stopPropagation(); clic(b); });
+      document.body.appendChild(b);
+    };
+    let invito = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); invito = e;
+      if (installata) return;
+      pulsante('installa', 'Installa l\u2019app', b => {
+        invito.prompt(); invito = null; b.remove();
+      });
+    });
+    window.addEventListener('appinstalled', () => document.getElementById('installa')?.remove());
+    if (!installata && /iphone|ipad|ipod/i.test(navigator.userAgent) && !localStorage.getItem('ios-ok')) {
+      pulsante('ios', 'Per installare: tocca Condividi, poi \u201CAggiungi a Home\u201D (tocca per chiudere)',
+        b => { try { localStorage.setItem('ios-ok', '1'); } catch (_) {} b.remove(); });
+    }
+
+    // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
+    const FILES = ['index.html', 'cards.js', 'render.js', 'app.js'];
+    const impronta = () => Promise.all(FILES.map(f =>
+      fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
+    let base = null, mostrato = false;
+    const controlla = () => {
+      if (mostrato || !navigator.onLine) return;
+      impronta().then(x => {
+        if (base === null) { base = x; return; }
+        if (x === base) return;
+        mostrato = true;
+        const b = document.createElement('button');
+        b.id = 'aggiorna'; b.className = 'flottante';
+        b.textContent = 'Aggiornamento disponibile, tocca per ricaricare';
+        b.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+        document.body.appendChild(b);
+      }).catch(() => {});
+    };
+    controlla();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) controlla(); });
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 })();
