@@ -52,17 +52,22 @@
   tempoEl.addEventListener('click', exportLog);
   tempoEl.style.cursor = 'pointer';
 
+  // History of finished round averages, used on the start screen to compare the last average with the round before.
+  let storia = [];
+  try { storia = JSON.parse(localStorage.getItem('mb-rounds')) || []; } catch (e) {}
+  if (!storia.length && typeof prev === 'number') storia = [prev];
   function chiudiGiro() { // a round just ended: it becomes the "previous" one
     if (giroN) {
       prev = giroSum / giroN / 1000;
-      try { localStorage.setItem(KEY, JSON.stringify(prev)); } catch (e) {}
+      storia.push(prev); if (storia.length > 50) storia.shift();
+      try { localStorage.setItem(KEY, JSON.stringify(prev)); localStorage.setItem('mb-rounds', JSON.stringify(storia)); } catch (e) {}
     }
     giroSum = 0; giroN = 0;
   }
 
   function mostraTempi() {
     const m = giroN ? giroSum / giroN / 1000 : null;
-    if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify(m)); } catch (e) {} }
+    if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify({ v: m, r: storia.length })); } catch (e) {} }
     tempoEl.textContent = 'Avg ' + (m == null ? '—' : fmt(m));
   }
 
@@ -123,13 +128,22 @@
     setTimeout(() => lampeggia(mio), 1800 + Math.random() * 1700);
   }
   function mostraHome() {
-    let ultima = null;
-    try { ultima = JSON.parse(localStorage.getItem('mb-last-avg')); } catch (e) {}
+    // Last average = latest round average; compared with the round finished just before it (faster = minus).
+    let ultima = null, base = null;
+    try {
+      let l = JSON.parse(localStorage.getItem('mb-last-avg'));
+      if (typeof l === 'number') l = { v: l, r: storia.length };
+      if (l && typeof l.v === 'number') { ultima = l.v; base = storia[l.r - 1]; }
+    } catch (e) {}
+    let testo = typeof ultima === 'number' ? fmt(ultima) : '\u2014';
+    if (typeof ultima === 'number' && typeof base === 'number') {
+      const d = ultima - base;
+      testo += ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + fmt(Math.abs(d));
+    }
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="griglia">' +
       CARDS.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="media">Last average: ' + (typeof ultima === 'number' ? fmt(ultima) : '\u2014') + '</div>' +
-      (typeof prev === 'number' ? '<div class="media prec">Previous round: ' + fmt(prev) + '</div>' : '') +
+      '<div class="media">Last average: ' + testo + '</div>' +
       '<div class="invito">Tap to start</div>';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
