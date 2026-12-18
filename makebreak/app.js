@@ -68,19 +68,26 @@
         b => { try { localStorage.setItem('ios-ok', '1'); } catch (_) {} b.remove(); });
     }
 
-    const aveva = !!navigator.serviceWorker.controller;
-    let mostrato = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!aveva || mostrato) return; // prima installazione: niente banner
-      mostrato = true;
-      const b = document.createElement('button');
-      b.id = 'aggiorna'; b.className = 'flottante';
-      b.textContent = 'Aggiornamento disponibile, tocca per ricaricare';
-      b.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
-      document.body.appendChild(b);
-    });
-    navigator.serviceWorker.register('sw.js').then(reg => {
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-    }).catch(() => {});
+    // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
+    const FILES = ['index.html', 'cards.js', 'render.js', 'app.js'];
+    const impronta = () => Promise.all(FILES.map(f =>
+      fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
+    let base = null, mostrato = false;
+    const controlla = () => {
+      if (mostrato || !navigator.onLine) return;
+      impronta().then(x => {
+        if (base === null) { base = x; return; }
+        if (x === base) return;
+        mostrato = true;
+        const b = document.createElement('button');
+        b.id = 'aggiorna'; b.className = 'flottante';
+        b.textContent = 'Aggiornamento disponibile, tocca per ricaricare';
+        b.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+        document.body.appendChild(b);
+      }).catch(() => {});
+    };
+    controlla();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) controlla(); });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 })();
