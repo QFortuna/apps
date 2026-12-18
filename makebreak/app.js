@@ -129,9 +129,10 @@
   function lampeggia() {
     if (!home.isConnected) return;
     const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
+    s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => s.classList.remove('lampo'), 400);
-    setTimeout(lampeggia, 1500 + Math.random() * 1500);
+    setTimeout(() => s.classList.remove('lampo'), 900);
+    setTimeout(lampeggia, 1800 + Math.random() * 1700);
   }
   // cascade done: stop the entrance animation for good (otherwise it would replay after each flash)
   setTimeout(() => griglia.classList.add('pronto'), 2500);
