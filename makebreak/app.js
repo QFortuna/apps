@@ -128,8 +128,10 @@
     if (mio !== giro || !document.body.classList.contains('casa')) return;
     const s = griglia.children[Math.floor(Math.random() * griglia.children.length)];
     s.style.setProperty('--r', (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 3) + 'deg');
+    const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
+    s.style.setProperty('--d', dur.toFixed(0) + 'ms');
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => s.classList.remove('lampo'), 900);
+    setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 500 + Math.pow(Math.random(), 1.5) * 5500); // irregular gap, 0.5-6 s, often short
   }
   function mostraHome() {
