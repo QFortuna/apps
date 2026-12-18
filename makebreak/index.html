@@ -18,7 +18,13 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
   body {
-    display: flex; flex-direction: column; background: radial-gradient(ellipse var(--gw, 90%) var(--gh, 58%) at var(--gx, 50%) var(--gy, 56%), var(--gc, #71563b) 0%, #5a3a1c 70%) fixed #5a3a1c;
+    display: flex; flex-direction: column; background:
+      radial-gradient(ellipse 55% 26% at 22% 17%, rgba(255,255,255,.07), transparent 72%),
+      radial-gradient(ellipse 46% 22% at 80% 36%, rgba(255,255,255,.06), transparent 72%),
+      radial-gradient(ellipse 60% 25% at 34% 64%, rgba(255,255,255,.08), transparent 72%),
+      radial-gradient(ellipse 48% 22% at 84% 85%, rgba(255,255,255,.06), transparent 72%),
+      radial-gradient(ellipse 34% 17% at 11% 50%, rgba(255,255,255,.05), transparent 72%)
+      fixed #5a3a1c; /* original brown + a few fixed, very faint lighter patches */
     font-family: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select: none; -webkit-user-select: none; overscroll-behavior: none; text-transform: lowercase;
@@ -77,8 +83,8 @@
     <div id="info"></div>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=63"></script>
-  <script src="render.js?v=63"></script>
-  <script src="app.js?v=63"></script>
+  <script src="cards.js?v=64"></script>
+  <script src="render.js?v=64"></script>
+  <script src="app.js?v=64"></script>
 </body>
 </html>
