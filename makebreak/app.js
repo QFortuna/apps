@@ -156,37 +156,8 @@
   window.addEventListener('load', richiedi);
   if (document.fonts) document.fonts.addEventListener('loadingdone', richiedi);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => adatta());
-  // After the cascade, one random card pops up softly every 1.8-3.5 s.
-  let recenti = [], dirs = [], ordine = []; // ordine[position on screen] = card index
-  function lampeggia(mio) {
-    if (mio !== giro || !document.body.classList.contains('casa')) return;
-    // never pick one of the last 12 animated cards (no repeats, no overlap on the same card)
-    let k;
-    do { k = Math.floor(Math.random() * griglia.children.length); } while (recenti.includes(k));
-    recenti.push(k); if (recenti.length > 12) recenti.shift();
-    const s = griglia.children[k];
-    // tilt direction: random, but never the same way more than twice in a row (so both orders show up)
-    let dir = Math.random() < .5 ? -1 : 1;
-    if (dirs.length >= 2 && dirs[dirs.length - 1] === dirs[dirs.length - 2]) dir = -dirs[dirs.length - 1];
-    dirs.push(dir); if (dirs.length > 2) dirs.shift();
-    s.style.setProperty('--r', dir * (3 + Math.random() * 3) + 'deg');
-    const dur = 650 + Math.random() * 250; // each pop lasts a slightly different time (0.65-0.9 s)
-    s.style.setProperty('--d', dur.toFixed(0) + 'ms');
-    s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
-    s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => { // at the last enlargement of the pop the card gets new random colors and a random mirror
-      if (mio !== giro || !s.isConnected) return;
-      let nuova, n = 0; // re-roll until the card really looks different (max 30 tries)
-      const id = ordine[k];
-      do { nuova = variante(CARDS[id]); } while (nuova.r === R[id].r && ++n < 30);
-      R[id] = nuova;
-      const t = document.createElement('div');
-      t.innerHTML = MB.cardSvg(R[id]);
-      s.innerHTML = t.firstElementChild.innerHTML; // same <svg> element, so the running animation is not interrupted
-    }, dur * 0.55); // 55% = the last (second) enlarged keyframe of the pop
-    setTimeout(() => s.classList.remove('lampo'), dur + 50);
-    setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
-  }
+  // (The random card "pop" with new colors was removed in v94; it lives in version v93, see git history.)
+  let ordine = []; // ordine[position on screen] = card index
   // "tap to start": fully random pulse. Each step picks a random target (opacity, tiny scale) and a random duration.
   function respira(el, mio) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -208,7 +179,7 @@
     aggiornaTempo();
     R = nuoviColori();
     ordine = shuffle(); // thumbnails appear in a new random order every time
-    giro++; const mio = giro; recenti = [];
+    giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       ordine.map((id, i) => MB.cardSvg(R[id]).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '';
@@ -216,9 +187,8 @@
     document.body.classList.add('casa');
     respira(home.querySelector('.invito'), mio);
     adatta();
-    // cascade done: stop the entrance animation for good (otherwise it would replay after each pop)
+    // cascade done: stop the entrance animation for good
     setTimeout(() => { if (mio === giro) griglia.classList.add('pronto'); }, 2500);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => lampeggia(mio), 2600);
   }
   function avvia() {
     document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
