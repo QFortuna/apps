@@ -208,7 +208,7 @@
     s.style.setProperty('--d', dur.toFixed(0) + 'ms');
     s.style.setProperty('--s', (1.17 + Math.random() * 0.10).toFixed(3)); // peak zoom 1.17-1.27, a small variation
     s.classList.remove('lampo'); void s.getBoundingClientRect(); s.classList.add('lampo');
-    setTimeout(() => { // at the peak of the pop (enlarged, glowing) the card gets new random colors and a random mirror
+    setTimeout(() => { // at the last enlargement of the pop the card gets new random colors and a random mirror
       if (mio !== giro || !s.isConnected) return;
       let nuova, n = 0; // re-roll until the card really looks different (max 30 tries)
       do { nuova = variante(CARDS[k]); } while (nuova.r === R[k].r && ++n < 30);
@@ -216,7 +216,7 @@
       const t = document.createElement('div');
       t.innerHTML = MB.cardSvg(R[k]);
       s.innerHTML = t.firstElementChild.innerHTML; // same <svg> element, so the running animation is not interrupted
-    }, dur * 0.3);
+    }, dur * 0.55); // 55% = the last (second) enlarged keyframe of the pop
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
     setTimeout(() => lampeggia(mio), 2000 + Math.pow(Math.random(), 1.5) * 16000); // irregular gap, 2-18 s (about 3x longer on average), never immediate
   }
