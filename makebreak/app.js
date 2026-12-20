@@ -40,7 +40,8 @@
       'percentiles: ' + [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99].map(p => 'p' + p * 100 + '=' + q(p)).join(' '),
       'raw (in order): ' + log.join(',')];
     const txt = lines.join('\n');
-    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = 'Full round'; }, 1500); };
+    const prevTxt = el.textContent;
+    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = prevTxt; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false));
     else {
       const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -147,13 +148,14 @@
       if (w > best) { best = w; cols = c; }
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
-    alineaSinistra(griglia.getBoundingClientRect().left + (W - (cols * Math.floor(best) + G * (cols - 1))) / 2);
+    const gw = cols * Math.floor(best) + G * (cols - 1), l0 = griglia.getBoundingClientRect().left + (W - gw) / 2;
+    alineaSinistra(l0, l0 + gw);
     centraInvito();
   }
   // Stats block and version button share the left edge of the card grid (start screen only).
-  function alineaSinistra(left) {
-    const st = home.querySelector('.stat'), v = document.getElementById('versione');
-    if (st) { st.style.marginLeft = '0px'; st.style.marginLeft = (left - st.getBoundingClientRect().left).toFixed(1) + 'px'; }
+  function alineaSinistra(left, right) {
+    const v = document.getElementById('versione'), t = document.getElementById('tempo');
+    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (right - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
     if (v) { v.style.transform = 'none'; v.style.transform = 'translateX(' + (left - v.getBoundingClientRect().left).toFixed(1) + 'px)'; }
   }
   // Put "tap to start" so that the VISIBLE glyphs sit exactly midway between the visible bottom of the title
@@ -181,6 +183,8 @@
     const gapAbove = txtTop - titleBottom, gapBelow = cardTop - txtBottom;
     inv.style.top = ((gapBelow - gapAbove) / 2).toFixed(1) + 'px';
   }
+  const tempoEl = document.getElementById('tempo'); // tap the number to copy the raw timing log
+  tempoEl.addEventListener('click', () => exportLog(tempoEl));
   window.addEventListener('resize', adatta);
   // The grid size is measured whenever its box changes (fonts loading, mobile address bar, rotation...),
   // so the layout is the same on every load instead of depending on when it was first measured.
@@ -241,31 +245,14 @@
   function mostraHome() {
     // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
     const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
-    const ms = s => s.toFixed(3) + ' s'; // start screen shows milliseconds
-    const num = x => typeof x === 'number' ? ms(x) : '\u2014';
-    let diff = '';
-    if (typeof ultima === 'number' && typeof prec === 'number') {
-      const d = ultima - prec;
-      diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + ms(Math.abs(d));
-    }
-    // thin open chevron next to "Last": up = slower than the previous round, down = faster
-    let freccia = '';
-    if (typeof ultima === 'number' && typeof prec === 'number' && ultima !== prec) {
-      const su = ultima > prec;
-      freccia = ' <svg class="freccia" viewBox="0 0 10 6" width="11" height="7" aria-hidden="true"><path d="' + (su ? 'M1 5.2 5 1.2 9 5.2' : 'M1 .8 5 4.8 9 .8') + '" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    }
+    const tempo = document.getElementById('tempo');
+    tempo.textContent = typeof ultima === 'number' ? ultima.toFixed(3) : '';
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="stat">' + (typeof ultima === 'number'
-        ? '<div class="media sotto" id="copia">Avg time per card</div>' +
-          '<div class="media">Last:' + freccia + ' ' + num(ultima) + diff + '</div>' +
-          '<div class="media">Previous: ' + num(prec) + '</div>'
-        : '<div class="media sotto" id="copia">No full round recorded yet</div>') + '</div>';
+      '';
     griglia = home.querySelector('.griglia');
-    const copia = home.querySelector('#copia'); // tap the first line to copy the raw timing log
-    copia.addEventListener('click', e => { e.stopPropagation(); exportLog(copia); });
     document.body.classList.add('casa');
     respira(home.querySelector('.invito'), mio);
     adatta();
@@ -274,7 +261,7 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => lampeggia(mio), 2600);
   }
   function avvia() {
-    document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none';
+    document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
     t0 = 0; // time spent on the start screen is not a card interval
     next();
   }
