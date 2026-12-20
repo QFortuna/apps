@@ -141,6 +141,7 @@
     const W = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
     let best = 0, cols = 1;
     for (let c = 1; c <= n; c++) {
+      if (n % c) continue; // only column counts that divide the cards evenly: every row is full, no gaps
       const rows = Math.ceil(n / c);
       const w = Math.min((W - G * (c - 1)) / c, ((H - G * (rows - 1)) / rows) * asp);
       if (w > best) { best = w; cols = c; }
