@@ -12,6 +12,20 @@
   let tStart = 0, ultimo = null;
   try { ultimo = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   const fmt = sec => Math.round(sec) + ' s';
+  // The footer button shows the running time during a round. Hover (mouse) or a tap (3 s) shows the last recorded time instead.
+  const tempoEl = document.getElementById('tempo');
+  let mostraUltimo = false, tapTimer = 0;
+  function aggiornaTempo() {
+    const live = tStart && !mostraUltimo;
+    tempoEl.textContent = live ? fmt((Date.now() - tStart) / 1000) : (typeof ultimo === 'number' ? fmt(ultimo) : '\u2014');
+  }
+  setInterval(aggiornaTempo, 250);
+  tempoEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { mostraUltimo = true; aggiornaTempo(); } });
+  tempoEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { mostraUltimo = false; aggiornaTempo(); } });
+  tempoEl.addEventListener('click', () => {
+    mostraUltimo = true; aggiornaTempo(); clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { mostraUltimo = false; aggiornaTempo(); }, 3000);
+  });
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
   // (different blocks always stay different colors). Every card may also be mirrored left/right (all-white cards only get the mirror).
@@ -72,6 +86,7 @@
     if (!deck.length) deck = shuffle();
     const i = deck.pop(); last = i; shown++;
     if (shown === 1) tStart = Date.now();
+    aggiornaTempo();
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
@@ -187,7 +202,7 @@
     })();
   }
   function mostraHome() {
-    document.getElementById('tempo').textContent = typeof ultimo === 'number' ? fmt(ultimo) : '';
+    aggiornaTempo();
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
