@@ -68,7 +68,7 @@
   #versione, #info, #tempo { box-sizing: border-box; height: 2.1em; display: flex; align-items: center; justify-content: center; line-height: 1; margin: 0; }
   #versione { grid-column: 1; justify-self: start; }
   #info { grid-column: 2; }
-  #tempo { grid-column: 3; justify-self: end; cursor: default; }
+  #tempo { grid-column: 3; justify-self: end; cursor: pointer; }
   body:not(.casa) #tempo { visibility: hidden; }
   #versione, #info, #tempo { border: 1px solid rgba(233,211,176,.14); border-radius: 8px; padding: 3px 9px; }
   #versione, #tempo { background: none; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -85,11 +85,11 @@
   <footer>
     <button id="versione" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
     <div id="info"></div>
-    <button id="tempo" type="button" aria-label="Last round time"></button>
+    <button id="tempo" type="button" aria-label="Last round time (hover or tap: previous time)"></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=89"></script>
-  <script src="render.js?v=89"></script>
-  <script src="app.js?v=89"></script>
+  <script src="cards.js?v=90"></script>
+  <script src="render.js?v=90"></script>
+  <script src="app.js?v=90"></script>
 </body>
 </html>
