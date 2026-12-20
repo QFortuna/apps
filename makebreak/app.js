@@ -157,7 +157,7 @@
   if (document.fonts) document.fonts.addEventListener('loadingdone', richiedi);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => adatta());
   // After the cascade, one random card pops up softly every 1.8-3.5 s.
-  let recenti = [], dirs = [];
+  let recenti = [], dirs = [], ordine = []; // ordine[position on screen] = card index
   function lampeggia(mio) {
     if (mio !== giro || !document.body.classList.contains('casa')) return;
     // never pick one of the last 12 animated cards (no repeats, no overlap on the same card)
@@ -177,10 +177,11 @@
     setTimeout(() => { // at the last enlargement of the pop the card gets new random colors and a random mirror
       if (mio !== giro || !s.isConnected) return;
       let nuova, n = 0; // re-roll until the card really looks different (max 30 tries)
-      do { nuova = variante(CARDS[k]); } while (nuova.r === R[k].r && ++n < 30);
-      R[k] = nuova;
+      const id = ordine[k];
+      do { nuova = variante(CARDS[id]); } while (nuova.r === R[id].r && ++n < 30);
+      R[id] = nuova;
       const t = document.createElement('div');
-      t.innerHTML = MB.cardSvg(R[k]);
+      t.innerHTML = MB.cardSvg(R[id]);
       s.innerHTML = t.firstElementChild.innerHTML; // same <svg> element, so the running animation is not interrupted
     }, dur * 0.55); // 55% = the last (second) enlarged keyframe of the pop
     setTimeout(() => s.classList.remove('lampo'), dur + 50);
@@ -206,9 +207,10 @@
   function mostraHome() {
     aggiornaTempo();
     R = nuoviColori();
+    ordine = shuffle(); // thumbnails appear in a new random order every time
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
-      R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
+      ordine.map((id, i) => MB.cardSvg(R[id]).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
