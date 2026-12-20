@@ -40,7 +40,8 @@
       'percentiles: ' + [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99].map(p => 'p' + p * 100 + '=' + q(p)).join(' '),
       'raw (in order): ' + log.join(',')];
     const txt = lines.join('\n');
-    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = 'Full round'; }, 1500); };
+    const prevTxt = el.textContent;
+    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = prevTxt; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false));
     else {
       const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -183,6 +184,8 @@
     const gapAbove = txtTop - titleBottom, gapBelow = cardTop - txtBottom;
     inv.style.top = ((gapBelow - gapAbove) / 2).toFixed(1) + 'px';
   }
+  const tempoEl = document.getElementById('tempo'); // tap the number to copy the statistics (raw timing log)
+  tempoEl.addEventListener('click', () => exportLog(tempoEl));
   window.addEventListener('resize', adatta);
   // The grid size is measured whenever its box changes (fonts loading, mobile address bar, rotation...),
   // so the layout is the same on every load instead of depending on when it was first measured.
