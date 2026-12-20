@@ -9,12 +9,24 @@
   // Time of a whole round: from the first card appearing until the tap that ends the last card (all cards).
   // Shown on the start screen, in whole seconds, as the last finished round.
   const KEY = 'mb-last-total';
-  let tStart = 0, ultimo = null;
-  try { ultimo = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const KEY2 = 'mb-prev-total';
+  let tStart = 0, ultimo = null, penultimo = null;
+  try { ultimo = JSON.parse(localStorage.getItem(KEY)); penultimo = JSON.parse(localStorage.getItem(KEY2)); } catch (e) {}
   const fmt = sec => Math.round(sec) + ' s';
   // The footer button shows the last recorded time on the start screen only (hidden during play).
+  // Hovering it (mouse) or tapping it (3 s) shows the time before that, then it goes back.
   const tempoEl = document.getElementById('tempo');
-  function aggiornaTempo() { tempoEl.textContent = typeof ultimo === 'number' ? fmt(ultimo) : '\u2014'; }
+  let mostraPrima = false, tapTimer = 0;
+  function aggiornaTempo() {
+    const v = mostraPrima ? penultimo : ultimo;
+    tempoEl.textContent = typeof v === 'number' ? fmt(v) : '\u2014';
+  }
+  tempoEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { mostraPrima = true; aggiornaTempo(); } });
+  tempoEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { mostraPrima = false; aggiornaTempo(); } });
+  tempoEl.addEventListener('click', () => {
+    mostraPrima = true; aggiornaTempo(); clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { mostraPrima = false; aggiornaTempo(); }, 3000);
+  });
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
   // (different blocks always stay different colors). Every card may also be mirrored left/right (all-white cards only get the mirror).
@@ -67,7 +79,7 @@
 
   function next() {
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
-      if (tStart) { ultimo = (Date.now() - tStart) / 1000; try { localStorage.setItem(KEY, JSON.stringify(ultimo)); } catch (e) {} }
+      if (tStart) { penultimo = ultimo; ultimo = (Date.now() - tStart) / 1000; try { localStorage.setItem(KEY, JSON.stringify(ultimo)); localStorage.setItem(KEY2, JSON.stringify(penultimo)); } catch (e) {} }
       tStart = 0; shown = 0;
       mostraHome();
       return;
