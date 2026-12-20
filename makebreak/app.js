@@ -147,12 +147,14 @@
       if (w > best) { best = w; cols = c; }
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
-    alineaSinistra(griglia.getBoundingClientRect().left + (W - (cols * Math.floor(best) + G * (cols - 1))) / 2);
+    const gw = cols * Math.floor(best) + G * (cols - 1), l0 = griglia.getBoundingClientRect().left + (W - gw) / 2;
+    alineaSinistra(l0, l0 + gw);
     centraInvito();
   }
   // Stats block and version button share the left edge of the card grid (start screen only).
-  function alineaSinistra(left) {
-    const st = home.querySelector('.stat'), v = document.getElementById('versione');
+  function alineaSinistra(left, right) {
+    const st = home.querySelector('.stat'), v = document.getElementById('versione'), t = document.getElementById('tempo');
+    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (right - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
     if (st) { st.style.marginLeft = '0px'; st.style.marginLeft = (left - st.getBoundingClientRect().left).toFixed(1) + 'px'; }
     if (v) { v.style.transform = 'none'; v.style.transform = 'translateX(' + (left - v.getBoundingClientRect().left).toFixed(1) + 'px)'; }
   }
@@ -254,6 +256,8 @@
       const su = ultima > prec;
       freccia = ' <svg class="freccia" viewBox="0 0 10 6" width="11" height="7" aria-hidden="true"><path d="' + (su ? 'M1 5.2 5 1.2 9 5.2' : 'M1 .8 5 4.8 9 .8') + '" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
+    const tempo = document.getElementById('tempo');
+    tempo.textContent = typeof ultima === 'number' ? ultima.toFixed(3) : '';
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
@@ -274,7 +278,7 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => lampeggia(mio), 2600);
   }
   function avvia() {
-    document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none';
+    document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
     t0 = 0; // time spent on the start screen is not a card interval
     next();
   }

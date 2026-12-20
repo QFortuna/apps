@@ -68,6 +68,8 @@
   #versione, #info { box-sizing: border-box; height: 2.1em; display: flex; align-items: center; justify-content: center; line-height: 1; margin: 0; }
   #versione { grid-column: 1; justify-self: start; }
   #info { grid-column: 2; }
+  #tempo { grid-column: 3; justify-self: end; box-sizing: border-box; height: 2.1em; display: none; align-items: center; border: 1px solid rgba(233,211,176,.14); border-radius: 8px; padding: 3px 9px; background: none; color: inherit; font: inherit; line-height: 1; opacity: .7; cursor: default; font-variant-numeric: tabular-nums; }
+  body.casa #tempo { display: flex; }
   #versione, #info { border: 1px solid rgba(233,211,176,.14); border-radius: 8px; padding: 3px 9px; }
   #versione { background: none; color: inherit; font: inherit; opacity: .7; cursor: pointer; font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (max-height: 520px) {
@@ -83,10 +85,11 @@
   <footer>
     <button id="versione" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
     <div id="info"></div>
+    <button id="tempo" type="button" aria-label="Last average time"></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=83"></script>
-  <script src="render.js?v=83"></script>
-  <script src="app.js?v=83"></script>
+  <script src="cards.js?v=85"></script>
+  <script src="render.js?v=85"></script>
+  <script src="app.js?v=85"></script>
 </body>
 </html>
