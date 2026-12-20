@@ -14,16 +14,16 @@
   try { ultimo = JSON.parse(localStorage.getItem(KEY)); penultimo = JSON.parse(localStorage.getItem(KEY2)); } catch (e) {}
   const fmt = sec => Math.round(sec) + ' s';
   // The footer button shows the last recorded time on the start screen only (hidden during play).
-  // Hovering it (mouse) or tapping it (3 s) shows the time before that, then it goes back.
+  // Mouse: a tooltip with both times. Touch: a tap shows the previous time for 3 s, then it goes back.
   const tempoEl = document.getElementById('tempo');
   let mostraPrima = false, tapTimer = 0;
+  const sec = v => typeof v === 'number' ? fmt(v) : '\u2014';
   function aggiornaTempo() {
-    const v = mostraPrima ? penultimo : ultimo;
-    tempoEl.textContent = typeof v === 'number' ? fmt(v) : '\u2014';
+    tempoEl.textContent = sec(mostraPrima ? penultimo : ultimo);
+    tempoEl.title = 'Last: ' + sec(ultimo) + ' \u00b7 Previous: ' + sec(penultimo);
   }
-  tempoEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { mostraPrima = true; aggiornaTempo(); } });
-  tempoEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { mostraPrima = false; aggiornaTempo(); } });
-  tempoEl.addEventListener('click', () => {
+  tempoEl.addEventListener('click', e => {
+    if (e.pointerType === 'mouse') return; // the mouse gets the tooltip instead
     mostraPrima = true; aggiornaTempo(); clearTimeout(tapTimer);
     tapTimer = setTimeout(() => { mostraPrima = false; aggiornaTempo(); }, 3000);
   });
