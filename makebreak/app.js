@@ -5,68 +5,13 @@
   const info = document.getElementById('info');
   let deck = [], last = -1, shown = 0, cur = 0;
 
-  // --- Avg time per card ---
-  // Time between one card and the next. Only counted between 5 s and 60 s, and only
-  // if the app stayed in the foreground (fast flipping or long pauses don't count).
-  // Right: average of the current round (resets after each full round of cards).
-  // Left: average of the previous round and how the current round compares to it.
-  const MIN_MS = 2000, MAX_MS = 60000, KEY = 'mb-prev-round';
-  let t0 = 0, nascosta = false, giroSum = 0, giroN = 0, prev = null;
-  try { prev = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  document.addEventListener('visibilitychange', () => { if (document.hidden) nascosta = true; });
-  const fmt = s => (s < 10 ? s.toFixed(1) : String(Math.round(s))) + ' s';
-
-  // Raw log of every interval (also the ones outside the limits), to tune MIN/MAX later.
-  // Tap "Avg" to copy a summary + the raw list to the clipboard.
-  const LOG = 'mb-intervals';
-  let log = [];
-  try { log = JSON.parse(localStorage.getItem(LOG)) || []; } catch (e) {}
-
-  function misura() {
-    const now = Date.now(), dt = now - t0;
-    if (t0 && !nascosta) {
-      log.push(Math.round(dt / 100) / 10);
-      if (log.length > 5000) log.splice(0, log.length - 5000);
-      try { localStorage.setItem(LOG, JSON.stringify(log)); } catch (e) {}
-    }
-    if (t0 && !nascosta && dt >= MIN_MS && dt < MAX_MS) { giroSum += dt; giroN++; }
-    t0 = now; nascosta = false;
-  }
-
-  function exportLog(el) {
-    const s = log.slice().sort((x, y) => x - y), n = s.length;
-    const q = p => n ? s[Math.min(n - 1, Math.floor(p * n))] : null;
-    const lines = ['Make n Break intervals (s), n=' + n + ', limits now ' + MIN_MS / 1000 + '-' + MAX_MS / 1000,
-      'percentiles: ' + [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99].map(p => 'p' + p * 100 + '=' + q(p)).join(' '),
-      'raw (in order): ' + log.join(',')];
-    const txt = lines.join('\n');
-    const prevTxt = el.textContent;
-    const done = ok => { el.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { el.textContent = prevTxt; }, 1500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => done(false));
-    else {
-      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      ta.remove(); done(ok);
-    }
-  }
-
-  // History of finished round averages, used on the start screen to compare the last average with the round before.
-  let storia = [];
-  try { storia = JSON.parse(localStorage.getItem('mb-rounds')) || []; } catch (e) {}
-  if (!storia.length && typeof prev === 'number') storia = [prev];
-  function chiudiGiro() { // a round just ended: it becomes the "previous" one
-    if (giroN) {
-      prev = giroSum / giroN / 1000;
-      storia.push(prev); if (storia.length > 50) storia.shift();
-      try { localStorage.setItem(KEY, JSON.stringify(prev)); localStorage.setItem('mb-rounds', JSON.stringify(storia)); } catch (e) {}
-    }
-    giroSum = 0; giroN = 0;
-  }
-
-  function mostraTempi() { // the average is not shown during play, only remembered
-    const m = giroN ? giroSum / giroN / 1000 : null;
-    if (m != null) { try { localStorage.setItem('mb-last-avg', JSON.stringify({ v: m, r: storia.length })); } catch (e) {} }
-  }
+  // --- Stopwatch ---
+  // Time of a whole round: from the first card appearing until the tap that ends the last card (all cards).
+  // Shown on the start screen, in whole seconds, as the last finished round.
+  const KEY = 'mb-last-total';
+  let tStart = 0, ultimo = null;
+  try { ultimo = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const fmt = sec => Math.round(sec) + ' s';
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
   // (different blocks always stay different colors). Every card may also be mirrored left/right (all-white cards only get the mirror).
@@ -118,18 +63,18 @@
   }
 
   function next() {
-    misura();
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
-      mostraTempi(); chiudiGiro(); shown = 0;
+      if (tStart) { ultimo = (Date.now() - tStart) / 1000; try { localStorage.setItem(KEY, JSON.stringify(ultimo)); } catch (e) {} }
+      tStart = 0; shown = 0;
       mostraHome();
       return;
     }
     if (!deck.length) deck = shuffle();
     const i = deck.pop(); last = i; shown++;
+    if (shown === 1) tStart = Date.now();
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
-    mostraTempi();
   }
 
   // Start screen: title, all cards as small thumbnails, last average time. Tap anywhere to start.
@@ -184,8 +129,6 @@
     const gapAbove = txtTop - titleBottom, gapBelow = cardTop - txtBottom;
     inv.style.top = ((gapBelow - gapAbove) / 2).toFixed(1) + 'px';
   }
-  const tempoEl = document.getElementById('tempo'); // tap the number to copy the statistics (raw timing log)
-  tempoEl.addEventListener('click', () => exportLog(tempoEl));
   window.addEventListener('resize', adatta);
   // The grid size is measured whenever its box changes (fonts loading, mobile address bar, rotation...),
   // so the layout is the same on every load instead of depending on when it was first measured.
@@ -244,35 +187,13 @@
     })();
   }
   function mostraHome() {
-    // Only complete rounds (all cards) count. Last = latest full round, Previous = the full round before it.
-    const ultima = storia[storia.length - 1], prec = storia[storia.length - 2];
-    const ms = s => s.toFixed(3) + ' s'; // start screen shows milliseconds
-    const num = x => typeof x === 'number' ? ms(x) : '\u2014';
-    let diff = '';
-    if (typeof ultima === 'number' && typeof prec === 'number') {
-      const d = ultima - prec;
-      diff = ' \u00b7 ' + (d < 0 ? '\u2212' : '+') + ms(Math.abs(d));
-    }
-    // thin open chevron next to "Last": up = slower than the previous round, down = faster
-    let freccia = '';
-    if (typeof ultima === 'number' && typeof prec === 'number' && ultima !== prec) {
-      const su = ultima > prec;
-      freccia = ' <svg class="freccia" viewBox="0 0 10 6" width="11" height="7" aria-hidden="true"><path d="' + (su ? 'M1 5.2 5 1.2 9 5.2' : 'M1 .8 5 4.8 9 .8') + '" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    }
-    const tempo = document.getElementById('tempo');
-    tempo.textContent = typeof ultima === 'number' ? ultima.toFixed(3) : '';
+    document.getElementById('tempo').textContent = typeof ultimo === 'number' ? fmt(ultimo) : '';
     R = nuoviColori();
     giro++; const mio = giro; recenti = [];
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       R.map((c, i) => MB.cardSvg(c).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
-      '<div class="stat">' + (typeof ultima === 'number'
-        ? '<div class="media sotto" id="copia">Avg time per card</div>' +
-          '<div class="media">Last:' + freccia + ' ' + num(ultima) + diff + '</div>' +
-          '<div class="media">Previous: ' + num(prec) + '</div>'
-        : '<div class="media sotto" id="copia">No full round recorded yet</div>') + '</div>';
+      '';
     griglia = home.querySelector('.griglia');
-    const copia = home.querySelector('#copia'); // tap the first line to copy the raw timing log
-    copia.addEventListener('click', e => { e.stopPropagation(); exportLog(copia); });
     document.body.classList.add('casa');
     respira(home.querySelector('.invito'), mio);
     adatta();
@@ -282,13 +203,12 @@
   }
   function avvia() {
     document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
-    t0 = 0; // time spent on the start screen is not a card interval
     next();
   }
   home.addEventListener('click', avvia);
   info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
     e.stopPropagation();
-    giroSum = 0; giroN = 0; deck = []; shown = 0; // an unfinished round is thrown away
+    tStart = 0; deck = []; shown = 0; // an unfinished round is thrown away
     mostraHome();
   });
   mostraHome();
