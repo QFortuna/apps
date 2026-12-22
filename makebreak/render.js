@@ -81,39 +81,13 @@
     let g = '';
     boxes.forEach(b => {
       const base = COL[b.c] || b.c;
-      const sideC = b.c === 'W' ? '#f3f5fe' : mix(base, 0.55);
-      const botC = b.c === 'W' ? '#fafbff' : mix(base, 0.68);
+      const sideC = b.c === 'W' ? '#eceffa' : mix(base, 0.28);
+      const botC = b.c === 'W' ? '#f0f2fc' : mix(base, 0.36);
       const f = pts([P(b.x0, b.y0, b.z1), P(b.x1, b.y0, b.z1), P(b.x1, b.y0, b.z0), P(b.x0, b.y0, b.z0)]);
       const s = pts([P(b.x1, b.y0, b.z1), P(b.x1, b.y1, b.z1), P(b.x1, b.y1, b.z0), P(b.x1, b.y0, b.z0)]);
       const d = pts([P(b.x0, b.y0, b.z0), P(b.x1, b.y0, b.z0), P(b.x1, b.y1, b.z0), P(b.x0, b.y1, b.z0)]);
       g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round">` +
         `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/></g>`;
-    });
-    return g;
-  }
-
-  // Ombra naturale: il sole sta davanti, in alto a sinistra, quindi l'ombra va indietro, dietro la
-  // costruzione, e un po' a destra. Un punto a quota z cade sul tavolo in (x + SX*z, y + SY*z).
-  // Con l'occhio a livello del suolo il piano del tavolo sarebbe invisibile: solo per l'ombra lo si guarda
-  // leggermente dall'alto (la profondità y sale di SU cubetti).
-  const SX = 0.15, SY = 0.8, SU = 0.22;
-  function hull(p) {
-    p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const lo = [], up = [];
-    p.forEach(q => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
-    p.slice().reverse().forEach(q => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
-    return lo.slice(0, -1).concat(up.slice(0, -1));
-  }
-  function shadowSvg(boxes) {
-    let g = '';
-    boxes.forEach(b => {
-      const q = [];
-      [b.x0, b.x1].forEach(x => [b.y0, b.y1].forEach(y => [b.z0, b.z1].forEach(z => {
-        const yo = y + SY * z;
-        q.push([GX + OFF + U * (x + SX * z + DX * yo), GY - U * SU * yo]);
-      })));
-      g += `<polygon points="${pts(hull(q))}"/>`;
     });
     return g;
   }
@@ -155,9 +129,6 @@
       <g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="#1f6fd6">
         <text x="52" y="66">${card.d}</text><text x="${W - 70}" y="66">${card.d}</text></g>
       <clipPath id="${id}c"><rect x="0" y="0" width="${W}" height="${GY + 1}"/></clipPath>
-      <filter id="${id}b" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter>
-      <clipPath id="${id}t"><rect x="22" y="20" width="${W - 44}" height="${GY - 19}"/></clipPath>
-      <g clip-path="url(#${id}t)"><g filter="url(#${id}b)" fill="#5a2e08" opacity=".3">${shadowSvg(boxes)}</g></g>
       <g clip-path="url(#${id}c)">${barsSvg(boxes)}</g></svg>`;
   }
 
