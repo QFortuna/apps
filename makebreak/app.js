@@ -63,7 +63,7 @@
   function draw() {
     const r = stage.getBoundingClientRect();
     const aspect = Math.max(0.3, Math.min(3, (r.width - 20) / Math.max(1, r.height - 20)));
-    stage.innerHTML = MB.sceneSvg(R[cur], aspect);
+    stage.innerHTML = MB.sceneSvg(R[cur], aspect, R);
   }
   window.addEventListener('resize', draw);
 

@@ -119,13 +119,21 @@
   }
 
   // Scena a tutta finestra: la figura riempie lo spazio. aspect = larghezza/altezza del contenitore.
-  function sceneSvg(card, aspect) {
+  // Scala unica per tutte le carte: la finestra è dimensionata sulla carta più alta/larga del mazzo (all),
+  // così cubetti e contorni hanno la stessa grandezza su ogni carta; le figure basse restano basse.
+  function sceneSvg(card, aspect, all) {
     const { boxes, mn, mx, hz } = prep(card, false);
-    const fx0 = GX + U * mn, fx1 = GX + U * mx, fw = fx1 - fx0;
-    const fy0 = GY - U * hz, fy1 = GY + 2, fh = fy1 - fy0;
-    const FILL = 0.74;                                   // quota della finestra occupata dalla figura
-    const vw = Math.max(fw / FILL, (fh / FILL) * aspect), vh = vw / aspect;
-    const cx = (fx0 + fx1) / 2, cy = fy0 + fh / 2;
+    const fx0 = GX + U * mn, fx1 = GX + U * mx;
+    const FILL = 0.74;                                   // quota della finestra occupata dalla figura più grande
+    let mw = fx1 - fx0, mh = U * hz + 2;
+    (all || []).forEach(c => {
+      const e = parse(c.r).map(box); let a = 1e9, b = -1e9, h = 0;
+      e.forEach(q => { a = Math.min(a, q.x0 + DX * q.y0); b = Math.max(b, q.x1 + DX * q.y1); h = Math.max(h, q.z1); });
+      mw = Math.max(mw, U * (b - a)); mh = Math.max(mh, U * h + 2);
+    });
+    const vh = Math.max(mh / FILL, mw / FILL / aspect), vw = vh * aspect;
+    const fh = mh;
+    const cx = (fx0 + fx1) / 2, cy = GY + 2 - mh / 2;
     const vx = cx - vw / 2, vy = cy - vh / 2 - vh * 0.03;
     const fs = Math.min(vw, vh) * 0.075;
     const id = 'g' + Math.random().toString(36).slice(2, 8);
@@ -134,7 +142,7 @@
         <stop offset="0" stop-color="#fff6b0"/><stop offset=".55" stop-color="#fbd45a"/><stop offset="1" stop-color="#f0a93a"/></radialGradient></defs>
       <rect x="${(vx - 5).toFixed(1)}" y="${(vy - 5).toFixed(1)}" width="${(vw + 10).toFixed(1)}" height="${(vh + 10).toFixed(1)}" fill="url(#${id})"/>
       <rect x="${(vx - 5).toFixed(1)}" y="${GY}" width="${(vw + 10).toFixed(1)}" height="${(vh + 10).toFixed(1)}" fill="#f0b25f" opacity=".8"/>
-      <line x1="${(vx - 5).toFixed(1)}" y1="${GY}" x2="${(vx + vw + 5).toFixed(1)}" y2="${GY}" stroke="#222" stroke-width="${(vw / 320).toFixed(2)}"/>
+      <line x1="${(vx - 5).toFixed(1)}" y1="${GY}" x2="${(vx + vw + 5).toFixed(1)}" y2="${GY}" stroke="#222" stroke-width="${(vh / 210).toFixed(2)}"/>
       <g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${fs.toFixed(1)}" fill="#1f6fd6">
         <text x="${(vx + fs * 0.7).toFixed(1)}" y="${(vy + fs * 1.5).toFixed(1)}">${card.d}</text>
         <text x="${(vx + vw - fs * 1.4).toFixed(1)}" y="${(vy + fs * 1.5).toFixed(1)}">${card.d}</text></g>
