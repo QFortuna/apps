@@ -92,6 +92,31 @@
     return g;
   }
 
+  // Ombra naturale: il sole sta in alto a sinistra e un po' dietro, quindi ogni barra proietta sul piano
+  // del tavolo un'ombra morbida che va verso destra e verso chi guarda. Un punto a quota z cade sul tavolo
+  // spostato di (SX*z, SY*z) cubetti; l'ombra di una barra è l'inviluppo convesso dei suoi 8 vertici.
+  const SX = 0.55, SY = 0.16;
+  function hull(p) {
+    p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    p.forEach(q => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+    p.slice().reverse().forEach(q => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function shadowSvg(boxes) {
+    let g = '';
+    boxes.forEach(b => {
+      const q = [];
+      [b.x0, b.x1].forEach(x => [b.y0, b.y1].forEach(y => [b.z0, b.z1].forEach(z => {
+        const a = P(x, y, 0);
+        q.push([a[0] + U * SX * z, GY + U * SY * z + U * 0.05 * (y - b.y0)]);
+      })));
+      g += `<polygon points="${pts(hull(q))}"/>`;
+    });
+    return g;
+  }
+
   // Scala unica per tutto il gioco: il cubetto è il più grande con cui la carta più alta e quella più larga
   // del mazzo stanno ancora nella carta. Miniature e carta in gioco sono lo stesso disegno.
   const extent = boxes => {
@@ -129,6 +154,9 @@
       <g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="#1f6fd6">
         <text x="52" y="66">${card.d}</text><text x="${W - 70}" y="66">${card.d}</text></g>
       <clipPath id="${id}c"><rect x="0" y="0" width="${W}" height="${GY + 1}"/></clipPath>
+      <filter id="${id}b" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter>
+      <clipPath id="${id}t"><rect x="22" y="${GY}" width="${W - 44}" height="${H - 20 - GY}"/></clipPath>
+      <g clip-path="url(#${id}t)"><g filter="url(#${id}b)" fill="#5a2e08" opacity=".38">${shadowSvg(boxes)}</g></g>
       <g clip-path="url(#${id}c)">${barsSvg(boxes)}</g></svg>`;
   }
 
