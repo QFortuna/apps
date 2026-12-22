@@ -87,14 +87,36 @@
       return Object.assign({}, c, { r: bars.map(b => b.join(' ')).join('; ') });
     }
   }
-  function nuoviColori() { return CARDS.map(variante); }
-  let R = nuoviColori();
+  // Every round has 60 brand-new figures (gen.js); CARDS only fixes the number of cards and the cube size.
+  // (To go back to the 60 real cards: R = CARDS.map(variante).)
+  // The next deck is prepared card by card in the background, so only the first one can take a moment.
+  let pronto = null, inCorso = null, timer = 0;
+  function prepara() {
+    clearTimeout(timer);
+    if (pronto) return;
+    inCorso = inCorso || GEN.passi(CARDS);
+    timer = setTimeout(() => {
+      const s = inCorso.next();
+      if (s.done) { pronto = s.value; inCorso = null; } else prepara();
+    }, 30);
+  }
+  function nuovoMazzo() {
+    let m = pronto;
+    if (!m) { // not ready yet: finish it now
+      inCorso = inCorso || GEN.passi(CARDS);
+      let s; do s = inCorso.next(); while (!s.done);
+      m = s.value;
+    }
+    pronto = inCorso = null;
+    return m.map(variante); // random mirror
+  }
+  let R = [];
 
   // La carta in gioco è un rettangolo con le proporzioni della carta vera, largo esattamente quanto
   // la griglia della schermata iniziale (stessi bordi a destra e a sinistra), centrato dove stava la griglia.
   let largo = 0, centroY = 0; // misurati sulla schermata iniziale (adatta)
   function draw() {
-    stage.innerHTML = MB.cardSvg(R[cur], R);
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS);
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const w = Math.min(largo || r.width - 20, r.width - 20, (r.height - 20) * asp), h = w / asp;
     svg.style.width = w + 'px';
@@ -227,18 +249,18 @@
   }
   function mostraHome() {
     aggiornaTempo();
-    R = nuoviColori();
+    R = nuovoMazzo();
     ordine = shuffle(); // thumbnails appear in a new random order every time
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
-      ordine.map((id, i) => MB.cardSvg(R[id], R).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
+      ordine.map((id, i) => MB.cardSvg(R[id], CARDS).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
     respira(home.querySelector('.invito'), mio);
     adatta();
-    // cascade done: stop the entrance animation for good
-    setTimeout(() => { if (mio === giro) griglia.classList.add('pronto'); }, 2500);
+    // cascade done: stop the entrance animation for good, then prepare the next deck
+    setTimeout(() => { if (mio === giro) { griglia.classList.add('pronto'); prepara(); } }, 2500);
   }
   function avvia() {
     document.body.classList.remove('casa'); document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
@@ -303,7 +325,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'cards.js', 'render.js', 'app.js'];
+    const FILES = ['index.html', 'gen.js', 'cards.js', 'render.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
