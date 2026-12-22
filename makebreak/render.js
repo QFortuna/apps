@@ -124,7 +124,7 @@
   function sceneSvg(card, aspect, all) {
     const { boxes, mn, mx, hz } = prep(card, false);
     const fx0 = GX + U * mn, fx1 = GX + U * mx;
-    const FILL = 0.74;                                   // quota della finestra occupata dalla figura più grande
+    const FILL = 0.85;                                   // quota della finestra occupata dalla figura più grande
     let mw = fx1 - fx0, mh = U * hz + 2;
     (all || []).forEach(c => {
       const e = parse(c.r).map(box); let a = 1e9, b = -1e9, h = 0;
