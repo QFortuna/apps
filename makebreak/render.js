@@ -15,7 +15,7 @@
 
   const COL = {
     W: '#e6e9f6', R: '#e2334b', O: '#ee7a3a', Y: '#f1c232', G: '#8dc63f',
-    D: '#2f9d58', B: '#1f58c8', C: '#17a2e6', N: '#7b3a2c', P: '#8a4fc7', K: '#2b2b2f', V: '#27379b'
+    D: '#2f9d58', B: '#338bea', C: '#17a2e6', N: '#7b3a2c', P: '#8a4fc7', K: '#2b2b2f', V: '#27379b'
   };
   function hex2rgb(h) { return [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); }
   function mix(h, t) {
