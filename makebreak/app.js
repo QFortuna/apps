@@ -59,13 +59,25 @@
   function nuoviColori() { return CARDS.map(variante); }
   let R = nuoviColori();
 
-  // disegna la carta corrente adattandola alle dimensioni attuali della finestra
+  // La carta in gioco è un rettangolo con le proporzioni della carta vera, largo esattamente quanto
+  // la griglia della schermata iniziale (stessi bordi a destra e a sinistra), centrato dove stava la griglia.
+  let largo = 0, centroY = 0; // misurati sulla schermata iniziale (adatta)
   function draw() {
-    const r = stage.getBoundingClientRect();
-    const aspect = Math.max(0.3, Math.min(3, (r.width - 20) / Math.max(1, r.height - 20)));
-    stage.innerHTML = MB.sceneSvg(R[cur], aspect, R);
+    stage.innerHTML = MB.cardSvg(R[cur], R);
+    const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
+    const w = Math.min(largo || r.width - 20, r.width - 20, (r.height - 20) * asp), h = w / asp;
+    svg.style.width = w + 'px';
+    svg.style.height = h + 'px';
+    svg.style.marginLeft = (r.width - 20 - w) / 2 + 'px';
+    svg.style.marginTop = Math.max(0, Math.min(r.height - 20 - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10)) + 'px';
   }
-  window.addEventListener('resize', draw);
+  // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
+  window.addEventListener('resize', () => {
+    if (document.body.classList.contains('casa') || !shown) return;
+    document.body.classList.add('casa'); adatta(); document.body.classList.remove('casa');
+    document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
+    draw();
+  });
 
   function shuffle() {
     const a = CARDS.map((_, i) => i);
@@ -101,7 +113,10 @@
   // Pick the number of columns that makes the thumbnails as big as possible while all fit.
   function adatta() {
     if (!griglia || !document.body.classList.contains('casa')) return;
-    const W = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
+    const pieno = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
+    // la griglia non può essere più larga di quanto può esserlo la carta in gioco (che deve stare in altezza)
+    const altoGioco = document.querySelector('footer').getBoundingClientRect().top - parseFloat(getComputedStyle(document.body).paddingTop) - 20;
+    const W = Math.min(pieno, altoGioco * asp);
     let best = 0, cols = 1;
     for (let c = 1; c <= n; c++) {
       if (n % c) continue; // only column counts that divide the cards evenly: every row is full, no gaps
@@ -110,7 +125,10 @@
       if (w > best) { best = w; cols = c; }
     }
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
-    const gw = cols * Math.floor(best) + G * (cols - 1), l0 = griglia.getBoundingClientRect().left + (W - gw) / 2;
+    const gw = cols * Math.floor(best) + G * (cols - 1), l0 = griglia.getBoundingClientRect().left + (pieno - gw) / 2;
+    const righe = n / cols;
+    largo = gw;
+    centroY = griglia.getBoundingClientRect().top + (righe * Math.floor(best) / asp + G * (righe - 1)) / 2;
     alineaSinistra(l0, l0 + gw);
     centraInvito();
   }
@@ -181,7 +199,7 @@
     ordine = shuffle(); // thumbnails appear in a new random order every time
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
-      ordine.map((id, i) => MB.cardSvg(R[id]).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
+      ordine.map((id, i) => MB.cardSvg(R[id], R).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
       '';
     griglia = home.querySelector('.griglia');
     document.body.classList.add('casa');
