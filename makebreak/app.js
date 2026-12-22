@@ -5,30 +5,57 @@
   const info = document.getElementById('info');
   let deck = [], last = -1, shown = 0, cur = 0;
 
-  // --- Stopwatch ---
-  // Time of a whole round: from the first card appearing until the tap that ends the last card (all cards).
-  // Shown on the start screen, in whole seconds, as the last finished round.
-  const KEY = 'mb-last-total';
-  const KEY2 = 'mb-prev-total';
-  let tStart = 0, ultimo = null, penultimo = null;
-  try { ultimo = JSON.parse(localStorage.getItem(KEY)); penultimo = JSON.parse(localStorage.getItem(KEY2)); } catch (e) {}
-  const fmt = sec => Math.round(sec) + ' s';
-  // The footer button shows the last recorded time on the start screen only (hidden during play).
-  // Hovering it (mouse) or tapping it (3 s) shows the time before that, then it goes back.
-  // The tooltip only explains the button, without values.
+  // --- Stopwatch and statistics ---
+  // A run is all cards, from the first one appearing until the tap that ends the last one.
+  // Runs shorter than MIN_RUN seconds are ignored: not shown, not saved.
+  // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
+  const MIN_RUN = 500, KEY = 'mb-runs';
+  let tStart = 0, tCard = 0, carte = [], runs = [];
+  try { runs = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  const due = n => String(n).padStart(2, '0');
+  const fmt = sec => { const t = Math.round(sec); return due(Math.floor(t / 60)) + ':' + due(t % 60); }; // minutes:seconds
+  const dataOra = iso => { const d = new Date(iso); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
+
+  // The footer button (start screen only) shows the last saved run; a click or tap copies the statistics.
   const tempoEl = document.getElementById('tempo');
-  tempoEl.title = 'Current / Previous';
-  let mostraPrima = false, tapTimer = 0;
+  tempoEl.title = 'copy statistics';
+  let esito = 0;
   function aggiornaTempo() {
-    const v = mostraPrima ? penultimo : ultimo;
-    tempoEl.textContent = typeof v === 'number' ? fmt(v) : '\u2014';
+    clearTimeout(esito);
+    tempoEl.textContent = fmt(runs.length ? runs[runs.length - 1].t : 0);
   }
-  tempoEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { mostraPrima = true; aggiornaTempo(); } });
-  tempoEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { mostraPrima = false; aggiornaTempo(); } });
+  function avviso(testo) {
+    clearTimeout(esito);
+    tempoEl.textContent = testo;
+    esito = setTimeout(aggiornaTempo, 1500);
+  }
+  function statistiche() {
+    return runs.map(r => dataOra(r.d) + ' | total ' + fmt(r.t) + '\ncard\tseconds\n' +
+      r.c.map(([n, s]) => n + '\t' + s.toFixed(1)).join('\n')).join('\n\n');
+  }
   tempoEl.addEventListener('click', () => {
-    mostraPrima = true; aggiornaTempo(); clearTimeout(tapTimer);
-    tapTimer = setTimeout(() => { mostraPrima = false; aggiornaTempo(); }, 3000);
+    if (!runs.length) return avviso('no data');
+    const txt = statistiche();
+    const ripiego = () => {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); avviso(ok ? 'copied \u2713' : 'copy failed');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => avviso('copied \u2713'), ripiego);
+    else ripiego();
   });
+  function segnaCarta() { // the card on screen is done: note how long it took
+    const ora = Date.now();
+    carte.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
+    tCard = ora;
+  }
+  function chiudiRun() {
+    const t = (Date.now() - tStart) / 1000;
+    if (t < MIN_RUN) return;
+    runs.push({ d: new Date(tStart).toISOString(), t: Math.round(t * 10) / 10, c: carte });
+    if (runs.length > 500) runs.shift();
+    try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch (e) {}
+  }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
   // (different blocks always stay different colors). Every card may also be mirrored left/right (all-white cards only get the mirror).
@@ -93,14 +120,15 @@
 
   function next() {
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
-      if (tStart) { penultimo = ultimo; ultimo = (Date.now() - tStart) / 1000; try { localStorage.setItem(KEY, JSON.stringify(ultimo)); localStorage.setItem(KEY2, JSON.stringify(penultimo)); } catch (e) {} }
+      if (tStart) { segnaCarta(); chiudiRun(); }
       tStart = 0; shown = 0;
       mostraHome();
       return;
     }
+    if (tStart && shown > 0) segnaCarta();
     if (!deck.length) deck = shuffle();
     const i = deck.pop(); last = i; shown++;
-    if (shown === 1) tStart = Date.now();
+    if (shown === 1) { tStart = tCard = Date.now(); carte = []; }
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
