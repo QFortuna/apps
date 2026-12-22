@@ -7,22 +7,25 @@
 
   // --- Stopwatch and statistics ---
   // A run is all cards, from the first one appearing until the tap that ends the last one.
-  // Runs shorter than MIN_RUN seconds are ignored: not shown, not saved.
+  // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
+  // Unfinished = fewer cards in c than the deck has. The button shows the last finished run longer than MIN_RUN seconds.
   const MIN_RUN = 500, KEY = 'mb-runs';
-  let tStart = 0, tCard = 0, carte = [], runs = [];
+  let tStart = 0, tCard = 0, run = null, runs = [];
   try { runs = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  const finita = r => r.c.length >= CARDS.length;
   const due = n => String(n).padStart(2, '0');
   const fmt = sec => { const t = Math.round(sec); return due(Math.floor(t / 60)) + ':' + due(t % 60); }; // minutes:seconds
   const dataOra = iso => { const d = new Date(iso); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
 
-  // The footer button (start screen only) shows the last saved run; a click or tap copies the statistics.
+  // The footer button (start screen only) shows the last full run over MIN_RUN; a click or tap copies the statistics.
   const tempoEl = document.getElementById('tempo');
   tempoEl.title = 'copy statistics';
   let esito = 0;
   function aggiornaTempo() {
     clearTimeout(esito);
-    tempoEl.textContent = fmt(runs.length ? runs[runs.length - 1].t : 0);
+    const r = runs.filter(x => finita(x) && x.t > MIN_RUN).pop();
+    tempoEl.textContent = fmt(r ? r.t : 0);
   }
   function avviso(testo) {
     clearTimeout(esito);
@@ -30,7 +33,9 @@
     esito = setTimeout(aggiornaTempo, 1500);
   }
   function statistiche() {
-    return runs.map(r => dataOra(r.d) + ' | total ' + fmt(r.t) + '\ncard\tseconds\n' +
+    return runs.map(r => dataOra(r.d) + ' | total ' + fmt(r.t) + ' | ' +
+      (finita(r) ? 'finished' : 'unfinished ' + r.c.length + '/' + CARDS.length) +
+      (r.t > MIN_RUN ? '' : ' | under ' + MIN_RUN + ' s') + '\ncard\tseconds\n' +
       r.c.map(([n, s]) => n + '\t' + s.toFixed(1)).join('\n')).join('\n\n');
   }
   tempoEl.addEventListener('click', () => {
@@ -44,17 +49,16 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => avviso('copied \u2713'), ripiego);
     else ripiego();
   });
-  function segnaCarta() { // the card on screen is done: note how long it took
-    const ora = Date.now();
-    carte.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
-    tCard = ora;
-  }
-  function chiudiRun() {
-    const t = (Date.now() - tStart) / 1000;
-    if (t < MIN_RUN) return;
-    runs.push({ d: new Date(tStart).toISOString(), t: Math.round(t * 10) / 10, c: carte });
-    if (runs.length > 500) runs.shift();
+  function salva() {
+    run.t = Math.round((Date.now() - tStart) / 100) / 10;
     try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch (e) {}
+  }
+  function segnaCarta() { // the card on screen is done: note how long it took and save
+    const ora = Date.now();
+    run.c.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
+    tCard = ora;
+    if (runs[runs.length - 1] !== run) { runs.push(run); if (runs.length > 1000) runs.shift(); }
+    salva();
   }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
@@ -120,7 +124,7 @@
 
   function next() {
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
-      if (tStart) { segnaCarta(); chiudiRun(); }
+      if (tStart) segnaCarta();
       tStart = 0; shown = 0;
       mostraHome();
       return;
@@ -128,7 +132,7 @@
     if (tStart && shown > 0) segnaCarta();
     if (!deck.length) deck = shuffle();
     const i = deck.pop(); last = i; shown++;
-    if (shown === 1) { tStart = tCard = Date.now(); carte = []; }
+    if (shown === 1) { tStart = tCard = Date.now(); run = { d: new Date(tStart).toISOString(), t: 0, c: [] }; }
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
@@ -243,7 +247,8 @@
   home.addEventListener('click', avvia);
   info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
     e.stopPropagation();
-    tStart = 0; deck = []; shown = 0; // an unfinished round is thrown away
+    if (tStart && run.c.length) salva(); // an unfinished run stays in the statistics, with the time until now
+    tStart = 0; deck = []; shown = 0;
     mostraHome();
   });
   mostraHome();
