@@ -1,9 +1,9 @@
-// Mostra una carta casuale. Le carte escono in ordine mescolato senza ripetizioni
-// finché non sono uscite tutte; poi si rimescola (la prima nuova non è mai l'ultima vista).
+// Ogni giro ha un mazzo nuovo: la schermata iniziale mostra tutte le carte in ordine mescolato
+// e in gioco escono nello stesso ordine.
 (function () {
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
-  let deck = [], last = -1, shown = 0, cur = 0;
+  let deck = [], shown = 0, cur = 0;
 
   // --- Stopwatch and statistics ---
   // A run is all cards, from the first one appearing until the tap that ends the last one.
@@ -112,17 +112,22 @@
   }
   let R = [];
 
-  // La carta in gioco è un rettangolo con le proporzioni della carta vera, largo esattamente quanto
-  // la griglia della schermata iniziale (stessi bordi a destra e a sinistra), centrato dove stava la griglia.
-  let largo = 0, centroY = 0; // misurati sulla schermata iniziale (adatta)
+  // La carta in gioco è un rettangolo con le proporzioni della carta vera. I bordi destro e sinistro sono fissi,
+  // a 10px dai bordi dello schermo (meno larga solo se non ci sta in altezza). A schermo intero con il telefono
+  // in verticale la carta si gira di 90° per riempire lo schermo, sempre con le stesse proporzioni.
+  let centroY = 0; // misurato sulla schermata iniziale (adatta)
+  let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
     stage.innerHTML = MB.cardSvg(R[cur], CARDS);
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
-    const w = Math.min(largo || r.width - 20, r.width - 20, (r.height - 20) * asp), h = w / asp;
+    const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
+    const girata = pieno && window.innerHeight > window.innerWidth;
+    const w = girata ? Math.min(H, W * asp) : Math.min(W, H * asp), h = w / asp; // w = lato lungo della carta
     svg.style.width = w + 'px';
     svg.style.height = h + 'px';
-    svg.style.marginLeft = (r.width - 20 - w) / 2 + 'px';
-    svg.style.marginTop = Math.max(0, Math.min(r.height - 20 - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10)) + 'px';
+    svg.style.rotate = girata ? '90deg' : 'none';
+    svg.style.marginLeft = (W - w) / 2 + 'px';
+    svg.style.marginTop = (girata ? (H - h) / 2 : Math.max(0, Math.min(H - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10))) + 'px';
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
@@ -138,9 +143,6 @@
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
-    if (a.length > 1 && a[a.length - 1] === last) { // evita la ripetizione al cambio di mazzo
-      [a[0], a[a.length - 1]] = [a[a.length - 1], a[0]];
-    }
     return a;
   }
 
@@ -152,8 +154,8 @@
       return;
     }
     if (tStart && shown > 0) segnaCarta();
-    if (!deck.length) deck = shuffle();
-    const i = deck.pop(); last = i; shown++;
+    if (!deck.length) deck = ordine.slice().reverse(); // same order as on the start screen (pop takes from the end)
+    const i = deck.pop(); shown++;
     if (shown === 1) { tStart = tCard = Date.now(); run = { d: new Date(tStart).toISOString(), t: 0, c: [] }; }
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
@@ -181,7 +183,6 @@
     griglia.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(best) + 'px)';
     const gw = cols * Math.floor(best) + G * (cols - 1), l0 = griglia.getBoundingClientRect().left + (pieno - gw) / 2;
     const righe = n / cols;
-    largo = gw;
     centroY = griglia.getBoundingClientRect().top + (righe * Math.floor(best) / asp + G * (righe - 1)) / 2;
     alineaSinistra(l0, l0 + gw);
     centraInvito();
@@ -250,7 +251,7 @@
   function mostraHome() {
     aggiornaTempo();
     R = nuovoMazzo();
-    ordine = shuffle(); // thumbnails appear in a new random order every time
+    ordine = shuffle(); // new random order every time, for the thumbnails and for the round
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       ordine.map((id, i) => MB.cardSvg(R[id], CARDS).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
@@ -295,9 +296,17 @@
     el.textContent = 'v. ' + ver;
     el.addEventListener('click', e => {
       e.stopPropagation();
+      const root = document.documentElement;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else if (root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else impostaPieno(!pieno);
     });
+    // anche uscendo col gesto "indietro" la carta torna dritta
+    document.addEventListener('fullscreenchange', () => impostaPieno(!!document.fullscreenElement));
+    function impostaPieno(si) {
+      pieno = si;
+      if (shown && !document.body.classList.contains('casa')) draw();
+    }
   })();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
