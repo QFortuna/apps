@@ -4,7 +4,7 @@
 
 Look at the card, build it, knock it down, next! Be quicker than your friends, or at least louder. 📣
 
-The app deals the cards: 60 brand-new figures every round, so "Oh, I know this one!" is officially dead. 🪦 Tap for the next card. ⏱️ Finish all 60 and it remembers your time, whether you like it or not.
+The app deals the cards: 60 brand-new figures every round, so "Oh, I know this one!" is officially dead. 🪦 Tap for the next card. ⏱️ It even times your runs, whether you like it or not.
 
 ## How many figures are there?
 
