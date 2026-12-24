@@ -224,11 +224,17 @@ function markOpt(x, ok, picked, perche) {
   x.classList.add('done');
   if (picked) x.classList.add('picked');
   if (ok || picked) { x.classList.add(ok ? 'ok' : 'bad'); x.appendChild(el('span', { class: 'mk', 'aria-hidden': 'true', text: ok ? '\u2713' : '\u2715' })); }
+  perche = noLabel(perche);
   if (picked && perche) x.appendChild(el('small', { text: perche }));
   var say = [x.firstChild.textContent];
   if (ok) say.push('risposta corretta'); else if (picked) say.push('risposta sbagliata');
   if (picked && perche) say.push(perche);
   x.setAttribute('aria-label', say.join(', '));
+}
+// no «Giusto:» / «Sbagliato:» in front of the reason: the mark and the colour already say it (also in questions saved before)
+function noLabel(t) {
+  var r = String(t || '').replace(/^\s*(?:giust|sbagliat)[oa]\s*:\s*/i, '');
+  return r === t ? r : r.replace(/\p{L}/u, function (c) { return c.toUpperCase(); });
 }
 function optButton(text) { return el('button', { class: 'opt' }, [el('span', { class: 'nm', text: text })]); }
 
@@ -1452,7 +1458,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 120;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 121;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
