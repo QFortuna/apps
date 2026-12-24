@@ -231,9 +231,9 @@ function markOpt(x, ok, picked, perche) {
   if (picked && perche) say.push(perche);
   x.setAttribute('aria-label', say.join(', '));
 }
-// no «Sbagliato:» in front of the reason: the cross and the red already say it (also in questions saved before)
+// no «Giusto:» / «Sbagliato:» in front of the reason: the mark and the colour already say it (also in questions saved before)
 function noLabel(t) {
-  var r = String(t || '').replace(/^\s*sbagliato\s*:\s*/i, '');
+  var r = String(t || '').replace(/^\s*(?:giust|sbagliat)[oa]\s*:\s*/i, '');
   return r === t ? r : r.replace(/\p{L}/u, function (c) { return c.toUpperCase(); });
 }
 function optButton(text) { return el('button', { class: 'opt' }, [el('span', { class: 'nm', text: text })]); }
