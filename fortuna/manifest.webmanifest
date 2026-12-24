@@ -1,7 +1,6 @@
 {
   "name": "Fortuna",
   "short_name": "Fortuna",
-  "description": "Quiz di italiano con ripetizione dilazionata (FSRS)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

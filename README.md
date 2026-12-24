@@ -9,3 +9,5 @@ The app deals the cards: 60 brand-new figures every round, so "Oh, I know this o
 *Unofficial personal tool for the Ravensburger game Make 'n' Break, not affiliated with Ravensburger.*
 
 **Open:** [qfortuna.github.io/apps/makebreak/](https://qfortuna.github.io/apps/makebreak/)
+
+**Fortuna:** [qfortuna.github.io/apps/fortuna/](https://qfortuna.github.io/apps/fortuna/)
