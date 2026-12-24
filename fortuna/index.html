@@ -1399,7 +1399,7 @@ function showSettings() {
   }
   var quante = pickNum('sQuante', 'Domande nuove: quante', [0, 1, 2, 3, 4, 5, 10]);
   var ogni = pickNum('sOgni', 'Ogni quanti aggiornamenti notturni', [1, 2, 3, 4, 5, 7, 14]);
-  main.appendChild(el('div', { class: 'dim', style: 'margin-top:4px', text: 'L\'aggiornamento notturno è uno al giorno. Le domande nuove non fatte restano disponibili.' }));
+  main.appendChild(el('div', { class: 'dim', style: 'margin-top:4px', text: 'L\'aggiornamento notturno è uno al giorno. Quelle non studiate non si sommano al giorno dopo, come in Anki.' }));
   main.appendChild(msg);
   var save = el('button', { class: 'btn', text: 'Salva', on: function () {
     var l = lang.value.trim();
@@ -1458,7 +1458,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 121;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 122;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
