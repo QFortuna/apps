@@ -139,7 +139,7 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (k) { if (k) e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
   return e;
 }
-function clear() { main.innerHTML = ''; main.style.paddingBottom = ''; var bl = document.getElementById('below'); if (bl) { bl.innerHTML = ''; bl.style.paddingBottom = ''; } var te = document.getElementById('tEdit'); if (te) te.remove(); var mi = document.getElementById('mapInfo'); if (mi) mi.remove(); }
+function clear() { micOff(); main.innerHTML = ''; main.style.paddingBottom = ''; var bl = document.getElementById('below'); if (bl) { bl.innerHTML = ''; bl.style.paddingBottom = ''; } var te = document.getElementById('tEdit'); if (te) te.remove(); var mi = document.getElementById('mapInfo'); if (mi) mi.remove(); }
 // ---- config (localStorage) and the JSON API of the Worker
 var CFG = {
   get url() { return WORKER_URL; },
@@ -154,7 +154,7 @@ var ACTION = { apiSchemi: 'schemi', apiSessione: 'sessione', apiRispondi: 'rispo
 var ARGS = { apiSessione: [], apiRispondi: ['r'], apiRegole: [], apiStato: ['id', 'stato'], apiScartaDomanda: ['id'], apiLampo: ['regole'], apiLampoVoto: ['riga', 'n', 'ok'], apiLampoVoce: ['riga', 'n', 'audio', 'mime'] };
 
 // a request never waits for ever: after the limit it is aborted (longer for the actions where the Worker asks an AI)
-var SLOW = { lampoVoce: 90000, verificaRisposta: 90000 };
+var SLOW = { quizVoce: 60000, lampoVoce: 90000, verificaRisposta: 90000 };
 function fetchLimit(url, opts, ms) {
   if (!window.AbortController) return fetch(url, opts).then(function (r) { return r.text(); });
   var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
@@ -317,6 +317,7 @@ function show() {
     });
   })();
   var answered = false, given = null, picked = null, hinted = false, wasOk = false;
+  var micBtn = null;
   var body = el('div');
   var fbBox = el('div');
   var actions = el('div', { class: 'row' });
@@ -335,6 +336,7 @@ function show() {
   }
 
   function verdict(ok, givenText) {
+    micOff(); if (micBtn) micBtn.remove();
     answered = true; given = givenText; wasOk = ok;
     if (!repeat) { it.voto = ok ? (hinted ? 2 : 3) : 1; if (ok) S.first++; else S.wrong.push(it.regola.nome); }
     if (!ok && !repeat) againAdd(it);
@@ -466,7 +468,7 @@ function show() {
       typeBox.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); typeGo(); } });
       typeBtn = el('button', { class: 'btn', text: 'Controlla', on: typeGo });
       typeBtn.hidden = true;
-      typeBox.addEventListener('input', function () { typeBtn.hidden = !typeBox.value.trim(); });
+      typeBox.addEventListener('input', function () { micOff(); typeBtn.hidden = !typeBox.value.trim(); });
       actions.appendChild(typeBtn);
     }
     var markOpts = function (o) {   // o: the picked option, null when the typed word is none of them
@@ -530,7 +532,8 @@ function show() {
     };
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
     actions.appendChild(el('button', { class: 'btn', text: 'Controlla', on: go }));
-    setTimeout(function () { input.focus(); if (q.tipo === 'correggi') input.setSelectionRange(input.value.length, input.value.length); }, 0);
+    input.addEventListener('input', micOff);
+    if (!(micAuto() && q.tipo === 'spazio')) setTimeout(function () { input.focus(); if (q.tipo === 'correggi') input.setSelectionRange(input.value.length, input.value.length); }, 0);
   }
   if (q.suggerimento) {
     var h = el('button', { class: 'link', text: 'Suggerimento' });
@@ -538,6 +541,27 @@ function show() {
     actions.appendChild(h);
   }
   actions.appendChild(el('button', { class: 'link', text: 'Non lo so', on: function () { if (!answered) verdict(false, null); } }));
+  // automatic microphone (a setting of this device): questions with one blank are answered aloud
+  var gap = q.testo.split(/_{2,}/);
+  if (micAuto() && canRecord() && (q.tipo === 'scelta' || q.tipo === 'spazio') && gap.length === 2) {
+    micBtn = el('button', { class: 'btn mic', style: 'flex-basis:100%' });
+    var heardNote = el('div', { class: 'dim', style: 'margin-top:8px' });
+    body.appendChild(heardNote);
+    actions.insertBefore(micBtn, actions.firstChild);
+    quizMic(micBtn, heardNote, function (said) {
+      if (answered) return;
+      var right = q.tipo === 'scelta' ? q.opzioni.map(function (o) { return o.t; }) : q.risposte;
+      var m = spoken(said, gap, right);
+      if (q.tipo === 'scelta') {
+        if (m.hit === null) { typeBox.value = m.text; typeBtn.hidden = !m.text; return; }
+        var x = [].slice.call(body.querySelectorAll('.opt')).filter(function (b) { return b._o.t === m.hit; })[0];
+        if (x) x.click();
+      } else {
+        input.value = m.hit === null ? m.text : m.hit;
+        if (m.hit !== null) go();   // not an accepted answer: it stays in the box, a mishearing is never a mistake by itself
+      }
+    });
+  }
   KEYS = {
     pick: function (n) { var b = body.querySelectorAll('.opt')[n]; if (b && !answered) b.click(); },
     type: function () { if (typeBox && !answered) typeBox.focus(); },   // the letter being pressed lands in the box
@@ -736,7 +760,8 @@ function lampoShow() {
   };
 }
 // ---- voice: record, turn into 16 kHz mono WAV (Gemini reads wav on every browser), send to the Worker, show transcript + verdict
-function recStart(onStart, onBlob, onErr) {
+function recStart(onStart, onBlob, onErr, o) {
+  var wait = o ? o.wait : 10000, quiet = o ? o.quiet : 10000, max = o ? o.max : 30000;
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
     var chunks = [], mr = new MediaRecorder(stream), heard = false, timer = null, ctx = null;
     var r = { stop: function () { try { mr.stop(); } catch (e) {} } };
@@ -746,21 +771,75 @@ function recStart(onStart, onBlob, onErr) {
       stream.getTracks().forEach(function (t) { t.stop(); });
       onBlob(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), heard);
     };
-    // stops by itself after 10 s without voice (or 30 s in all)
+    // stops by itself after some time without voice (Lampo: 10 s, or 30 s in all; the quiz passes shorter times)
     try {
       var AC = window.AudioContext || window.webkitAudioContext; ctx = new AC();
       var an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
       var buf = new Uint8Array(an.fftSize), t0 = Date.now(), last = t0;
+      if (o && ctx.state === 'suspended') ctx.resume();
       timer = setInterval(function () {
         an.getByteTimeDomainData(buf);
         var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i] - 128));
         var now = Date.now();
         if (mx > 6) { heard = true; last = now; }
-        if (now - last > 10000 || now - t0 > 30000) { clearInterval(timer); r.stop(); if (r.onAuto) r.onAuto(); }
+        if (o && ctx.state !== 'running') { heard = true; last = now; }   // silence cannot be measured: send what was recorded
+        if (now - last > (heard ? quiet : wait) || now - t0 > max) { clearInterval(timer); r.stop(); if (r.onAuto) r.onAuto(); }
       }, 100);
     } catch (e) { heard = true; }   // no analyser: manual stop only, always send
     mr.start(); onStart(r);
   }, function () { onErr('Microfono non disponibile: controlla il permesso del browser.'); });
+}
+// ---- quiz: answer the blank aloud. One recording at a time; micOff() throws it away (another answer, another screen)
+var QMIC = null, MIC_BROKEN = false;
+function micAuto() { try { return localStorage.getItem('quiz.micauto') === 'si'; } catch (e) { return false; } }
+function canRecord() { return !!(navigator.mediaDevices && window.MediaRecorder); }
+function micOff() {
+  var m = QMIC; if (!m) return; QMIC = null;
+  if (m.rec) m.rec.stop();
+  m.btn.className = 'btn mic'; m.btn.textContent = '\ud83c\udfa4 Parla';
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) micOff(); });
+function quizMic(btn, note, onSaid) {
+  var start = function () {
+    var m = QMIC = { btn: btn, rec: null };
+    var idle = function (text) { if (QMIC === m) QMIC = null; btn.disabled = false; btn.className = 'btn mic'; btn.textContent = '\ud83c\udfa4 Ripeti'; note.textContent = text || ''; };
+    var check = function () { btn.disabled = true; btn.className = 'btn mic'; btn.textContent = 'Controllo\u2026'; };
+    btn.disabled = false; btn.textContent = '\ud83c\udfa4 \u2026'; note.textContent = '';
+    recStart(function (r) {
+      if (QMIC !== m) return r.stop();
+      m.rec = r; btn.className = 'btn mic rec'; btn.textContent = '\u25cf Ti ascolto (tocca per fermare)';
+      r.onAuto = function () { m.rec = null; };
+    }, function (blob, heard) {
+      if (QMIC !== m) return;   // thrown away
+      m.rec = null;
+      if (heard === false) return idle('Non ho sentito niente.');
+      check();
+      toWav(blob).then(function (b64) { return api('quizVoce', { audio: b64, mime: 'audio/wav' }); }).then(function (r) {
+        if (QMIC !== m) return;
+        if (!r.trascrizione) return idle('Non ho sentito niente.');
+        idle('Ho sentito: \u00ab' + r.trascrizione + '\u00bb'); onSaid(r.trascrizione);
+      }, function (e) { if (QMIC === m) idle('Controllo vocale non riuscito: ' + e.message); });
+    }, function (msg) { MIC_BROKEN = true; idle(''); banner(msg); }, { wait: 6000, quiet: 1500, max: 15000 });
+  };
+  btn.onclick = function () {
+    if (QMIC && QMIC.btn === btn) { if (QMIC.rec) { QMIC.rec.stop(); QMIC.rec = null; } else micOff(); return; }
+    MIC_BROKEN = false; start();
+  };
+  btn.textContent = '\ud83c\udfa4 Parla';
+  if (!MIC_BROKEN) start();
+}
+// what was said, against the accepted texts: the word alone or the whole sentence. hit = the text it matches (or null)
+function spoken(said, gap, list) {
+  var bare = function (s) { return norm(s).replace(/[.,;:!?\u2026()\-]/g, ' ').replace(/'\s+/g, "'").replace(/\s+/g, ' ').trim(); };
+  var end = gap[1].replace(/\([^()]*\)/g, '');   // the note in brackets is not part of the sentence
+  var w = bare(said), pre = bare(gap[0]), post = bare(end);
+  var hit = list.filter(function (t) { return w === bare(t) || w === bare(gap[0] + t + end); })[0];
+  var text = String(said).trim().replace(/[.!?\u2026]+$/, '');
+  if (hit === undefined && (pre || post)) {   // a whole sentence with another word in the blank: keep only that word
+    var head = pre ? pre + (/'$/.test(pre) ? '' : ' ') : '', tail = post ? ' ' + post : '';
+    if (w.length > head.length + tail.length && w.indexOf(head) === 0 && w.slice(w.length - tail.length) === tail) text = w.slice(head.length, w.length - tail.length);
+  }
+  return { hit: hit === undefined ? null : hit, text: text };
 }
 function toWav(blob) {
   return blob.arrayBuffer().then(function (buf) {
@@ -1277,6 +1356,11 @@ function showSettings() {
   var ek = el('select', { id: 'sEink' }, [el('option', { value: 'auto', text: 'Automatico' }), el('option', { value: 'on', text: 'Sempre acceso' }), el('option', { value: 'off', text: 'Spento' })]);
   ek.value = einkMode();
   ek.onchange = function () { try { localStorage.setItem('quiz.eink', ek.value); } catch (e) {} einkApply(); };
+  var mic = el('select', { id: 'sMic' }, [el('option', { value: 'no', text: 'No' }), el('option', { value: 'si', text: 'S\u00ec' })]);
+  mic.value = micAuto() ? 'si' : 'no';
+  mic.onchange = function () { MIC_BROKEN = false; try { localStorage.setItem('quiz.micauto', mic.value); } catch (e) {} };
+  main.appendChild(el('label', { class: 'dim', for: 'sMic', style: 'display:block', text: 'Microfono automatico nel quiz' })); main.appendChild(mic);
+  main.appendChild(el('div', { class: 'dim', style: 'margin:4px 0 12px', text: 'Nelle domande con la parola mancante rispondi a voce. Solo su questo dispositivo.' }));
   main.appendChild(el('label', { class: 'dim', for: 'sEink', text: 'Modo e-ink (bianco e nero)' })); main.appendChild(ek);
   main.appendChild(el('div', { class: 'dim', style: 'margin:4px 0 12px', text: 'Solo su questo dispositivo, non viene salvato nell\'account. Automatico = si accende da solo su schermi in bianco e nero o lenti' + (einkAuto() ? ' (ora: rilevato).' : ' (ora: non rilevato).') }));
   var lang = el('input', { type: 'text', id: 'sLang', placeholder: 'es. russo, ucraino, inglese (facoltativa)', autocomplete: 'off', spellcheck: 'false' });
@@ -1351,7 +1435,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 116;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 117;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
