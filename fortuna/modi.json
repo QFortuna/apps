@@ -1,0 +1,2046 @@
+[
+ {
+  "forma": "non vedere l'ora",
+  "gruppo": "Emozioni",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "aspettare una cosa con molta voglia",
+  "ru": "ждать не дождаться",
+  "esempi": [
+   "Non vedo l'ora di vederti.",
+   "I bambini non vedono l'ora che arrivi Natale."
+  ],
+  "varianti": [
+   "non vedo l'ora di + verbo",
+   "non vedo l'ora che + congiuntivo"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Non vedo l'ora di partire.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Ho molta voglia di partire",
+      "ok": true,
+      "perche": "«Non vedere l'ora»: aspettare una cosa con molta voglia."
+     },
+     {
+      "t": "Non so a che ora parto",
+      "ok": false
+     },
+     {
+      "t": "Non voglio partire",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Non vedo l'ora di vederti."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Sabato arriva mia sorella: non vedo l'____!",
+    "risposte": [
+     "ora"
+    ],
+    "suggerimento": "una parola del tempo",
+    "spiegazione": "Sabato arriva mia sorella: non vedo l'ora!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Tra un giorno cominciano le vacanze e sei felice. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Non vedo l'ora!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: aspettare una cosa con molta voglia."
+     },
+     {
+      "t": "Acqua in bocca!",
+      "ok": false
+     },
+     {
+      "t": "Piove sul bagnato!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Non vedo l'ora!"
+   }
+  ]
+ },
+ {
+  "forma": "rompersi le scatole",
+  "gruppo": "Emozioni",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "non poterne più, essere stufo",
+  "ru": "осточертеть, достать",
+  "esempi": [
+   "Mi sono rotto le scatole di aspettare.",
+   "Basta, mi rompo le scatole qui."
+  ],
+  "varianti": [
+   "mi sono rotto/rotta le scatole di + verbo",
+   "che scatole!"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Mi sono rotto le scatole di aspettare.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Sono stufo di aspettare",
+      "ok": true,
+      "perche": "«Rompersi le scatole»: non poterne più, essere stufo."
+     },
+     {
+      "t": "Ho rotto le scatole in casa",
+      "ok": false
+     },
+     {
+      "t": "Mi piace aspettare",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Mi sono rotto le scatole di aspettare."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Sempre lo stesso discorso: mi sono rotto le ____.",
+    "risposte": [
+     "scatole"
+    ],
+    "suggerimento": "quello che si usa per mettere dentro le cose",
+    "spiegazione": "Sempre lo stesso discorso: mi sono rotto le scatole."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Con un amico aspetti l'autobus da un'ora e sei stufo. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Mi sono rotto le scatole!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: non poterne più, essere stufo."
+     },
+     {
+      "t": "Vado a gonfie vele!",
+      "ok": false
+     },
+     {
+      "t": "In bocca al lupo!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Mi sono rotto le scatole!"
+   }
+  ]
+ },
+ {
+  "forma": "essere giù di morale",
+  "gruppo": "Emozioni",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "essere triste, senza energia",
+  "ru": "быть в унынии, пасть духом",
+  "esempi": [
+   "Oggi Anna è giù di morale.",
+   "Quando piove sono un po' giù di morale."
+  ],
+  "varianti": [
+   "essere giù",
+   "sentirsi giù"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Paolo è giù di morale.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Paolo è triste",
+      "ok": true,
+      "perche": "«Essere giù di morale»: essere triste, senza energia."
+     },
+     {
+      "t": "Paolo abita al piano di sotto",
+      "ok": false
+     },
+     {
+      "t": "Paolo è molto bravo",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Oggi Anna è giù di morale."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Ha perso il lavoro ed è molto giù di ____.",
+    "risposte": [
+     "morale"
+    ],
+    "suggerimento": "lo stato d'animo",
+    "spiegazione": "Ha perso il lavoro ed è molto giù di morale."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "La tua amica è triste da qualche giorno. Che cosa le chiedi?",
+    "opzioni": [
+     {
+      "t": "Sei giù di morale?",
+      "ok": true,
+      "perche": "È il modo di dire adatto: essere triste, senza energia."
+     },
+     {
+      "t": "Sei al verde?",
+      "ok": false
+     },
+     {
+      "t": "Sei in gamba?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Sei giù di morale?"
+   }
+  ]
+ },
+ {
+  "forma": "avere la luna storta",
+  "gruppo": "Emozioni",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "essere di cattivo umore senza un motivo chiaro",
+  "ru": "встать не с той ноги",
+  "esempi": [
+   "Il capo oggi ha la luna storta.",
+   "Scusa, stamattina avevo la luna storta."
+  ],
+  "varianti": [
+   "avere la luna di traverso",
+   "avere la luna"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Oggi Marta ha la luna storta.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Marta è di cattivo umore",
+      "ok": true,
+      "perche": "«Avere la luna storta»: essere di cattivo umore senza un motivo chiaro."
+     },
+     {
+      "t": "Marta guarda il cielo",
+      "ok": false
+     },
+     {
+      "t": "Marta ha molta fortuna",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Il capo oggi ha la luna storta."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Non parlargli adesso: ha la ____ storta.",
+    "risposte": [
+     "luna"
+    ],
+    "suggerimento": "si vede di notte nel cielo",
+    "spiegazione": "Non parlargli adesso: ha la luna storta."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Il collega risponde male a tutti fin dal mattino. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Oggi ha la luna storta.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: essere di cattivo umore senza un motivo chiaro."
+     },
+     {
+      "t": "Oggi va a gonfie vele.",
+      "ok": false
+     },
+     {
+      "t": "Oggi è al verde.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Oggi ha la luna storta."
+   }
+  ]
+ },
+ {
+  "forma": "perdere la testa",
+  "gruppo": "Emozioni",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "non ragionare più, per amore o per rabbia",
+  "ru": "потерять голову",
+  "esempi": [
+   "Ha perso la testa per una ragazza.",
+   "Scusa, ho perso la testa e ho gridato."
+  ],
+  "varianti": [
+   "perdere la testa per qualcuno"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Luca ha perso la testa per Sara.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Luca è molto innamorato di Sara",
+      "ok": true,
+      "perche": "«Perdere la testa»: non ragionare più, per amore o per rabbia."
+     },
+     {
+      "t": "Luca ha mal di testa per Sara",
+      "ok": false
+     },
+     {
+      "t": "Luca ha dimenticato Sara",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Ha perso la testa per una ragazza."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Si è arrabbiato tanto che ha perso la ____.",
+    "risposte": [
+     "testa"
+    ],
+    "suggerimento": "la parte del corpo con cui pensi",
+    "spiegazione": "Si è arrabbiato tanto che ha perso la testa."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Il tuo amico parla solo di Giulia, non mangia e non dorme. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Ha perso la testa per Giulia.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: non ragionare più, per amore o per rabbia."
+     },
+     {
+      "t": "Ha chiuso un occhio con Giulia.",
+      "ok": false
+     },
+     {
+      "t": "Ha tirato il pacco a Giulia.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Ha perso la testa per Giulia."
+   }
+  ]
+ },
+ {
+  "forma": "prendersela",
+  "gruppo": "Emozioni",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "offendersi o arrabbiarsi per una cosa",
+  "ru": "обидеться, принять близко к сердцу",
+  "esempi": [
+   "Non prendertela, scherzavo.",
+   "Se l'è presa con me."
+  ],
+  "varianti": [
+   "prendersela con qualcuno",
+   "te la sei presa?"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Marco se l'è presa.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Marco si è offeso",
+      "ok": true,
+      "perche": "«Prendersela»: offendersi o arrabbiarsi per una cosa."
+     },
+     {
+      "t": "Marco ha preso una cosa",
+      "ok": false
+     },
+     {
+      "t": "Marco è partito",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Non prendertela, scherzavo."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Era solo uno scherzo, dai, non ____!",
+    "risposte": [
+     "prendertela",
+     "te la prendere"
+    ],
+    "suggerimento": "prendersela, con «tu»",
+    "spiegazione": "Era solo uno scherzo, dai, non prendertela!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Hai fatto uno scherzo e il tuo amico sembra offeso. Che cosa gli dici?",
+    "opzioni": [
+     {
+      "t": "Dai, non prendertela!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: offendersi o arrabbiarsi per una cosa."
+     },
+     {
+      "t": "Dai, in bocca al lupo!",
+      "ok": false
+     },
+     {
+      "t": "Dai, tocca ferro!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Dai, non prendertela!"
+   }
+  ]
+ },
+ {
+  "forma": "essere in gamba",
+  "gruppo": "Persone",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "essere bravo, capace",
+  "ru": "толковый, молодец",
+  "esempi": [
+   "Il nuovo medico è molto in gamba.",
+   "Sei una ragazza in gamba."
+  ],
+  "varianti": [
+   "un tipo in gamba"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Giulia è davvero in gamba.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Giulia è brava e capace",
+      "ok": true,
+      "perche": "«Essere in gamba»: essere bravo, capace."
+     },
+     {
+      "t": "Giulia ha le gambe lunghe",
+      "ok": false
+     },
+     {
+      "t": "Giulia cammina molto",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Il nuovo medico è molto in gamba."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Risolve ogni problema: è proprio in ____.",
+    "risposte": [
+     "gamba"
+    ],
+    "suggerimento": "serve per camminare",
+    "spiegazione": "Risolve ogni problema: è proprio in gamba."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Un collega risolve in un minuto un problema difficile. Che cosa dici di lui?",
+    "opzioni": [
+     {
+      "t": "È davvero in gamba.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: essere bravo, capace."
+     },
+     {
+      "t": "È davvero al verde.",
+      "ok": false
+     },
+     {
+      "t": "È davvero in alto mare.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "È davvero in gamba."
+   }
+  ]
+ },
+ {
+  "forma": "fare il furbo",
+  "gruppo": "Persone",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "cercare un vantaggio in modo poco onesto",
+  "ru": "хитрить, ловчить",
+  "esempi": [
+   "Non fare il furbo, c'è la fila.",
+   "Ha fatto la furba e non ha pagato."
+  ],
+  "varianti": [
+   "fare la furba",
+   "fare i furbi"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Non fare il furbo!» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Non cercare di imbrogliare",
+      "ok": true,
+      "perche": "«Fare il furbo»: cercare un vantaggio in modo poco onesto."
+     },
+     {
+      "t": "Non studiare troppo",
+      "ok": false
+     },
+     {
+      "t": "Non avere paura",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Non fare il furbo, c'è la fila."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "C'è la fila per tutti: non fare il ____.",
+    "risposte": [
+     "furbo"
+    ],
+    "suggerimento": "uno che trova sempre il trucco",
+    "spiegazione": "C'è la fila per tutti: non fare il furbo."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Uno passa davanti a tutti alla cassa. Che cosa gli dici?",
+    "opzioni": [
+     {
+      "t": "Non faccia il furbo!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: cercare un vantaggio in modo poco onesto."
+     },
+     {
+      "t": "Non se la prenda!",
+      "ok": false
+     },
+     {
+      "t": "Si rimbocchi le maniche!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Non faccia il furbo!"
+   }
+  ]
+ },
+ {
+  "forma": "avere la testa tra le nuvole",
+  "gruppo": "Persone",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "essere distratto, pensare ad altro",
+  "ru": "витать в облаках",
+  "esempi": [
+   "Hai sempre la testa tra le nuvole.",
+   "Scusa, avevo la testa tra le nuvole."
+  ],
+  "varianti": [
+   "con la testa tra le nuvole"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Matteo ha la testa tra le nuvole.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Matteo è distratto",
+      "ok": true,
+      "perche": "«Avere la testa tra le nuvole»: essere distratto, pensare ad altro."
+     },
+     {
+      "t": "Matteo è molto alto",
+      "ok": false
+     },
+     {
+      "t": "Matteo è in aereo",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Hai sempre la testa tra le nuvole."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Ho dimenticato di nuovo le chiavi: ho la testa tra le ____.",
+    "risposte": [
+     "nuvole"
+    ],
+    "suggerimento": "sono bianche o grigie, nel cielo",
+    "spiegazione": "Ho dimenticato di nuovo le chiavi: ho la testa tra le nuvole."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Parli a tuo figlio ma lui pensa ad altro. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Hai la testa tra le nuvole!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: essere distratto, pensare ad altro."
+     },
+     {
+      "t": "Hai la luna storta!",
+      "ok": false
+     },
+     {
+      "t": "Sei in gamba!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Hai la testa tra le nuvole!"
+   }
+  ]
+ },
+ {
+  "forma": "essere al verde",
+  "gruppo": "Persone",
+  "livello": "B1",
+  "registro": "informale",
+  "significato": "non avere soldi",
+  "ru": "быть на мели",
+  "esempi": [
+   "A fine mese sono sempre al verde.",
+   "Non vengo, sono al verde."
+  ],
+  "varianti": [
+   "rimanere al verde"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Luca è al verde.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Luca non ha soldi",
+      "ok": true,
+      "perche": "«Essere al verde»: non avere soldi."
+     },
+     {
+      "t": "Luca è malato",
+      "ok": false
+     },
+     {
+      "t": "Luca è in vacanza",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "A fine mese sono sempre al verde."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Non posso uscire a cena, sono al ____.",
+    "risposte": [
+     "verde"
+    ],
+    "suggerimento": "un colore",
+    "spiegazione": "Non posso uscire a cena, sono al verde."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Ti invitano a una cena cara, ma non hai soldi. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Mi dispiace, sono al verde.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: non avere soldi."
+     },
+     {
+      "t": "Mi dispiace, sono in gamba.",
+      "ok": false
+     },
+     {
+      "t": "Mi dispiace, tocco ferro.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Mi dispiace, sono al verde."
+   }
+  ]
+ },
+ {
+  "forma": "costare un occhio della testa",
+  "gruppo": "Persone",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "costare moltissimo",
+  "ru": "стоить бешеных денег",
+  "esempi": [
+   "Quella borsa costa un occhio della testa.",
+   "Il dentista mi è costato un occhio della testa."
+  ],
+  "varianti": [
+   "costare un occhio"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Questa casa costa un occhio della testa.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "La casa è carissima",
+      "ok": true,
+      "perche": "«Costare un occhio della testa»: costare moltissimo."
+     },
+     {
+      "t": "La casa si vede bene",
+      "ok": false
+     },
+     {
+      "t": "La casa costa poco",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Quella borsa costa un occhio della testa."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Un biglietto per lo spettacolo costa un ____ della testa.",
+    "risposte": [
+     "occhio"
+    ],
+    "suggerimento": "serve per vedere",
+    "spiegazione": "Un biglietto per lo spettacolo costa un occhio della testa."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Vedi il prezzo di un orologio: diecimila euro. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Costa un occhio della testa!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: costare moltissimo."
+     },
+     {
+      "t": "Costa a occhio e croce!",
+      "ok": false
+     },
+     {
+      "t": "Piove sul bagnato!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Costa un occhio della testa!"
+   }
+  ]
+ },
+ {
+  "forma": "dare una mano",
+  "gruppo": "Persone",
+  "livello": "A2",
+  "registro": "neutro",
+  "significato": "aiutare",
+  "ru": "помочь, подсобить",
+  "esempi": [
+   "Mi dai una mano con le valigie?",
+   "Posso darti una mano?"
+  ],
+  "varianti": [
+   "una mano + con qualcosa",
+   "dare una mano a qualcuno"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Mi dai una mano?» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Mi aiuti?",
+      "ok": true,
+      "perche": "«Dare una mano»: aiutare."
+     },
+     {
+      "t": "Mi saluti?",
+      "ok": false
+     },
+     {
+      "t": "Mi paghi?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Mi dai una mano con le valigie?"
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Mi dai una ____ con le valigie?",
+    "risposte": [
+     "mano"
+    ],
+    "suggerimento": "ha cinque dita",
+    "spiegazione": "Mi dai una mano con le valigie?"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "La tua vicina ha molti pacchi pesanti. Che cosa le dici?",
+    "opzioni": [
+     {
+      "t": "Le do una mano?",
+      "ok": true,
+      "perche": "È il modo di dire adatto: aiutare."
+     },
+     {
+      "t": "Le tiro il pacco?",
+      "ok": false
+     },
+     {
+      "t": "Le chiudo un occhio?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Le do una mano?"
+   }
+  ]
+ },
+ {
+  "forma": "acqua in bocca",
+  "gruppo": "Parlare",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "non dire niente a nessuno",
+  "ru": "никому ни слова",
+  "esempi": [
+   "È una sorpresa: acqua in bocca!",
+   "Mi raccomando, acqua in bocca."
+  ],
+  "varianti": [],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Acqua in bocca!» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Non dire niente a nessuno",
+      "ok": true,
+      "perche": "«Acqua in bocca»: non dire niente a nessuno."
+     },
+     {
+      "t": "Bevi un po' d'acqua",
+      "ok": false
+     },
+     {
+      "t": "Parla più forte",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "È una sorpresa: acqua in bocca!"
+   },
+   {
+    "tipo": "spazio",
+    "testo": "La festa è una sorpresa, quindi ____ in bocca!",
+    "risposte": [
+     "acqua"
+    ],
+    "suggerimento": "si beve",
+    "spiegazione": "La festa è una sorpresa, quindi acqua in bocca!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Dici un segreto a un amico. Che cosa aggiungi?",
+    "opzioni": [
+     {
+      "t": "Mi raccomando, acqua in bocca!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: non dire niente a nessuno."
+     },
+     {
+      "t": "Mi raccomando, in bocca al lupo!",
+      "ok": false
+     },
+     {
+      "t": "Mi raccomando, vuota il sacco!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Mi raccomando, acqua in bocca!"
+   }
+  ]
+ },
+ {
+  "forma": "prendere in giro",
+  "gruppo": "Parlare",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "scherzare su qualcuno o fargli credere cose false",
+  "ru": "подшучивать, дурачить",
+  "esempi": [
+   "Mi stai prendendo in giro?",
+   "A scuola lo prendevano in giro."
+  ],
+  "varianti": [
+   "presa in giro"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Mi stai prendendo in giro?» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Stai scherzando su di me?",
+      "ok": true,
+      "perche": "«Prendere in giro»: scherzare su qualcuno o fargli credere cose false."
+     },
+     {
+      "t": "Mi porti a fare un giro?",
+      "ok": false
+     },
+     {
+      "t": "Mi stai aspettando?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Mi stai prendendo in giro?"
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Non è vero, mi stai prendendo in ____!",
+    "risposte": [
+     "giro"
+    ],
+    "suggerimento": "si fa a piedi o in bici: un…",
+    "spiegazione": "Non è vero, mi stai prendendo in giro!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Un amico dice che ha visto il Papa al bar. Non gli credi. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Mi prendi in giro?",
+      "ok": true,
+      "perche": "È il modo di dire adatto: scherzare su qualcuno o fargli credere cose false."
+     },
+     {
+      "t": "Mi dai una mano?",
+      "ok": false
+     },
+     {
+      "t": "Te la sei presa?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Mi prendi in giro?"
+   }
+  ]
+ },
+ {
+  "forma": "non avere peli sulla lingua",
+  "gruppo": "Parlare",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "dire tutto quello che si pensa, senza paura",
+  "ru": "рубить правду в глаза",
+  "esempi": [
+   "Mia nonna non ha peli sulla lingua.",
+   "È uno che non ha peli sulla lingua."
+  ],
+  "varianti": [
+   "senza peli sulla lingua"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Carla non ha peli sulla lingua.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Carla dice tutto quello che pensa",
+      "ok": true,
+      "perche": "«Non avere peli sulla lingua»: dire tutto quello che si pensa, senza paura."
+     },
+     {
+      "t": "Carla non parla mai",
+      "ok": false
+     },
+     {
+      "t": "Carla è molto pulita",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Mia nonna non ha peli sulla lingua."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Dice sempre la sua opinione: non ha ____ sulla lingua.",
+    "risposte": [
+     "peli"
+    ],
+    "suggerimento": "come i capelli, ma sul corpo",
+    "spiegazione": "Dice sempre la sua opinione: non ha peli sulla lingua."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Un collega dice al capo, davanti a tutti, che ha torto. Che cosa dici di lui?",
+    "opzioni": [
+     {
+      "t": "Non ha peli sulla lingua.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: dire tutto quello che si pensa, senza paura."
+     },
+     {
+      "t": "Ha l'acqua in bocca.",
+      "ok": false
+     },
+     {
+      "t": "Ha la testa tra le nuvole.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Non ha peli sulla lingua."
+   }
+  ]
+ },
+ {
+  "forma": "vuotare il sacco",
+  "gruppo": "Parlare",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "dire tutto, anche quello che era segreto",
+  "ru": "выложить всё начистоту",
+  "esempi": [
+   "Alla fine ha vuotato il sacco.",
+   "Dai, vuota il sacco!"
+  ],
+  "varianti": [
+   "svuotare il sacco"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Dai, vuota il sacco!» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Dai, di' tutta la verità",
+      "ok": true,
+      "perche": "«Vuotare il sacco»: dire tutto, anche quello che era segreto."
+     },
+     {
+      "t": "Dai, porta fuori le cose",
+      "ok": false
+     },
+     {
+      "t": "Dai, stai zitto",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Alla fine ha vuotato il sacco."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Dopo mille domande, ha vuotato il ____.",
+    "risposte": [
+     "sacco"
+    ],
+    "suggerimento": "una grande borsa",
+    "spiegazione": "Dopo mille domande, ha vuotato il sacco."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Il tuo amico nasconde qualcosa e vuoi sapere tutto. Che cosa gli dici?",
+    "opzioni": [
+     {
+      "t": "Dai, vuota il sacco!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: dire tutto, anche quello che era segreto."
+     },
+     {
+      "t": "Dai, acqua in bocca!",
+      "ok": false
+     },
+     {
+      "t": "Dai, chiudi un occhio!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Dai, vuota il sacco!"
+   }
+  ]
+ },
+ {
+  "forma": "parlare del più e del meno",
+  "gruppo": "Parlare",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "parlare di cose poco importanti",
+  "ru": "болтать о том о сём",
+  "esempi": [
+   "Abbiamo parlato del più e del meno.",
+   "Al bar si parla del più e del meno."
+  ],
+  "varianti": [
+   "chiacchierare del più e del meno"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Abbiamo parlato del più e del meno.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Abbiamo parlato di cose qualsiasi",
+      "ok": true,
+      "perche": "«Parlare del più e del meno»: parlare di cose poco importanti."
+     },
+     {
+      "t": "Abbiamo fatto dei conti",
+      "ok": false
+     },
+     {
+      "t": "Abbiamo parlato solo di soldi",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Abbiamo parlato del più e del meno."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "In treno abbiamo parlato del più e del ____.",
+    "risposte": [
+     "meno"
+    ],
+    "suggerimento": "il contrario di «più»",
+    "spiegazione": "In treno abbiamo parlato del più e del meno."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Ti chiedono di che cosa hai parlato con il vicino: niente di speciale. Che cosa rispondi?",
+    "opzioni": [
+     {
+      "t": "Del più e del meno.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: parlare di cose poco importanti."
+     },
+     {
+      "t": "In parole povere.",
+      "ok": false
+     },
+     {
+      "t": "A occhio e croce.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Del più e del meno."
+   }
+  ]
+ },
+ {
+  "forma": "in parole povere",
+  "gruppo": "Parlare",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "per dirlo in modo semplice",
+  "ru": "проще говоря",
+  "esempi": [
+   "In parole povere, non abbiamo più soldi.",
+   "Il medico mi ha spiegato tutto in parole povere."
+  ],
+  "varianti": [
+   "in poche parole"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«In parole povere, è finita.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Per dirla in modo semplice, è finita",
+      "ok": true,
+      "perche": "«In parole povere»: per dirlo in modo semplice."
+     },
+     {
+      "t": "Con poco denaro, è finita",
+      "ok": false
+     },
+     {
+      "t": "È finita senza parlare",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "In parole povere, non abbiamo più soldi."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Il discorso è lungo, ma in parole ____ vuol dire no.",
+    "risposte": [
+     "povere"
+    ],
+    "suggerimento": "il contrario di «ricche»",
+    "spiegazione": "Il discorso è lungo, ma in parole povere vuol dire no."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Hai fatto un discorso difficile e vuoi dirlo più semplice. Come cominci?",
+    "opzioni": [
+     {
+      "t": "In parole povere…",
+      "ok": true,
+      "perche": "È il modo di dire adatto: per dirlo in modo semplice."
+     },
+     {
+      "t": "A occhio e croce…",
+      "ok": false
+     },
+     {
+      "t": "Acqua in bocca…",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "In parole povere…"
+   }
+  ]
+ },
+ {
+  "forma": "in bocca al lupo",
+  "gruppo": "Situazioni",
+  "livello": "A2",
+  "registro": "neutro",
+  "significato": "buona fortuna (si risponde «crepi!» o «viva il lupo!»)",
+  "ru": "ни пуха ни пера",
+  "esempi": [
+   "Domani hai l'esame? In bocca al lupo!",
+   "– In bocca al lupo! – Crepi!"
+  ],
+  "varianti": [],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«In bocca al lupo!» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Buona fortuna!",
+      "ok": true,
+      "perche": "«In bocca al lupo»: buona fortuna (si risponde «crepi!» o «viva il lupo!»)."
+     },
+     {
+      "t": "Attento agli animali!",
+      "ok": false
+     },
+     {
+      "t": "Buon appetito!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Domani hai l'esame? In bocca al lupo!"
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Domani hai il colloquio? In bocca al ____!",
+    "risposte": [
+     "lupo"
+    ],
+    "suggerimento": "un animale del bosco",
+    "spiegazione": "Domani hai il colloquio? In bocca al lupo!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Un amico ha un esame domani. Che cosa gli dici?",
+    "opzioni": [
+     {
+      "t": "In bocca al lupo!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: buona fortuna (si risponde «crepi!» o «viva il lupo!»)."
+     },
+     {
+      "t": "Acqua in bocca!",
+      "ok": false
+     },
+     {
+      "t": "Piove sul bagnato!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "In bocca al lupo!"
+   }
+  ]
+ },
+ {
+  "forma": "mettersi nei guai",
+  "gruppo": "Situazioni",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "creare un problema a se stessi",
+  "ru": "влипнуть, нарваться на неприятности",
+  "esempi": [
+   "Si è messo nei guai con la polizia.",
+   "Non voglio mettermi nei guai."
+  ],
+  "varianti": [
+   "cacciarsi nei guai",
+   "essere nei guai"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Giorgio si è messo nei guai.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Giorgio ha un bel problema",
+      "ok": true,
+      "perche": "«Mettersi nei guai»: creare un problema a se stessi."
+     },
+     {
+      "t": "Giorgio si è messo un vestito",
+      "ok": false
+     },
+     {
+      "t": "Giorgio ha avuto fortuna",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Si è messo nei guai con la polizia."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Se firmi senza leggere, ti metti nei ____.",
+    "risposte": [
+     "guai"
+    ],
+    "suggerimento": "problemi, al plurale",
+    "spiegazione": "Se firmi senza leggere, ti metti nei guai."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Un amico vuole guidare dopo avere bevuto molto. Che cosa gli dici?",
+    "opzioni": [
+     {
+      "t": "Guarda che ti metti nei guai!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: creare un problema a se stessi."
+     },
+     {
+      "t": "Guarda che vai a gonfie vele!",
+      "ok": false
+     },
+     {
+      "t": "Guarda che sei in gamba!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Guarda che ti metti nei guai!"
+   }
+  ]
+ },
+ {
+  "forma": "andare a gonfie vele",
+  "gruppo": "Situazioni",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "andare benissimo",
+  "ru": "идти как по маслу",
+  "esempi": [
+   "Il lavoro va a gonfie vele.",
+   "Tra loro tutto va a gonfie vele."
+  ],
+  "varianti": [],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Il negozio va a gonfie vele.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Il negozio va benissimo",
+      "ok": true,
+      "perche": "«Andare a gonfie vele»: andare benissimo."
+     },
+     {
+      "t": "Il negozio vende barche",
+      "ok": false
+     },
+     {
+      "t": "Il negozio sta per chiudere",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Il lavoro va a gonfie vele."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Tutto bene, gli affari vanno a gonfie ____.",
+    "risposte": [
+     "vele"
+    ],
+    "suggerimento": "quelle delle barche",
+    "spiegazione": "Tutto bene, gli affari vanno a gonfie vele."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Ti chiedono come va il nuovo lavoro e va benissimo. Che cosa rispondi?",
+    "opzioni": [
+     {
+      "t": "Va a gonfie vele!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: andare benissimo."
+     },
+     {
+      "t": "Sono in alto mare!",
+      "ok": false
+     },
+     {
+      "t": "Sono al verde!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Va a gonfie vele!"
+   }
+  ]
+ },
+ {
+  "forma": "piove sul bagnato",
+  "gruppo": "Situazioni",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "la fortuna (o la sfortuna) arriva a chi ne ha già",
+  "ru": "деньги к деньгам; пришла беда — отворяй ворота",
+  "esempi": [
+   "Ha vinto ancora: piove sul bagnato.",
+   "Prima la febbre, ora il ladro: piove sul bagnato."
+  ],
+  "varianti": [
+   "piove sempre sul bagnato"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«È ricco e ha vinto alla lotteria: piove sul bagnato.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "La fortuna va a chi ne ha già",
+      "ok": true,
+      "perche": "«Piove sul bagnato»: la fortuna (o la sfortuna) arriva a chi ne ha già."
+     },
+     {
+      "t": "Il tempo è molto brutto",
+      "ok": false
+     },
+     {
+      "t": "La fortuna è finita",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Ha vinto ancora: piove sul bagnato."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Lui, già ricco, riceve anche una casa: piove sul ____.",
+    "risposte": [
+     "bagnato"
+    ],
+    "suggerimento": "il contrario di «asciutto»",
+    "spiegazione": "Lui, già ricco, riceve anche una casa: piove sul bagnato."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Dopo avere perso il lavoro, al tuo amico si rompe anche la macchina. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Piove sul bagnato.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: la fortuna (o la sfortuna) arriva a chi ne ha già."
+     },
+     {
+      "t": "Va a gonfie vele.",
+      "ok": false
+     },
+     {
+      "t": "In bocca al lupo.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Piove sul bagnato."
+   }
+  ]
+ },
+ {
+  "forma": "toccare ferro",
+  "gruppo": "Situazioni",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "fare un gesto contro la sfortuna",
+  "ru": "постучать по дереву",
+  "esempi": [
+   "Finora tutto bene, tocchiamo ferro.",
+   "Non sono mai stato malato: tocco ferro."
+  ],
+  "varianti": [],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Finora nessun problema, tocco ferro.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Spero che la fortuna continui",
+      "ok": true,
+      "perche": "«Toccare ferro»: fare un gesto contro la sfortuna."
+     },
+     {
+      "t": "Lavoro con il ferro",
+      "ok": false
+     },
+     {
+      "t": "Ho avuto molti problemi",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Finora tutto bene, tocchiamo ferro."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Quest'anno nessuna febbre: tocco ____!",
+    "risposte": [
+     "ferro"
+    ],
+    "suggerimento": "un metallo",
+    "spiegazione": "Quest'anno nessuna febbre: tocco ferro!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Dici che la tua macchina non si è mai rotta e speri che continui così. Che cosa aggiungi?",
+    "opzioni": [
+     {
+      "t": "Tocco ferro!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: fare un gesto contro la sfortuna."
+     },
+     {
+      "t": "Crepi!",
+      "ok": false
+     },
+     {
+      "t": "Che scatole!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Tocco ferro!"
+   }
+  ]
+ },
+ {
+  "forma": "essere in alto mare",
+  "gruppo": "Situazioni",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "essere ancora lontano dalla fine",
+  "ru": "ещё конь не валялся",
+  "esempi": [
+   "Con i regali sono ancora in alto mare.",
+   "Il progetto è in alto mare."
+  ],
+  "varianti": [],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Con il trasloco siamo in alto mare.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Siamo ancora lontani dalla fine",
+      "ok": true,
+      "perche": "«Essere in alto mare»: essere ancora lontano dalla fine."
+     },
+     {
+      "t": "Facciamo il trasloco in barca",
+      "ok": false
+     },
+     {
+      "t": "Abbiamo quasi finito",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Con i regali sono ancora in alto mare."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "La cena è tra un'ora e non è pronto niente: siamo in alto ____.",
+    "risposte": [
+     "mare"
+    ],
+    "suggerimento": "ci sono le onde",
+    "spiegazione": "La cena è tra un'ora e non è pronto niente: siamo in alto mare."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Devi consegnare domani e hai appena cominciato. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Sono ancora in alto mare.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: essere ancora lontano dalla fine."
+     },
+     {
+      "t": "Vado a gonfie vele.",
+      "ok": false
+     },
+     {
+      "t": "Ce l'ho fatta.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Sono ancora in alto mare."
+   }
+  ]
+ },
+ {
+  "forma": "farcela",
+  "gruppo": "Agire",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "riuscire a fare una cosa",
+  "ru": "справиться, суметь",
+  "esempi": [
+   "Ce la fai da solo?",
+   "Non ce la faccio più.",
+   "Ce l'abbiamo fatta!"
+  ],
+  "varianti": [
+   "ce la faccio",
+   "ce l'ho fatta",
+   "non ce la faccio più"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Non ce la faccio più.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Non resisto più",
+      "ok": true,
+      "perche": "«Farcela»: riuscire a fare una cosa."
+     },
+     {
+      "t": "Non faccio più questo lavoro",
+      "ok": false
+     },
+     {
+      "t": "Non ho più fame",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Ce la fai da solo?"
+   },
+   {
+    "tipo": "spazio",
+    "testo": "È pesante, ma io ce la ____ da solo.",
+    "risposte": [
+     "faccio"
+    ],
+    "suggerimento": "farcela, con «io»",
+    "spiegazione": "È pesante, ma io ce la faccio da solo."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Dopo mesi di studio hai passato l'esame. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Ce l'ho fatta!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: riuscire a fare una cosa."
+     },
+     {
+      "t": "Me la sono presa!",
+      "ok": false
+     },
+     {
+      "t": "Sono in alto mare!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Ce l'ho fatta!"
+   }
+  ]
+ },
+ {
+  "forma": "fare finta di niente",
+  "gruppo": "Agire",
+  "livello": "B1",
+  "registro": "neutro",
+  "significato": "comportarsi come se non fosse successo niente",
+  "ru": "делать вид, что ничего не было",
+  "esempi": [
+   "Mi ha visto e ha fatto finta di niente.",
+   "Fai finta di niente."
+  ],
+  "varianti": [
+   "fare finta di nulla",
+   "fare finta di + verbo"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Ha fatto finta di niente.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Si è comportato come se niente fosse",
+      "ok": true,
+      "perche": "«Fare finta di niente»: comportarsi come se non fosse successo niente."
+     },
+     {
+      "t": "Non ha fatto niente tutto il giorno",
+      "ok": false
+     },
+     {
+      "t": "Ha detto una bugia sul lavoro",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Mi ha visto e ha fatto finta di niente."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Ha sentito tutto, ma ha fatto ____ di niente.",
+    "risposte": [
+     "finta"
+    ],
+    "suggerimento": "il contrario di «vera»",
+    "spiegazione": "Ha sentito tutto, ma ha fatto finta di niente."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Arriva la persona di cui stavate parlando. Che cosa dici al tuo amico?",
+    "opzioni": [
+     {
+      "t": "Fai finta di niente!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: comportarsi come se non fosse successo niente."
+     },
+     {
+      "t": "Vuota il sacco!",
+      "ok": false
+     },
+     {
+      "t": "Rimboccati le maniche!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Fai finta di niente!"
+   }
+  ]
+ },
+ {
+  "forma": "rimboccarsi le maniche",
+  "gruppo": "Agire",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "mettersi a lavorare con impegno",
+  "ru": "засучить рукава",
+  "esempi": [
+   "C'è molto da fare: rimbocchiamoci le maniche.",
+   "Si è rimboccata le maniche e ha ricominciato."
+  ],
+  "varianti": [
+   "tirarsi su le maniche"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Dobbiamo rimboccarci le maniche.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Dobbiamo lavorare sul serio",
+      "ok": true,
+      "perche": "«Rimboccarsi le maniche»: mettersi a lavorare con impegno."
+     },
+     {
+      "t": "Dobbiamo cambiare camicia",
+      "ok": false
+     },
+     {
+      "t": "Dobbiamo riposare",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "C'è molto da fare: rimbocchiamoci le maniche."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Il lavoro è tanto: rimbocchiamoci le ____.",
+    "risposte": [
+     "maniche"
+    ],
+    "suggerimento": "la parte della camicia per le braccia",
+    "spiegazione": "Il lavoro è tanto: rimbocchiamoci le maniche."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Dopo la festa la casa è un disastro. Che cosa dici agli amici?",
+    "opzioni": [
+     {
+      "t": "Rimbocchiamoci le maniche!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: mettersi a lavorare con impegno."
+     },
+     {
+      "t": "Acqua in bocca!",
+      "ok": false
+     },
+     {
+      "t": "Facciamo i furbi!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Rimbocchiamoci le maniche!"
+   }
+  ]
+ },
+ {
+  "forma": "chiudere un occhio",
+  "gruppo": "Agire",
+  "livello": "B2",
+  "registro": "neutro",
+  "significato": "far finta di non vedere un piccolo errore",
+  "ru": "закрыть глаза (на что-то)",
+  "esempi": [
+   "Per questa volta chiudo un occhio.",
+   "Il vigile ha chiuso un occhio."
+  ],
+  "varianti": [
+   "chiudere un occhio su qualcosa"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Il professore ha chiuso un occhio.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Ha lasciato passare un piccolo errore",
+      "ok": true,
+      "perche": "«Chiudere un occhio»: far finta di non vedere un piccolo errore."
+     },
+     {
+      "t": "Il professore ha sonno",
+      "ok": false
+     },
+     {
+      "t": "Ha punito tutti",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Per questa volta chiudo un occhio."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Sei arrivato tardi, ma per oggi chiudo un ____.",
+    "risposte": [
+     "occhio"
+    ],
+    "suggerimento": "ne hai due, per vedere",
+    "spiegazione": "Sei arrivato tardi, ma per oggi chiudo un occhio."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Chiedi al vigile di non farti la multa, solo per questa volta. Che cosa dici?",
+    "opzioni": [
+     {
+      "t": "Può chiudere un occhio?",
+      "ok": true,
+      "perche": "È il modo di dire adatto: far finta di non vedere un piccolo errore."
+     },
+     {
+      "t": "Può darmi un occhio della testa?",
+      "ok": false
+     },
+     {
+      "t": "Può toccare ferro?",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Può chiudere un occhio?"
+   }
+  ]
+ },
+ {
+  "forma": "tirare il pacco",
+  "gruppo": "Agire",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "non andare a un appuntamento, avvisando tardi o mai",
+  "ru": "продинамить, кинуть",
+  "esempi": [
+   "Marco mi ha tirato il pacco.",
+   "Non tirarmi il pacco domani!"
+  ],
+  "varianti": [
+   "tirare un bidone"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«Sara mi ha tirato il pacco.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Sara non è venuta all'appuntamento",
+      "ok": true,
+      "perche": "«Tirare il pacco»: non andare a un appuntamento, avvisando tardi o mai."
+     },
+     {
+      "t": "Sara mi ha mandato un regalo",
+      "ok": false
+     },
+     {
+      "t": "Sara mi ha colpito",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "Marco mi ha tirato il pacco."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Ci vediamo alle otto, e non tirarmi il ____!",
+    "risposte": [
+     "pacco",
+     "bidone"
+    ],
+    "suggerimento": "arriva con la posta",
+    "spiegazione": "Ci vediamo alle otto, e non tirarmi il pacco!"
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Hai aspettato un amico un'ora e non è venuto. Che cosa gli scrivi?",
+    "opzioni": [
+     {
+      "t": "Mi hai tirato il pacco!",
+      "ok": true,
+      "perche": "È il modo di dire adatto: non andare a un appuntamento, avvisando tardi o mai."
+     },
+     {
+      "t": "Mi hai dato una mano!",
+      "ok": false
+     },
+     {
+      "t": "Mi hai chiuso un occhio!",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "Mi hai tirato il pacco!"
+   }
+  ]
+ },
+ {
+  "forma": "a occhio e croce",
+  "gruppo": "Agire",
+  "livello": "B2",
+  "registro": "informale",
+  "significato": "più o meno, senza contare con precisione",
+  "ru": "на глазок, примерно",
+  "esempi": [
+   "A occhio e croce sono dieci chilometri.",
+   "Costerà, a occhio e croce, cento euro."
+  ],
+  "varianti": [
+   "a occhio"
+  ],
+  "domande": [
+   {
+    "tipo": "scelta",
+    "testo": "«A occhio e croce ci vuole un'ora.» Che cosa vuol dire?",
+    "opzioni": [
+     {
+      "t": "Ci vuole più o meno un'ora",
+      "ok": true,
+      "perche": "«A occhio e croce»: più o meno, senza contare con precisione."
+     },
+     {
+      "t": "Ci vuole esattamente un'ora",
+      "ok": false
+     },
+     {
+      "t": "È vietato stare un'ora",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Non va preso alla lettera.",
+    "spiegazione": "A occhio e croce sono dieci chilometri."
+   },
+   {
+    "tipo": "spazio",
+    "testo": "Quante persone? A occhio e ____, una cinquantina.",
+    "risposte": [
+     "croce"
+    ],
+    "suggerimento": "il segno +",
+    "spiegazione": "Quante persone? A occhio e croce, una cinquantina."
+   },
+   {
+    "tipo": "scelta",
+    "testo": "Ti chiedono quanto pesa un pacco e non hai la bilancia. Come rispondi?",
+    "opzioni": [
+     {
+      "t": "A occhio e croce, tre chili.",
+      "ok": true,
+      "perche": "È il modo di dire adatto: più o meno, senza contare con precisione."
+     },
+     {
+      "t": "In parole povere, tre chili.",
+      "ok": false
+     },
+     {
+      "t": "Acqua in bocca, tre chili.",
+      "ok": false
+     }
+    ],
+    "suggerimento": "Pensa al significato, non alle parole.",
+    "spiegazione": "A occhio e croce, tre chili."
+   }
+  ]
+ }
+]
