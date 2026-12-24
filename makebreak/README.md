@@ -1,8 +1,10 @@
-# Make 'n' Break — card picker
+# Make 'n' Break 🧱
 
-**Make 'n' Break** is a fast building game by Ravensburger. Each card shows a small structure made of coloured rods. You rebuild it from memory, then take it apart again, trying to be quicker than the others.
+**8 blocks, 60 figures, zero mercy.** 😈
 
-This page is only an **automatic card picker**. Every round it makes up 60 new figures (20 per difficulty level, stable and buildable with 8 blocks) and shows them one at a time. Tap the picture to get the next one. No repeats within a round. That's it.
+Look at the card, build it, knock it down, next! Be quicker than your friends, or at least louder. 📣
+
+The app deals the cards: 60 brand-new figures every round, so "Oh, I know this one!" is officially dead. 🪦 Tap for the next card. ⏱️ It even times your runs, whether you like it or not.
 
 ## How many figures are there?
 
@@ -24,4 +26,4 @@ Counted by exhaustive enumeration under these rules:
 
 The support rule checks each block on its own, not the balance of the whole structure. The game's generator ([gen.js](gen.js)) uses stricter checks and sometimes shifts blocks by half a cube, so these are not the numbers of figures the game itself can make.
 
-*Unofficial personal tool, not affiliated with Ravensburger.*
+*Unofficial personal tool for the Ravensburger game Make 'n' Break, not affiliated with Ravensburger.*
