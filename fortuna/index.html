@@ -344,7 +344,7 @@ function show() {
   main.append(body, fbBox, actions, actions2);
   main.style.position = 'relative'; main.style.paddingBottom = '46px';   // room for the two small links pinned to the bottom corners of the card
   actions2.style.cssText = 'position:absolute;left:16px;right:16px;bottom:10px;margin:0;justify-content:space-between;flex-wrap:nowrap';
-  var fixNext = null, fixEasy = null, schemaBtn = null;
+  var fixNext = null, fixEasy = null;
   {   // all question types: fixed «Avanti» above the tab bar, like in NotebookLM: it never moves
     fixNext = el('button', { class: 'btn', text: 'Avanti', on: function () { advance(false); } });
     fixNext.disabled = true;
@@ -376,21 +376,12 @@ function show() {
       }
     }
     if (spieg) fb.appendChild(el('div', { style: 'margin-top:8px', text: spieg }));
-    // the rule is shown as a scheme only: open after a wrong answer, behind the 📐 / ✏️ buttons after a right one. Without a scheme: its name and text.
-    if (!ok) { if (hasScheme(it.regola.id, it.regola.nome)) {
-      if (q.tipo === 'scelta') {   // choices: «schema ✏️» sits on the right of the line with the two small links
-        var sv = schemaView(it.regola.id, it.regola.nome, !ok, it.regola.livello, fb);
-        // «schema» is a normal centred button; the pencil sits next to the gear
-        var tg = sv.children[0], pen = sv.children[1];
-        if (ok) tg.onclick();   // wrong answer: schemaView already opened it; right answer: open it too (no collapse button any more)
-        pen.className = 'btn ghost'; pen.textContent = '\u270f\ufe0f schema'; pen.style.cssText = '';
-        schemaBtn = pen;   // «modifica schema» takes the right slot
-        var sl = el('div', { style: 'text-align:center;margin-top:6px' }); [].slice.call(sv.querySelectorAll('a')).forEach(function (a) { sl.appendChild(a); }); fb.appendChild(sl);   // search links for other people's schemes
-      } else fb.appendChild(schemaView(it.regola.id, it.regola.nome, !ok, it.regola.livello));
-    }
-    else fb.appendChild(el('div', { class: 'dim', style: 'margin-top:10px;padding-top:8px;border-top:1px solid var(--dim)' }, [
+    // the rule's scheme is always closed after an answer: «📐 schema» opens and closes it; editing and the searches are inside.
+    // A rule without a scheme: its name and text, after a wrong answer only.
+    if (hasScheme(it.regola.id, it.regola.nome)) fb.appendChild(schemaFold(it.regola));
+    else if (!ok) fb.appendChild(el('div', { class: 'dim', style: 'margin-top:10px;padding-top:8px;border-top:1px solid var(--dim)' }, [
       el('b', { text: it.regola.nome }),
-      it.regola.spiegazione ? el('div', { text: it.regola.spiegazione }) : null])); }   // right answer: no rule at all
+      it.regola.spiegazione ? el('div', { text: it.regola.spiegazione }) : null]));
     fbBox.appendChild(fb);
     actions.innerHTML = '';
     var next;
@@ -407,7 +398,6 @@ function show() {
       fixEasy.textContent = 'Ho ragione io'; fixEasy.title = ''; fixEasy.disabled = false;
       fixEasy.onclick = function () { claim(fixEasy); };
     }
-    if (schemaBtn) actions.appendChild(schemaBtn);
     actions2.appendChild(el('button', { class: 'link', text: 'Domanda sbagliata', on: function () {
       if (!confirm('Togliere per sempre questa domanda?')) return;
       call('apiScartaDomanda', [q.id]); advance(false, true);
@@ -1052,6 +1042,17 @@ function schemaView(id, nome, open, liv, host, openDesc) {   // host: where the 
   if (open) toggle.onclick();
   return d;
 }
+// the scheme card folded: the button stays where it is, the card opens under it (used after an answer in the quiz)
+function schemaFold(regola) {
+  var box = el('div', { style: 'text-align:center;margin-top:10px' }), panel = el('div'), card = el('div');
+  var links = schemaView(regola.id, regola.nome, false, regola.livello, card);   // the picture (and «descrizione») go into card
+  var tg = links.removeChild(links.firstChild);
+  var pen = links.querySelector('[title^="Modifica"]'); pen.textContent = '\u270f\ufe0f modifica';
+  tg.className = 'btn ghost'; tg.setAttribute('aria-expanded', 'false');
+  panel.hidden = true; panel.append(card, links); box.append(tg, panel);
+  tg.addEventListener('click', function () { panel.hidden = !panel.hidden; tg.setAttribute('aria-expanded', String(!panel.hidden)); });
+  return box;
+}
 function showRules() {
   KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
   if (!CFG.url || !CFG.secret) return showSettings();
@@ -1451,7 +1452,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 119;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 120;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
