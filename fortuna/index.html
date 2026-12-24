@@ -153,18 +153,28 @@ try { localStorage.removeItem('quiz.url'); if (!localStorage.getItem('quiz.secre
 var ACTION = { apiSchemi: 'schemi', apiSessione: 'sessione', apiRispondi: 'rispondi', apiRegole: 'regole', apiStato: 'stato', apiScartaDomanda: 'scartaDomanda', apiLampo: 'lampo', apiLampoVoto: 'lampoVoto', apiLampoVoce: 'lampoVoce' };
 var ARGS = { apiSessione: [], apiRispondi: ['r'], apiRegole: [], apiStato: ['id', 'stato'], apiScartaDomanda: ['id'], apiLampo: ['regole'], apiLampoVoto: ['riga', 'n', 'ok'], apiLampoVoce: ['riga', 'n', 'audio', 'mime'] };
 
+// a request never waits for ever: after the limit it is aborted (longer for the actions where the Worker asks an AI)
+var SLOW = { lampoVoce: 90000, verificaRisposta: 90000 };
+function fetchLimit(url, opts, ms) {
+  if (!window.AbortController) return fetch(url, opts).then(function (r) { return r.text(); });
+  var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
+  opts.signal = ac.signal;
+  return fetch(url, opts).then(function (r) { return r.text(); })
+    .then(function (x) { clearTimeout(t); return x; }, function (e) { clearTimeout(t); throw e; });
+}
+function netError(e, other) { return new Error(e && e.name === 'AbortError' ? 'Il server non risponde. Riprova tra poco.' : other); }
+
 // POST text/plain: no CORS preflight. Resolves with data, rejects with an Error.
 function api(azione, extra) {
   var body = { token: CFG.secret, azione: azione };
   for (var k in (extra || {})) body[k] = extra[k];
-  return fetch(CFG.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.text(); })
+  return fetchLimit(CFG.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, SLOW[azione] || 20000)
     .then(function (t) {
       var j;
       try { j = JSON.parse(t); } catch (e) { throw new Error('Risposta non valida dal server.'); }
       if (!j.ok) throw new Error(j.error === 'bad secret' ? 'Secret sbagliato.' : (j.error || 'Errore'));
       return j.data;
-    }, function () { throw new Error('Nessuna connessione, o URL sbagliato.'); });
+    }, function (e) { throw netError(e, 'Nessuna connessione, o URL sbagliato.'); });
 }
 
 // same shape as google.script.run: call('apiStato', [id, stato], onOk). onFail: what to do on an error (default: a banner)
@@ -187,12 +197,12 @@ function banner(text) {
   clearTimeout(banner.t); banner.t = setTimeout(function () { b.hidden = true; }, 8000);
 }
 
-function fail(e) {
+function fail(e, retry) {
   clear(); document.getElementById('count').textContent = '';
-  main.appendChild(el('div', { class: 'q', text: 'Non riesco a parlare con il foglio.' }));
+  main.appendChild(el('div', { class: 'q', text: 'Non riesco a parlare con il server.' }));
   main.appendChild(el('p', { class: 'dim', text: e.message }));
   main.appendChild(el('div', { class: 'row' }, [
-    el('button', { class: 'btn', text: 'Riprova', on: startQuiz }),
+    el('button', { class: 'btn', text: 'Riprova', on: typeof retry === 'function' ? retry : function () { startQuiz(); } }),
     el('button', { class: 'btn ghost', text: 'Impostazioni', on: showSettings })]));
 }
 
@@ -240,13 +250,16 @@ function quizSave(done) {
 function quizLocal() { try { return JSON.parse(localStorage.getItem('quiz.corsa') || 'null'); } catch (e) { return null; } }
 function quizBest(cb) {
   var loc = quizLocal(), today = new Date().toDateString();
-  api('quizLeggi', {}).then(function (r) { return r; }, function () { return null; }).then(function (r) {
+  var err = null;
+  api('quizLeggi', {}).then(function (r) { return r; }, function (e) { err = e; return null; }).then(function (r) {
     var best = loc;
+    // server down and no usable run here: show the error at once, without waiting for a second request
+    var none = function () { if (err) fail(err, function () { main.textContent = 'Carico…'; quizBest(cb); }); else cb(null); };
     if (r && (!best || (r.ts || 0) > (best.ts || 0))) best = r;
-    if (!best || best.day !== today || best.done || !best.items) return cb(null);
-    if (best.v === 2 ? (best.i >= best.items.length && !best.again.length) : best.i >= best.items.length + best.again.length) return cb(null);
-    if (best.lim !== RUN_RULE || (r && r.notte > (best.ts || 0))) return cb(null);   // older than the rule or than the last night run: take a fresh one
-    if (!best.i && !best.n) return cb(null);   // nothing answered yet: take a fresh run from the server (it may have new limits or new rules)
+    if (!best || best.day !== today || best.done || !best.items) return none();
+    if (best.v === 2 ? (best.i >= best.items.length && !best.again.length) : best.i >= best.items.length + best.again.length) return none();
+    if (best.lim !== RUN_RULE || (r && r.notte > (best.ts || 0))) return none();   // older than the rule or than the last night run: take a fresh one
+    if (!best.i && !best.n) return none();   // nothing answered yet: take a fresh run from the server (it may have new limits or new rules)
     try { localStorage.setItem('quiz.corsa', JSON.stringify(best)); } catch (e) {}
     cb(best);
   });
@@ -1176,10 +1189,10 @@ function tab(which) {
 // ---- Google sign-in (Google Identity Services). The Worker checks the Google ID token and hands back a personal token.
 // The personal token stays in this browser (so the session is remembered) and is the one to paste into the userscript ("Quiz secret").
 function postWorker(body) {
-  return fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
+  return fetchLimit(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, 20000)
+    .then(function (t) { return JSON.parse(t); })
     .then(function (j) { if (!j.ok) throw new Error(j.error || 'Errore'); return j.data; },
-          function () { throw new Error('Nessuna connessione al server.'); });
+          function (e) { throw netError(e, 'Nessuna connessione al server.'); });
 }
 function loadGsi() {
   return new Promise(function (res, rej) {
@@ -1338,7 +1351,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 115;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 116;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
