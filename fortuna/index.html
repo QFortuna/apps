@@ -55,10 +55,10 @@
   @keyframes shrink { from { transform:scaleX(1); } to { transform:scaleX(0); } }
   /* options like in the Meduza quizzes: one rounded box, thin lines; after the answer a bar on the left and a mark on the right */
   .opts { border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:12px 0 8px; background:var(--bg); }
-  .opt { display:block; position:relative; width:100%; text-align:left; background:none; color:var(--text); border:0; border-radius:0; padding:12px 44px 12px 18px; font:inherit; font-size:18px; cursor:pointer; }
+  .opt { display:block; position:relative; width:100%; text-align:left; background:none; color:var(--text); border:0; border-radius:0; padding:12px 44px 12px 18px; font:inherit; font-size:18px; cursor:pointer; text-transform:none; }   /* answers are text, not labels: capitals stay */
   .opt + .opt { border-top:1px solid var(--line); }
   .opt:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-  .opt small { display:block; color:var(--dim); font-size:15px; margin-top:4px; }
+  .opt small { display:block; color:var(--text); font-size:inherit; line-height:1.45; margin-top:10px; margin-right:-26px; }   /* as readable as the answer; it uses the room under the mark too */
   .opt.done { color:var(--dim); cursor:default; }
   .opt.ok::before, .opt.bad::before { content:''; position:absolute; left:0; top:0; bottom:0; border-left:4px solid var(--ok); }
   .opt.bad::before { border-left-color:var(--bad); }
@@ -106,7 +106,7 @@
   html.eink [style*="color:#"] { color:#000 !important; }
   html.eink .btn.ghost, html.eink nav button, html.eink .opts, html.eink .fb { border-color:#000; }
   html.eink .opts { border-width:2px; } html.eink .opt + .opt { border-top-color:#000; }
-  html.eink .opt.done { color:#444; } html.eink .opt.picked { background:#fff; color:#000; font-weight:700; }
+  html.eink .opt.done { color:#444; } html.eink .opt.picked { background:#fff; color:#000; font-weight:700; } html.eink .opt small { color:#000; font-weight:400; }
   html.eink .opt.ok::before { border-left:7px solid #000; } html.eink .opt.bad::before { border-left:7px dashed #000; }
   html.eink .fb.ok { border:3px solid #000; } html.eink .fb.bad { border:2px dashed #000; }
   html.eink .lbl { font-weight:700; text-decoration:none; }
@@ -1451,7 +1451,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 118;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 119;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
