@@ -75,6 +75,19 @@
   @media (orientation: landscape) and (max-height: 520px) {
     footer { padding: 2px 12px 6px; }
   }
+  /* impostazioni: ingranaggio in basso a destra e pagina come in Fortuna */
+  #ing { position: absolute; right: 16px; bottom: 11px; height: 32px; display: flex; align-items: center; padding: 0 12px; background: none; border: 1px solid rgba(233,211,176,.14); border-radius: 999px; font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+  #ing.on { border-color: #5b6cff; }
+  #set { --bg:#1f2229; --card:#2a2e37; --line:#3a3f4a; --text:#eceff4; --dim:#9aa3b2; flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 0; background: var(--bg); color: var(--text); font: 18px/1.5 "Google Sans", system-ui, sans-serif; text-transform: none; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { #set { --bg:#f5f6f8; --card:#fff; --line:#d8dbe2; --text:#1d2027; --dim:#5f6775; color-scheme: light; } }
+  #set[hidden] { display: none; }
+  #set .card { position: relative; max-width: 688px; margin: 0 auto 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  #set .q { font-size: 20px; font-weight: 700; margin: 12px 0 16px; }
+  #set .x { position: absolute; right: 10px; top: 6px; background: none; border: 0; color: var(--text); font-size: 24px; padding: 4px; cursor: pointer; }
+  #set label { display: block; color: var(--dim); font-size: 15px; }
+  #set select { display: block; margin-top: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; }
+  #set .dim { color: var(--dim); font-size: 15px; margin-top: 4px; }
+  body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
 </style>
@@ -82,16 +95,26 @@
 <body class="casa">
   <section id="home" aria-label="Tutte le carte"></section>
   <main id="stage" aria-live="polite" role="button" tabindex="0" aria-label="Tocca per la prossima carta"></main>
+  <section id="set" aria-label="Impostazioni" hidden>
+    <div class="card">
+      <button type="button" class="x" title="Chiudi" aria-label="Chiudi">✕</button>
+      <div class="q">Impostazioni</div>
+      <label for="sModi">Modi di dire sui cubetti</label>
+      <select id="sModi"><option value="no">Spento</option><option value="si">Acceso</option></select>
+      <div class="dim">Una parola per cubetto. Solo su questo dispositivo.</div>
+    </div>
+  </section>
   <footer>
     <button id="versione" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
     <div id="info"></div>
     <button id="tempo" type="button" aria-label="Last round time, copy statistics"></button>
+    <button id="ing" type="button" title="Impostazioni" aria-label="Impostazioni">⚙️</button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="cards.js?v=109"></script>
-  <script src="render.js?v=109"></script>
-  <script src="gen.js?v=109"></script>
-  <script src="modi.js?v=109"></script>
-  <script src="app.js?v=109"></script>
+  <script src="cards.js?v=110"></script>
+  <script src="render.js?v=110"></script>
+  <script src="gen.js?v=110"></script>
+  <script src="modi.js?v=110"></script>
+  <script src="app.js?v=110"></script>
 </body>
 </html>
