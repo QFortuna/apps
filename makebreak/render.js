@@ -77,8 +77,28 @@
     return out;
   }
 
-  function barsSvg(boxes) {
+  // Parole di un modo di dire sui blocchi, una per blocco, in ordine di lettura:
+  // dall'alto in basso e, alla stessa altezza, da sinistra a destra.
+  function assegna(boxes, parole) {
+    const m = new Map();
+    boxes.slice().sort((a, b) => b.z1 - a.z1 || a.x0 - b.x0).forEach((b, i) => { if (parole[i]) m.set(b, parole[i]); });
+    return m;
+  }
+  const SCURI = 'RNBVDCPK';
+  // Scritta sulla faccia davanti; sui blocchi in piedi si legge dal basso in alto.
+  function scritta(b, parola) {
+    const [x0, y0] = P(b.x0, b.y0, b.z1), [x1, y1] = P(b.x1, b.y0, b.z0);
+    const w = x1 - x0, h = y1 - y0, cx = x0 + w / 2, cy = y0 + h / 2, lungo = Math.max(w, h), corto = Math.min(w, h);
+    const size = Math.min(corto * 0.56, lungo * 0.9 / (parola.length * 0.58));
+    return `<text x="${cx.toFixed(1)}" y="${(cy + size * 0.34).toFixed(1)}" text-anchor="middle"` +
+      (h > w ? ` transform="rotate(-90 ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '') +
+      ` font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="${size.toFixed(1)}" stroke="none"` +
+      ` fill="${SCURI.includes(b.c) ? '#fff' : '#14204a'}">${parola}</text>`;
+  }
+
+  function barsSvg(boxes, parole) {
     let g = '';
+    const testo = assegna(boxes, parole || []);
     boxes.forEach(b => {
       const base = COL[b.c] || b.c;
       const sideC = b.c === 'W' ? '#eceffa' : mix(base, 0.28);
@@ -87,7 +107,8 @@
       const s = pts([P(b.x1, b.y0, b.z1), P(b.x1, b.y1, b.z1), P(b.x1, b.y1, b.z0), P(b.x1, b.y0, b.z0)]);
       const d = pts([P(b.x0, b.y0, b.z0), P(b.x1, b.y0, b.z0), P(b.x1, b.y1, b.z0), P(b.x0, b.y1, b.z0)]);
       g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round">` +
-        `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/></g>`;
+        `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/>` +
+        (testo.has(b) ? scritta(b, testo.get(b)) : '') + `</g>`;
     });
     return g;
   }
@@ -115,8 +136,8 @@
     return { boxes: order(raw), mn, mx, hz };
   }
 
-  // Carta intera, come sul cartoncino (formato fisso 640x420).
-  function cardSvg(card, all) {
+  // Carta intera, come sul cartoncino (formato fisso 640x420). parole (facoltative): una per blocco.
+  function cardSvg(card, all, parole) {
     const { boxes } = prep(card, all);
     const id = 'g' + Math.random().toString(36).slice(2, 8);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Carta ${card.id}">
@@ -129,7 +150,7 @@
       <g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="#1f6fd6">
         <text x="52" y="66">${card.d}</text><text x="${W - 70}" y="66">${card.d}</text></g>
       <clipPath id="${id}c"><rect x="0" y="0" width="${W}" height="${GY + 1}"/></clipPath>
-      <g clip-path="url(#${id}c)">${barsSvg(boxes)}</g></svg>`;
+      <g clip-path="url(#${id}c)">${barsSvg(boxes, parole)}</g></svg>`;
   }
 
   const api = { cardSvg, parse, COL, W, H, cicli: 0 };
