@@ -4,6 +4,7 @@
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
   let deck = [], shown = 0, cur = 0;
+  let parole = []; // parole[card index] = le parole del modo di dire sui blocchi di quella carta
 
   // --- Stopwatch and statistics ---
   // A run is all cards, from the first one appearing until the tap that ends the last one.
@@ -118,7 +119,7 @@
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS);
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, parole[cur]);
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
     const girata = pieno && window.innerHeight > window.innerWidth;
@@ -251,6 +252,7 @@
   function mostraHome() {
     aggiornaTempo();
     R = nuovoMazzo();
+    parole = MODI.distribuisci(R.map(c => MB.parse(c.r).length));
     ordine = shuffle(); // new random order every time, for the thumbnails and for the round
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
@@ -334,7 +336,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'gen.js', 'cards.js', 'render.js', 'app.js'];
+    const FILES = ['index.html', 'gen.js', 'modi.js', 'cards.js', 'render.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
