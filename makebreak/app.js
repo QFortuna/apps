@@ -119,7 +119,7 @@
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS, parole[cur]);
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, modiAccesi() ? parole[cur] : null);
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
     const girata = pieno && window.innerHeight > window.innerWidth;
@@ -132,7 +132,7 @@
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
-    if (document.body.classList.contains('casa') || !shown) return;
+    if (document.body.classList.contains('casa') || document.body.classList.contains('impostazioni') || !shown) return;
     document.body.classList.add('casa'); adatta(); document.body.classList.remove('casa');
     document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
     draw();
@@ -169,7 +169,7 @@
   let griglia = null, giro = 0;
   // Pick the number of columns that makes the thumbnails as big as possible while all fit.
   function adatta() {
-    if (!griglia || !document.body.classList.contains('casa')) return;
+    if (!griglia || !document.body.classList.contains('casa') || document.body.classList.contains('impostazioni')) return;
     const pieno = griglia.clientWidth, H = griglia.clientHeight, n = CARDS.length, G = 4, asp = MB.W / MB.H;
     // la griglia non può essere più larga di quanto può esserlo la carta in gioco (che deve stare in altezza)
     const altoGioco = document.querySelector('footer').getBoundingClientRect().top - parseFloat(getComputedStyle(document.body).paddingTop) - 20;
@@ -191,7 +191,8 @@
   // Stats block and version button share the left edge of the card grid (start screen only).
   function alineaSinistra(left, right) {
     const st = home.querySelector('.stat'), v = document.getElementById('versione'), t = document.getElementById('tempo');
-    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (right - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
+    const ing = document.getElementById('ing').getBoundingClientRect(); // the gear keeps the bottom right corner
+    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (Math.min(right, ing.left - 8) - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
     if (st) { st.style.marginLeft = '0px'; st.style.marginLeft = (left - st.getBoundingClientRect().left).toFixed(1) + 'px'; }
     if (v) { v.style.transform = 'none'; v.style.transform = 'translateX(' + (left - v.getBoundingClientRect().left).toFixed(1) + 'px)'; }
   }
@@ -272,6 +273,7 @@
   home.addEventListener('click', avvia);
   info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
     e.stopPropagation();
+    impostazioni(false);
     if (tStart && run.c.length) salva(); // an unfinished run stays in the statistics, with the time until now
     tStart = 0; deck = []; shown = 0;
     mostraHome();
@@ -283,12 +285,32 @@
   const TASTI = [' ', 'Spacebar', 'Enter', 'ArrowRight'];
   document.addEventListener('keydown', e => {
     if (!TASTI.includes(e.key) && e.code !== 'Space') return;
+    if (!pagina.hidden) return; // in the settings the keys belong to the page
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
     if (e.repeat) return;
     if (document.body.classList.contains('casa')) avvia(); else next();
   });
   document.addEventListener('keyup', e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); });
+
+  // Impostazioni, come in Fortuna: l'ingranaggio le apre, un secondo tocco o la croce le chiude.
+  // I modi di dire sono spenti finché non si accendono; la scelta resta su questo dispositivo.
+  const pagina = document.getElementById('set'), ing = document.getElementById('ing'), sModi = document.getElementById('sModi');
+  let modi = 'no';
+  try { modi = localStorage.getItem('mb-modi') || 'no'; } catch (e) {}
+  function modiAccesi() { return modi === 'si'; }
+  sModi.value = modi;
+  sModi.addEventListener('change', () => { modi = sModi.value; try { localStorage.setItem('mb-modi', modi); } catch (e) {} });
+  function impostazioni(aperte) {
+    if (pagina.hidden !== aperte) return;
+    pagina.hidden = !aperte;
+    ing.className = aperte ? 'on' : '';
+    document.body.classList.toggle('impostazioni', aperte);
+    if (aperte) return;
+    if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
+  }
+  ing.addEventListener('click', e => { e.stopPropagation(); ing.blur(); impostazioni(pagina.hidden); });
+  pagina.querySelector('.x').addEventListener('click', () => impostazioni(false));
 
   // Versione (da ?v=N dello script) e ora del primo avvio di quella versione su questo telefono.
   (function () {
@@ -307,7 +329,7 @@
     document.addEventListener('fullscreenchange', () => impostaPieno(!!document.fullscreenElement));
     function impostaPieno(si) {
       pieno = si;
-      if (shown && !document.body.classList.contains('casa')) draw();
+      if (shown && !document.body.classList.contains('casa') && pagina.hidden) draw();
     }
   })();
 
