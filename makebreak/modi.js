@@ -23,26 +23,19 @@ dormire come un ghiro; non chiudere occhio; fare un pisolino; schiacciare un son
 un sacco di; a bizzeffe; per filo e per segno; a più non posso; alla buona; a caso; per un pelo; fuori mano; di punto in bianco; in fretta e furia
 avere la coda di paglia; fare il passo più lungo della gamba; piangersi addosso; salvare capra e cavoli; tirare l'acqua al proprio mulino; cavalcare l'onda; essere agli sgoccioli; darsi la zappa sui piedi; scoprire l'acqua calda; avere uno scheletro nell'armadio
 `.trim().split(/[;\n]/).map(t => t.trim().replace(/'/g, '\u2019').split(' '));
-  // Per ogni carta tante parole quanti sono i blocchi: un modo di dire della lunghezza giusta oppure,
-  // se non ce n'è (per 8 blocchi mai), due insieme. In un giro nessun modo di dire si ripete.
+  // Un modo di dire per carta, mai più lungo del numero di blocchi: le figure piccole ne prendono uno corto,
+  // quelle grandi uno lungo. I blocchi in più restano vuoti. In un giro nessun modo di dire si ripete.
   function distribuisci(blocchi) {
     const liberi = MODI.slice();
     for (let i = liberi.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [liberi[i], liberi[j]] = [liberi[j], liberi[i]]; }
-    const prendi = n => { const i = liberi.findIndex(m => m.length === n); return i < 0 ? null : liberi.splice(i, 1)[0]; };
-    return blocchi.map(n => {
-      const uno = prendi(n);
-      if (uno) return uno;
-      for (let i = 0; i < liberi.length; i++) {
-        const a = liberi[i];
-        if (a.length >= n) continue;
-        const j = liberi.findIndex(b => b !== a && b.length === n - a.length);
-        if (j < 0) continue;
-        const b = liberi[j];
-        liberi.splice(liberi.indexOf(b), 1); liberi.splice(liberi.indexOf(a), 1);
-        return a.concat(b);
-      }
-      return [];
+    const out = [];
+    // prima le figure più grandi, ognuna con il più lungo ancora libero che ci sta
+    blocchi.map((n, i) => i).sort((a, b) => blocchi[b] - blocchi[a]).forEach(c => {
+      let k = -1;
+      liberi.forEach((m, i) => { if (m.length <= blocchi[c] && (k < 0 || m.length > liberi[k].length)) k = i; });
+      out[c] = k < 0 ? [] : liberi.splice(k, 1)[0];
     });
+    return out;
   }
 
   const api = { MODI, distribuisci };
