@@ -122,6 +122,7 @@
     const g = carta, i = g && g.immagine;
     if (!i || !i.id) return;
     try { localStorage.setItem('mb-no-immagini', JSON.stringify(scartate().concat(i.id).slice(-500))); } catch (e) {}
+    RACCOLTA.togli(i.id); // quella che non piace non entra nella raccolta
     messaggio(g, 'Disegno un\u2019immagine nuova\u2026');
     spedisci('/voto', { id: i.id, v: -1 }).catch(() => {});
     chiedi(g, true); // al suo posto una nuova, subito
@@ -328,7 +329,7 @@
       foto.hidden = voti.hidden = !i.id;
       nota.textContent = i.avviso || i.nota || ''; nota.hidden = !nota.textContent;
       figura.classList.toggle('attesa', !i.id);
-      if (i.id) { segnaVista(i.id); if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
+      if (i.id) { segnaVista(i.id); RACCOLTA.aggiungi(i.id, carta.frase); if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
     }
     onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata

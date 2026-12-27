@@ -229,9 +229,11 @@
     VOCE.nascondi(); // prima di segnare la carta: chiude la pausa del cronometro
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
       if (tStart) segnaCarta();
+      const vinte = run ? RACCOLTA.elenco(Date.parse(run.d)) : [];
       tStart = 0; shown = 0;
       mostraHome();
       conto.salva();
+      if (vinte.length) RACCOLTA.mostra('Le immagini che hai vinto', vinte);
       return;
     }
     if (tStart && shown > 0) {
@@ -293,6 +295,8 @@
     scheda.append(nodo('div', 'q', 'La prima partita \u00e8 finita!'), numeri);
     riquadri(numeri, [['il tuo tempo, ' + CARTE_CL + ' carte', fmt(p.t)]].concat(giochi ? [['frasi giuste su ' + CARTE_CL, String(p.giuste)]] : []));
     scheda.append(nodo('p', 'confronto', fraseConfronto()));
+    const vinte = RACCOLTA.elenco(Date.parse(run.d));
+    if (vinte.length) scheda.append(nodo('p', 'vinte-titolo', 'Le immagini che hai vinto: ' + vinte.length), RACCOLTA.griglia(vinte));
     if (!dentro) {
       const posto = nodo('div', 'google');
       scheda.append(nodo('p', 'dim', 'Vuoi salvare il tuo nome in classifica, o studiare i modi di dire e ritrovare i progressi su ogni apparecchio? Entra con Google.'), posto);
@@ -437,6 +441,7 @@
   document.addEventListener('keydown', e => {
     if (!TASTI.includes(e.key) && e.code !== 'Space') return;
     if (!pagina.hidden || !fine.hidden) return; // in the settings and on the result the keys belong to the page
+    if (document.querySelector('dialog[open]')) return; // e nelle finestre delle immagini
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
     if (e.repeat) return;
@@ -603,20 +608,22 @@
   function cambiata(k) { segnaQuando(k, Date.now()); conto.salva(); }
   function locali() {
     const q = quandoScelte();
-    return { figure: archivio[KEY], modi: archivio[KEY_MODI], stati,
+    return { figure: archivio[KEY], modi: archivio[KEY_MODI], stati, raccolta: RACCOLTA.tutto(),
       scelte: { modi: [modi, q.modi || 0], libere: [libere, q.libere || 0], nome: [nome, q.nome || 0] } };
   }
+  RACCOLTA.quandoCambia(() => conto.salva());
   const conto = CONTO.avvia({
     raccogli: () => ({ id: mioId, dati: locali() }),
     accesso: () => { conNome(); if (!fine.hidden) disegnaFine(); },
     applica({ id, dati }, primo) {
-      const prima = JSON.stringify([archivio, stati, modi, libere, nome, mioId]);
+      const prima = JSON.stringify([archivio, stati, modi, libere, nome, mioId, RACCOLTA.tutto()]);
       const tutto = UNISCI(locali(), dati);
       mioId = id; salvaTesto('mb-id', id);
       for (const [k, giri] of [[KEY, tutto.figure], [KEY_MODI, tutto.modi]]) {
         archivio[k] = giri; salvaTesto(k, JSON.stringify(giri));
       }
       Object.assign(stati, tutto.stati); salvaTesto(KEY_STATI, JSON.stringify(stati));
+      RACCOLTA.applica(tutto.raccolta);
       const inCasa = document.body.classList.contains('casa') && pagina.hidden, giocoPrima = modi;
       if (inCasa || !pagina.hidden) { // a giro in corso le scelte non cambiano: arrivano dopo
         const s = tutto.scelte;
@@ -625,7 +632,7 @@
         scrivi('mb-modi', modi); scrivi('mb-libere', libere);
         segnaQuando('modi', s.modi[1]); segnaQuando('libere', s.libere[1]);
       }
-      const cambiato = JSON.stringify([archivio, stati, modi, libere, nome, mioId]) !== prima;
+      const cambiato = JSON.stringify([archivio, stati, modi, libere, nome, mioId, RACCOLTA.tutto()]) !== prima;
       if (cambiato && !fine.hidden) disegnaFine(); // il nome salvato nell'account è arrivato
       if (cambiato) aggiornaTempo();
       if (!pagina.hidden) {
@@ -653,9 +660,16 @@
     mostraHome();
     conto.salva();
   }
+  function mostraRaccolta() {
+    const voci = RACCOLTA.elenco();
+    document.getElementById('raccTitolo').textContent = 'La tua raccolta' + (voci.length ? ': ' + voci.length : '');
+    document.getElementById('racc').replaceChildren(voci.length ? RACCOLTA.griglia(voci)
+      : nodo('div', 'dim', 'Vuota. Ogni risposta giusta nei modi di dire ti fa vincere un\u2019immagine.'));
+  }
   function impostazioni(aperte) {
     if (pagina.hidden !== aperte) return;
     pagina.hidden = !aperte;
+    if (aperte) mostraRaccolta();
     tempoEl.classList.toggle('on', aperte);
     document.body.classList.toggle('impostazioni', aperte);
     if (aperte) { VOCE.nascondi(); modiPrima = modi; interruttori(); statistiche(); conto.mostra(); conNome(); classifica(); pagina.scrollTop = 0; return; }
@@ -712,7 +726,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'unisci.js', 'conto.js', 'gen.js', 'modi.js', 'ripasso.js', 'catalogo.js', 'cards.js', 'render.js', 'spiegazioni.js', 'origini.js', 'libri.js', 'voce.js', 'app.js'];
+    const FILES = ['index.html', 'unisci.js', 'conto.js', 'gen.js', 'modi.js', 'ripasso.js', 'catalogo.js', 'cards.js', 'render.js', 'spiegazioni.js', 'origini.js', 'libri.js', 'raccolta.js', 'voce.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
