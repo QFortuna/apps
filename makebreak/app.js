@@ -159,9 +159,24 @@
   }
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
+  // La scritta «tocca i cubetti in ordine»: chi non ha mai giocato con i modi di dire la vede subito, finché non
+  // completa la prima carta. Gli altri (anche per i dati arrivati con l'account Google) solo dopo 10 secondi fermi.
+  const ATTESA = 10000, haGiocato = () => Object.keys(stati).length > 0 || archivio[KEY_MODI].length > 0;
+  let attesa = 0;
+  function aiuto() {
+    clearTimeout(attesa);
+    const g = giochi && giochi[cur];
+    if (!g || g.esito !== null || g.scelti.length) return;
+    if (!haGiocato()) g.aiuto = true;
+    else if (!g.aiuto) attesa = setTimeout(() => {
+      if (!giochi || giochi[cur] !== g || g.scelti.length || document.body.matches('.casa, .impostazioni')) return;
+      g.aiuto = true; stage.classList.remove('nuova'); draw();
+    }, ATTESA);
+  }
   function draw() {
     if (!fine.hidden) return; // tra una partita e l'altra la carta non si vede
     voce();
+    aiuto();
     stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const g = giochi && giochi[cur];
@@ -420,8 +435,9 @@
   function tocco(el) {
     const g = giochi[cur];
     if (g.esito !== null) return next();
-    const b = el && el.closest('[data-p]');
-    if (!b) return;
+    const b = el && el.closest('[data-p]'), scritta = g.aiuto;
+    g.aiuto = false; // al primo tocco la scritta sparisce (a chi è nuovo resta finché non sceglie un cubetto)
+    if (!b) { if (scritta) { stage.classList.remove('nuova'); draw(); } return; }
     const p = +b.getAttribute('data-p'), k = g.scelti.indexOf(p);
     if (k >= 0) g.scelti.splice(k, 1); else g.scelti.push(p);
     if (g.scelti.length === g.modo.length) {
