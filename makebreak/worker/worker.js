@@ -40,7 +40,7 @@ async function trascrivi(env, audio, mime) {
     try {
       const fd = new FormData();
       fd.append('file', new Blob([Uint8Array.from(atob(audio), c => c.charCodeAt(0))], { type: mime }), 'voce');
-      fd.append('model_id', 'scribe_v2');
+      fd.append('model_id', 'scribe_v3');
       fd.append('language_code', 'ita');
       fd.append('tag_audio_events', 'false');
       fd.append('diarize', 'false');
