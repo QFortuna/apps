@@ -1,6 +1,6 @@
 // Worker "makebreak": classifica (/classifica, vedi classifica.js), conto Google (/conto, vedi conto.js) e, per il resto, ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
 // Binding: AI (Workers AI), DB (D1). L'audio non viene salvato; in D1 restano testo ed esito.
-// Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2: li mette il workflow "Make n Break keys" di QFortuna/userscripts
+// Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2, GEMINI_KEY_PAID (riserva a pagamento): li mette il workflow "Make n Break keys" di QFortuna/userscripts
 // (stesse chiavi del quiz). Le chiavi stanno solo qui, mai nell'app.
 // Dopo un caricamento via API tenere i segreti: keep_bindings: ["secret_text"].
 // Variabile BASE: cartella pubblica da cui si leggono modi.js, significati.js e spiegazioni.js.
@@ -95,23 +95,46 @@ function verdetto(v) {
   if (typeof v?.giusto !== 'boolean') throw new Error('risposta del giudice non valida');
   return { giusto: v.giusto, vicino: !v.giusto && v.vicino === true, motivo: String(v.motivo || '').slice(0, 300) };
 }
-async function giudicaGemini(chiave, domanda) {
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GIUDICE + ':generateContent', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: ISTRUZIONI }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
-        properties: { giusto: { type: 'BOOLEAN' }, vicino: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'vicino', 'motivo'] } } }) });
-  if (!r.ok) throw new Error('Gemini ' + r.status + ' ' + (await r.text()).slice(0, 200));
-  const parti = (await r.json()).candidates?.[0]?.content?.parts || [];
-  return verdetto(parti.map(p => p.text || '').join(''));
+// Gemini con le chiavi in ordine: prima gratuita, seconda gratuita e, solo se tutte e due non riescono
+// (quota finita, chiave o servizio che non va: mai per un rifiuto del filtro), quella a pagamento, con un tetto al giorno.
+const PAGATE_AL_GIORNO = 100;
+async function gemini(env, corpo) {
+  const chiama = async (chiave, dati) => {
+    let r;
+    try {
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GIUDICE + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(8000), body: JSON.stringify(dati) });
+    } catch (e) { throw Object.assign(e, { giu: true }); }
+    if (!r.ok) {
+      const t = (await r.text()).slice(0, 300);
+      throw Object.assign(new Error('Gemini ' + r.status + ' ' + t), { giu: [401, 403, 429].includes(r.status) || r.status >= 500 || /API.?key/i.test(t) });
+    }
+    return ((await r.json()).candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  };
+  let giu = true, errore = new Error('nessuna chiave Gemini');
+  for (const chiave of [env.GEMINI_KEY_FREE1, env.GEMINI_KEY_FREE2]) {
+    if (!chiave) continue;
+    try { return { testo: await chiama(chiave, corpo), pagata: false }; }
+    catch (e) { errore = e; giu = giu && !!e.giu; console.error(e && e.message || e); }
+  }
+  if (!giu || !env.GEMINI_KEY_PAID || await conta(env.DB, new Date().toISOString().slice(0, 10) + '|pagata') > PAGATE_AL_GIORNO) throw errore;
+  const testo = await chiama(env.GEMINI_KEY_PAID, { ...corpo, generationConfig: { ...corpo.generationConfig, maxOutputTokens: 600 } });
+  await env.DB.prepare("INSERT INTO uso (giorno, n) VALUES ('ultima|pagata', ?1) ON CONFLICT(giorno) DO UPDATE SET n = ?1").bind(Date.now()).run();
+  return { testo, pagata: true };
+}
+// la chiave a pagamento è stata usata negli ultimi dieci minuti (anche per le immagini)?
+async function pagataDaPoco(db) {
+  const r = await db.prepare("SELECT n FROM uso WHERE giorno = 'ultima|pagata'").first();
+  return !!r && Date.now() - r.n < 600_000;
 }
 async function giudica(env, modo, significato, testo) {
   const domanda = `Modo di dire: ${modo}\nSignificato: ${significato}\nRisposta dello studente: «${testo}»`;
-  for (const chiave of [env.GEMINI_KEY_FREE1, env.GEMINI_KEY_FREE2]) {
-    if (!chiave) continue;
-    try { return { giudice: 'gemini', ...await giudicaGemini(chiave, domanda) }; }
-    catch (e) { console.error(e && e.message || e); }
-  }
+  try {
+    const g = await gemini(env, { systemInstruction: { parts: [{ text: ISTRUZIONI }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
+        properties: { giusto: { type: 'BOOLEAN' }, vicino: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'vicino', 'motivo'] } } });
+    return { giudice: 'gemini', ...verdetto(g.testo) };
+  } catch (e) { console.error(e && e.message || e); }
   const r = await env.AI.run(RISERVA, { temperature: 0, max_tokens: 150,
     messages: [{ role: 'system', content: ISTRUZIONI }, { role: 'user', content: domanda }] });
   return { giudice: 'cloudflare', ...verdetto(r.response ?? r.choices?.[0]?.message?.content) };
@@ -167,7 +190,7 @@ export default {
       const v = await giudica(env, modo, significato, testo);
       await env.DB.prepare('INSERT INTO risposte (quando, modo, testo, giusto, motivo) VALUES (?1, ?2, ?3, ?4, ?5)')
         .bind(new Date().toISOString(), modo, testo, v.giusto ? 1 : 0, v.motivo).run();
-      return rispondi({ testo, significato: significato.split('\n')[0], motore: t.motore, ...v });
+      return rispondi({ testo, significato: significato.split('\n')[0], motore: t.motore, ...v, pagata: await pagataDaPoco(env.DB) });
     } catch (e) {
       console.error(e && e.stack || e);
       return rispondi({ errore: 'il controllo non ha funzionato, riprova' }, 502);
@@ -176,7 +199,7 @@ export default {
 };
 
 // Scene per le immagini: le chiede solo il Worker "makebreak-immagini", con un collegamento interno (non è raggiungibile da fuori).
-// Usa solo la seconda chiave gratuita: la prima resta al giudizio delle risposte, che viene prima.
+// Stesse chiavi e stesso ordine del giudizio delle risposte.
 const REGISTA = 'You invent mnemonic pictures for a learner of Italian. Given an Italian idiom, its real meaning and an art style, ' +
   'describe ONE new picture in English, at most 45 words: one concrete, bold, exaggerated, absurd action that ties the literal words of the idiom ' +
   'to its real meaning, so that the picture alone brings both back to mind. Use characters, place and action clearly different from the scenes already used. ' +
@@ -185,15 +208,10 @@ const REGISTA = 'You invent mnemonic pictures for a learner of Italian. Given an
 export class Scene extends WorkerEntrypoint {
   async scena(modo, stile, usate) {
     const significato = (await leggiElenco(this.env.BASE)).get(modo);
-    const chiave = this.env.GEMINI_KEY_FREE2;
-    if (!significato || !chiave) return '';
+    if (!significato) return '';
     const domanda = `Idiom: ${modo}\nMeaning (in Italian): ${significato}\nArt style: ${stile}\nScenes already used:\n- ${usate.join('\n- ')}`;
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GIUDICE + ':generateContent', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: REGISTA }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
-        generationConfig: { temperature: 1.2 } }) });
-    if (!r.ok) throw new Error('Gemini ' + r.status + ' ' + (await r.text()).slice(0, 200));
-    const parti = (await r.json()).candidates?.[0]?.content?.parts || [];
-    return parti.map(p => p.text || '').join('').replace(/\s+/g, ' ').trim().slice(0, 500);
+    const g = await gemini(this.env, { systemInstruction: { parts: [{ text: REGISTA }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
+      generationConfig: { temperature: 1.2 } });
+    return g.testo.replace(/\s+/g, ' ').trim().slice(0, 500);
   }
 }

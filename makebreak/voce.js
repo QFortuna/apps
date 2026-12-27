@@ -168,7 +168,9 @@
   const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
   function esito(v) {
     if (v.errore) return [riga('no', v.errore)];
-    return [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
+    const righe = [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
+    if (v.r.pagata) righe.unshift(riga('titoletto', 'Attenzione, adesso si usa la chiave di pagamento.'));
+    return righe;
   }
   // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
   function linea(classe, segno, detto, barrato) {
