@@ -76,7 +76,6 @@
   }
   /* barra in basso: schermo intero e tempo più scuri dentro; in gioco le loro scritte spariscono */
   #versione, #tempo { background: rgba(0,0,0,.093); }
-  #tempo { gap: 6px; }
   #tempo.on { border-color: #5b6cff; }
   body:not(.casa) #versione, body:not(.casa) #tempo .orologio { color: transparent; }
   /* impostazioni */
@@ -98,8 +97,6 @@
   .numero span { color: var(--dim); font-size: 13px; }
   .giro { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
-  #carte .colonne { display: flex; align-items: flex-end; gap: 1px; height: 80px; border-bottom: 2px solid var(--line); }
-  #carte .colonne i { flex: 1 1 0; min-width: 0; min-height: 2px; }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
@@ -116,28 +113,26 @@
       <div class="dim">Tocca i cubetti nell'ordine delle parole.</div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
-      <h2>Senza modi di dire, tutte le 60 carte</h2>
-      <div class="numeri" id="tFigure"></div>
-      <div class="dim">Ultimo e migliore: solo giri completi di almeno 5 minuti.</div>
-      <h2>Ultimi giri senza modi di dire</h2>
+      <h2 id="tTitolo"></h2>
+      <div class="numeri" id="tNumeri"></div>
+      <div class="dim" id="tNota"></div>
+      <h2>Ultimi giri</h2>
       <div id="giri"></div>
-      <h2>Ultimo giro senza modi di dire, carta per carta</h2>
-      <div id="carte"></div>
-      <h2>Con i modi di dire, tutte le 60 carte</h2>
-      <div class="numeri" id="tModi"></div>
+      <h2>Ultimo giro, ogni 20 carte</h2>
+      <div class="numeri" id="soglie"></div>
     </div>
   </section>
   <footer>
     <button id="versione" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
     <div id="info"></div>
-    <button id="tempo" type="button" aria-label="Impostazioni"><span aria-hidden="true">⚙️</span><span class="orologio"></span></button>
+    <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=112"></script>
-  <script src="cards.js?v=112"></script>
-  <script src="render.js?v=112"></script>
-  <script src="gen.js?v=112"></script>
-  <script src="modi.js?v=112"></script>
-  <script src="app.js?v=112"></script>
+  <script src="catalogo.js?v=113"></script>
+  <script src="cards.js?v=113"></script>
+  <script src="render.js?v=113"></script>
+  <script src="gen.js?v=113"></script>
+  <script src="modi.js?v=113"></script>
+  <script src="app.js?v=113"></script>
 </body>
 </html>
