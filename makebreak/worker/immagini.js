@@ -2,8 +2,8 @@
 // Binding: AI (Workers AI), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql), SCENA (servizio "makebreak", classe Scene).
 // Il telefono manda solo il modo di dire: scena e stile si decidono qui, nessuno può far disegnare altro.
 // Ogni volta la scena la inventa Gemini (Worker "makebreak", collegamento SCENA); quella di scene.js è la riserva.
-//   POST /scegli { modo, no: [id scartati] } -> { id } (o {})   e intanto ne prepara una nuova
-//   con nuova: true (dopo un 👎) ne disegna una sul momento; finiti i disegni di oggi: { id vecchia, finite: true }
+//   POST /scegli { modo, no: [id scartati], viste: [id già mostrati] } -> { id }: a ogni risposta giusta un disegno nuovo
+//   finiti quelli di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
@@ -11,9 +11,11 @@
 // Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
 
 const ORIGINE = 'https://qfortuna.github.io';
-const AL_GIORNO = 80;   // immagini nuove al giorno: circa 8300 dei 10000 "neuroni" gratis
-const PER_MODO = 10;    // immagini tenute per ogni modo di dire
-const A_PERSONA = 20;   // ridisegni dopo un 👎, al giorno e per indirizzo
+// I 10000 "neuroni" gratis al giorno sono per tutto l'account: 60 immagini con FLUX.2 klein (circa 104 l'una)
+// e poi 60 con FLUX.1 schnell (circa 58 l'una) ne usano circa 9700.
+const MIGLIORI = 60, AL_GIORNO = 120;
+const PER_MODO = 15;    // immagini tenute per ogni modo di dire
+const A_PERSONA = 100;  // disegni al giorno per indirizzo
 const A_CASO = a => a[Math.floor(Math.random() * a.length)];
 
 let elenchi = null, letto = 0; // scene e stili, tenuti in memoria per 10 minuti
@@ -44,7 +46,8 @@ async function disegna(env, modo) {
   const usate = (await env.DB.prepare('SELECT scena FROM immagini WHERE modo = ?1 AND scena IS NOT NULL ORDER BY quando DESC LIMIT 9').bind(modo).all()).results.map(r => r.scena);
   // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile e la scena di riserva
   for (let giro = 0; giro < 2; giro++) {
-    if (await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img') > AL_GIORNO) return null;
+    const n = await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img');
+    if (n > AL_GIORNO) return null;
     const stile = A_CASO(stili);
     let scena = '';
     if (!giro) {
@@ -53,11 +56,14 @@ async function disegna(env, modo) {
     }
     scena = scena || scene.get(modo);
     try {
-      const f = new FormData();
-      f.append('prompt', scena.replace(/\.$/, '') + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.');
-      f.append('width', '512'); f.append('height', '512');
-      const q = new Response(f);
-      const r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
+      const prompt = scena.replace(/\.$/, '') + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.';
+      let r;
+      if (n <= MIGLIORI) {
+        const f = new FormData();
+        f.append('prompt', prompt); f.append('width', '512'); f.append('height', '512');
+        const q = new Response(f);
+        r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
+      } else r = await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt: prompt.slice(0, 2000), steps: 4 });
       const id = crypto.randomUUID();
       await env.KV.put(id, Uint8Array.from(atob(r.image), c => c.charCodeAt(0)));
       await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando, scena) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, modo, stile, new Date().toISOString(), scena).run();
@@ -78,23 +84,21 @@ async function cancella(env, id) {
   await env.KV.delete(id);
 }
 
-// Dopo un 👎: un disegno nuovo sul momento. Se la raccolta è piena esce la peggiore.
-async function ridisegna(req, env, modo) {
+// Un disegno nuovo sul momento. Se la raccolta è piena escono quelle con meno voti, le più vecchie per prime.
+async function nuovoDisegno(req, env, modo) {
   const oggi = new Date().toISOString().slice(0, 10);
   const chi = await impronta(oggi + (req.headers.get('cf-connecting-ip') || ''));
   if (await conta(env.DB, oggi + '|img|ip|' + chi) > A_PERSONA) return null;
   const id = await disegna(env, modo);
   if (!id) return null;
-  const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 ORDER BY su - giu, viste DESC, quando').bind(modo, id).all()).results;
+  const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 ORDER BY su - giu, quando').bind(modo, id).all()).results;
   for (const r of altre.slice(0, Math.max(0, altre.length + 1 - PER_MODO))) await cancella(env, r.id);
   return id;
 }
 
-// Prima quelle mai uscite; poi a sorte, più spesso quelle con più voti.
+// A sorte, più spesso quelle con più voti.
 export function scegli(righe, caso = Math.random) {
   if (!righe.length) return null;
-  const nuove = righe.filter(r => !r.viste);
-  if (nuove.length) return nuove[0].id;
   const peso = r => Math.max(0.25, 1 + 2 * (r.su - r.giu));
   let x = caso() * righe.reduce((s, r) => s + peso(r), 0);
   for (const r of righe) if ((x -= peso(r)) < 0) return r.id;
@@ -102,7 +106,7 @@ export function scegli(righe, caso = Math.random) {
 }
 
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, env) {
     const via = new URL(req.url).pathname;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
       'access-control-allow-origin': ORIGINE, 'access-control-allow-methods': 'GET, POST',
@@ -115,28 +119,25 @@ export default {
       }
       if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
       const corpo = await req.text();
-      if (corpo.length > 3000) return rispondi({ errore: 'richiesta non valida' }, 400);
+      if (corpo.length > 30000) return rispondi({ errore: 'richiesta non valida' }, 400);
       const dati = JSON.parse(corpo);
       if (via === '/scegli') {
         const modo = String(dati.modo || '');
         if (!(await leggi(env.BASE)).scene.has(modo)) return rispondi({ errore: 'richiesta non valida' }, 400);
-        let finite = false;
-        if (dati.nuova === true) {
-          const id = await ridisegna(req, env, modo);
-          if (id) {
-            await env.DB.prepare('UPDATE immagini SET viste = viste + 1 WHERE id = ?1').bind(id).run();
-            return rispondi({ id });
-          }
-          finite = true; // si ripiega su una già pronta
+        const no = new Set(Array.isArray(dati.no) ? dati.no : []), viste = new Set(Array.isArray(dati.viste) ? dati.viste : []);
+        const tutte = async () => (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 ORDER BY quando DESC').bind(modo).all()).results.filter(r => !no.has(r.id));
+        // una già disegnata che questo telefono non ha mai mostrato (per esempio dopo una risposta sbagliata) si usa prima
+        if (dati.nuova !== true) {
+          const pronta = (await tutte()).find(r => !r.viste && !viste.has(r.id));
+          if (pronta) return rispondi({ id: pronta.id });
         }
-        const tutte = (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 ORDER BY quando').bind(modo).all()).results;
-        const no = new Set(Array.isArray(dati.no) ? dati.no : []);
-        let id = scegli(tutte.filter(r => !no.has(r.id)));
-        if (!id && !finite) id = tutte.length < PER_MODO * 2 ? await disegna(env, modo) : null;
-        else if (id && !finite && tutte.length < PER_MODO) ctx.waitUntil(disegna(env, modo));
-        if (!id) return rispondi({ finite });
-        await env.DB.prepare('UPDATE immagini SET viste = viste + 1 WHERE id = ?1').bind(id).run();
-        return rispondi({ id, finite });
+        const id = await nuovoDisegno(req, env, modo);
+        if (id) return rispondi({ id });
+        // finiti i disegni di oggi: una mai vista, poi una già vista
+        const restanti = await tutte();
+        const mai = restanti.filter(r => !viste.has(r.id));
+        const scelta = scegli(mai.length ? mai : restanti);
+        return rispondi(scelta ? { id: scelta, finite: true } : { finite: true });
       }
       if (via === '/voto') {
         const id = String(dati.id || ''), v = dati.v === 1 ? 1 : dati.v === -1 ? -1 : 0;

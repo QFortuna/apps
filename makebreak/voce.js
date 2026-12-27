@@ -89,17 +89,23 @@
   foto.addEventListener('click', () => { fotoGrande.src = foto.src; grande.showModal(); });
   grande.addEventListener('click', () => grande.close());
   const scartate = () => { try { return JSON.parse(localStorage.getItem('mb-no-immagini')) || []; } catch (e) { return []; } };
+  const viste = () => { try { return JSON.parse(localStorage.getItem('mb-viste-immagini')) || []; } catch (e) { return []; } };
+  function segnaVista(id) {
+    const v = viste();
+    if (!v.includes(id)) try { localStorage.setItem('mb-viste-immagini', JSON.stringify(v.concat(id).slice(-500))); } catch (e) {}
+  }
   const spedisci = (via, dati) => fetch(URL_IMMAGINI + via, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dati) }).then(r => r.ok ? r.json() : {});
-  // nuova = dopo un 👎: il server disegna sul momento, intanto nella carta si vede che sta disegnando
+  // A ogni risposta giusta un disegno nuovo (nuova = dopo un 👎, anche se ce n'è uno pronto): intanto la carta dice che sta disegnando.
   async function chiedi(g, nuova) {
+    if (!nuova) g.immagine = { avviso: 'Disegno un\u2019immagine nuova\u2026' };
     try {
-      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60), nuova });
-      if (!d.id) return nuova ? messaggio(g, 'Per oggi niente disegni nuovi.') : undefined;
+      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60), viste: viste(), nuova });
+      if (!d.id) return messaggio(g, 'Per oggi niente disegni nuovi.');
       const img = new Image(); img.src = URL_IMMAGINI + '/i/' + d.id; // scaricata subito
       await img.decode();
-      g.immagine = { id: d.id, src: img.src, voto: 0, nota: nuova && d.finite ? 'Disegni nuovi finiti per oggi' : '' };
+      g.immagine = { id: d.id, src: img.src, voto: 0, nota: d.finite ? 'Disegni nuovi finiti per oggi' : '' };
       if (g === carta) disegna();
-    } catch (e) { if (nuova) messaggio(g, 'Il disegno non \u00e8 riuscito.'); } // senza immagine si gioca lo stesso
+    } catch (e) { messaggio(g, 'Il disegno non \u00e8 riuscito.'); } // senza immagine si gioca lo stesso
   }
   function messaggio(g, testo) { g.immagine = { avviso: testo }; if (g === carta) disegna(); }
   su.addEventListener('click', () => {
@@ -317,7 +323,7 @@
       foto.hidden = voti.hidden = !i.id;
       nota.textContent = i.avviso || i.nota || ''; nota.hidden = !nota.textContent;
       figura.classList.toggle('attesa', !i.id);
-      if (i.id) { if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
+      if (i.id) { segnaVista(i.id); if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
     }
     onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
