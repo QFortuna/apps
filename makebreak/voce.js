@@ -72,7 +72,10 @@
   function verdetto(g, r) {
     const tua = g.scelti.map(i => g.parole[i]).join(' ');
     const righe = g.esito ? [linea('si', '\u2713', tua)] : [linea('no', '\u2717', tua, true), linea('si', '\u2713', g.frase)];
-    if (!r.giusto) righe.push(linea(r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo, !r.vicino));
+    // quello che ho detto: in corsivo (discorso diretto), verde se giusto, rosso se sbagliato
+    const detto = linea(r.giusto ? 'si' : r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo);
+    detto.classList.add('detto');
+    righe.push(detto);
     righe.push(linea('si', '\u2713', r.significato));
     return righe;
   }
@@ -118,10 +121,14 @@
     });
     if (!diviso) return;
     sotto.style.minHeight = (GIALLO.y + GIALLO.h - 318) * k + 'px';
-    // con righe lunghe si rimpiccioliscono tutte insieme (di più nella spiegazione, che va letta sopra); sotto gli 11 px si scorre
-    let corpo = Math.min(34, 28 * k);
-    sotto.style.fontSize = corpo + 'px';
-    while (corpo > 11 && sotto.scrollHeight > h * (carta && carta.voce.spiega ? 0.45 : 0.68)) sotto.style.fontSize = (corpo -= 1) + 'px';
+    // modo di dire e significato hanno la stessa grandezza in tutte le schermate;
+    // se manca posto si rimpicciolisce solo quello che ho detto (sotto i 10 px si scorre)
+    sotto.style.fontSize = Math.max(13, Math.min(30, 26 * k)) + 'px';
+    const detto = sotto.querySelector('.detto');
+    if (!detto) return;
+    let corpo = parseFloat(sotto.style.fontSize);
+    detto.style.fontSize = '';
+    while (corpo > 10 && sotto.scrollHeight > h * 0.68) detto.style.fontSize = (corpo -= 1) + 'px';
   }
   // La carta si sposta quanto basta perché i pulsanti non la coprano: in su (verticale) o a sinistra.
   function spazio() {
