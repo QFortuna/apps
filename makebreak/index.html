@@ -97,8 +97,6 @@
   .numero span { color: var(--dim); font-size: 13px; }
   .giro { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
-  #carte .colonne { display: flex; align-items: flex-end; gap: 1px; height: 80px; border-bottom: 2px solid var(--line); }
-  #carte .colonne i { flex: 1 1 0; min-width: 0; min-height: 2px; }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
@@ -120,8 +118,8 @@
       <div class="dim" id="tNota"></div>
       <h2>Ultimi giri</h2>
       <div id="giri"></div>
-      <h2>Ultimo giro, carta per carta</h2>
-      <div id="carte"></div>
+      <h2>Ultimo giro, ogni 10 carte</h2>
+      <div class="numeri" id="soglie"></div>
     </div>
   </section>
   <footer>
