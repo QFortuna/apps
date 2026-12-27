@@ -24,6 +24,14 @@
   for (let i = 0; i < 15; i++) barre.appendChild(document.createElement('span'));
   onda.append(barre, resto, secondi);
   box.insertBefore(onda, pulsante);
+  // Che cosa fare adesso, scritto ogni volta che tocca alla voce: blu per la frase, verde per il significato.
+  const compito = document.createElement('section');
+  compito.className = 'compito'; compito.hidden = true; compito.setAttribute('aria-live', 'polite');
+  box.insertBefore(compito, onda);
+  function chiedo(testo, fase) {
+    compito.hidden = !testo;
+    compito.textContent = testo; compito.classList.toggle('due', fase === 2);
+  }
   function ascolta(r, ctx) {
     let analisi = null, dati = null;
     if (ctx) try {
@@ -119,6 +127,7 @@
     pulsante.classList.toggle('registra', v.fase === 'registra');
     pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
       : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 Di\u2019 la frase';
+    chiedo('Di\u2019 la frase o tocca i cubetti in ordine', 1);
     onda.hidden = v.fase !== 'registra'; onda.classList.add('breve');
     avviso.hidden = !v.avviso; avviso.textContent = v.avviso || '';
     requestAnimationFrame(spazio);
@@ -296,6 +305,7 @@
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
+    chiedo(v.r || v.errore || v.spiega || v.fase === 'controllo' ? '' : 'Ora spiega il significato', 2);
     const i = vista === 'esito' && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
     figura.hidden = !i;
     alto.classList.toggle('con-figura', !!i);
