@@ -44,6 +44,34 @@
     })();
   }
 
+  // Pulsante «Spiegazione» accanto al microfono, e la scheda con spiegazione ed esempi.
+  const fila = document.createElement('nav'), libro = document.createElement('button'), scheda = document.createElement('aside');
+  libro.type = 'button'; libro.textContent = '\uD83D\uDCD6 Spiegazione';
+  fila.append(pulsante, libro); box.appendChild(fila);
+  scheda.id = 'scheda'; scheda.hidden = true;
+  document.body.appendChild(scheda);
+  function chiudiScheda() {
+    if (scheda.hidden) return;
+    scheda.hidden = true;
+    // se il controllo è ancora in corso la pausa del cronometro la chiude lui
+    if (carta && carta.voce && carta.voce.fase !== 'controllo') finePausa();
+  }
+  function apriScheda(g) {
+    const s = window.SPIEGAZIONI && SPIEGAZIONI[g.frase];
+    if (!s) return;
+    if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
+    if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa };
+    const foglio = document.createElement('div'), titolo = document.createElement('h2'), chiudi = document.createElement('button'), esempi = document.createElement('ul');
+    titolo.textContent = g.frase;
+    s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
+    chiudi.type = 'button'; chiudi.textContent = 'Chiudi'; chiudi.addEventListener('click', chiudiScheda);
+    foglio.append(titolo, riga('', s.testo), riga('titoletto', 'Esempi'), esempi, chiudi);
+    scheda.replaceChildren(foglio);
+    scheda.hidden = false;
+  }
+  scheda.addEventListener('click', e => { e.stopPropagation(); if (e.target === scheda) chiudiScheda(); });
+  libro.addEventListener('click', e => { e.stopPropagation(); libro.blur(); if (carta) apriScheda(carta); });
+
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
   // In verticale la carta si alza quanto basta perché esito e pulsante non la coprano.
   function spazio() {
@@ -65,7 +93,7 @@
     const righe = [];
     if (v.errore) righe.push(riga('no', v.errore));
     else if (v.r && v.fase === 'pronto') righe.push(
-      riga(v.r.giusto ? 'si' : 'no', (v.r.giusto ? '\u2713 ' : '\u2717 ') + v.r.motivo),
+      riga(v.r.giusto ? 'si' : v.r.vicino ? 'quasi' : 'no', (v.r.giusto ? '\u2713 ' : v.r.vicino ? '\u2248 Quasi. ' : '\u2717 ') + v.r.motivo),
       riga('detto', 'Ho sentito: \u00AB' + v.r.testo + '\u00BB'),
       riga('', 'Significato: ' + v.r.significato));
     testo.replaceChildren(...righe);
@@ -85,7 +113,7 @@
       const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
         body: JSON.stringify({ modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
-      if (r.ok) { if (g.verdetto) g.verdetto(!!d.giusto); aggiorna(g, { fase: 'pronto', r: d }); } // il giudizio conta per il ripasso
+      if (r.ok) { if (g.verdetto && !d.vicino) g.verdetto(!!d.giusto); /* «quasi» non conta come sbaglio */ aggiorna(g, { fase: 'pronto', r: d }); } // il giudizio conta per il ripasso
       else aggiorna(g, { fase: 'pronto', errore: d.errore ? d.errore[0].toUpperCase() + d.errore.slice(1) + '.' : 'Errore.' });
     } catch (e) {
       aggiorna(g, { fase: 'pronto', errore: navigator.onLine ? 'Il controllo non risponde, riprova.' : 'Serve internet.' });
@@ -140,12 +168,13 @@
   window.VOCE = {
     // g = carta del gioco già risolta; dopo(ms) toglie dal cronometro il tempo della spiegazione
     mostra(g, dopo) {
-      if (!navigator.mediaDevices || !window.MediaRecorder) return;
+      const microfono = !!(navigator.mediaDevices && window.MediaRecorder);
+      pulsante.hidden = !microfono;
       if (reg && reg.g !== g) ferma(true);
-      const nuova = !g.voce; // appena composta la frase si ascolta da soli, una volta per carta
+      const nuova = microfono && !g.voce; // appena composta la frase si ascolta da soli, una volta per carta
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
       if (nuova) registra(g);
     },
-    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; }
+    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; scheda.hidden = true; }
   };
 })();

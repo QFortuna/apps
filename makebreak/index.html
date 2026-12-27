@@ -113,6 +113,17 @@
   #voce section i { align-self: flex-start; height: 5px; width: 100%; border-radius: 3px; background: #26356b; }
   #voce section b { font: 700 14px "Google Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
+  #voce nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #voce button[hidden] { display: none; }
+  #voce .quasi { color: #a45a00; font-weight: 700; }
+  #scheda { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); text-transform: none; }
+  #scheda[hidden] { display: none; }
+  #scheda > div { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #f3e2c4; color: #3a2510; border-radius: 16px; padding: 20px; font-size: 17px; line-height: 1.45; user-select: text; -webkit-user-select: text; }
+  #scheda h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #14204a; }
+  #scheda .titoletto { margin: 14px 0 0; font-weight: 700; }
+  #scheda ul { margin: 6px 0 16px; padding-left: 20px; }
+  #scheda li { margin-bottom: 6px; }
+  #scheda button { display: block; margin: 0 auto; border: 2px solid #26356b; border-radius: 24px; padding: 8px 26px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; }
   #voce button.registra { background: #e0262f; color: #fff; }
   /* in verticale l'esito sta tra la carta e il pulsante (la carta si alza quanto serve); in orizzontale tutto va di lato */
   @media (orientation: portrait) { #voce > div { max-height: 34vh; } }
@@ -166,13 +177,14 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=127"></script>
-  <script src="cards.js?v=127"></script>
-  <script src="render.js?v=127"></script>
-  <script src="gen.js?v=127"></script>
-  <script src="modi.js?v=127"></script>
-  <script src="ripasso.js?v=127"></script>
-  <script src="voce.js?v=127"></script>
-  <script src="app.js?v=127"></script>
+  <script src="catalogo.js?v=128"></script>
+  <script src="cards.js?v=128"></script>
+  <script src="render.js?v=128"></script>
+  <script src="gen.js?v=128"></script>
+  <script src="modi.js?v=128"></script>
+  <script src="ripasso.js?v=128"></script>
+  <script src="spiegazioni.js?v=128"></script>
+  <script src="voce.js?v=128"></script>
+  <script src="app.js?v=128"></script>
 </body>
 </html>
