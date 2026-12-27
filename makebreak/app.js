@@ -131,12 +131,15 @@
     const scelti = scadute.concat(resto).map(f => perFrase.get(f));
     giochi = [];
     return scelti.map((modo, i) => {
-      const bars = CATALOGO[modo.join(' ')].split('; '), colori = mescola(PAL.slice()), bianca = Math.random() < .3;
+      const frase = modo.join(' '), bars = CATALOGO[frase].split('; '), cat = GRAM.TAG[MODI.MODI.indexOf(modo)];
+      // i colori dei pezzi veri, tutti diversi: la figura si può costruire. La grammatica sta nell'etichetta.
+      const colori = mescola(PAL.slice());
       const card = variante({ id: String(i + 1), d: modo.length <= 3 ? 1 : modo.length <= 5 ? 2 : 3,
-        r: bars.map((b, j) => (bianca ? 'W' : colori[j]) + b.slice(1)).join('; ') });
-      const posti = bars.map((_, j) => modo[j] || ''); // blocchi in più: vuoti
-      do mescola(posti); while (modo.length > 1 && posti.filter(Boolean).join(' ') === modo.join(' '));
-      giochi.push({ modo, frase: modo.join(' '), parole: posti, scelti: [], esito: null });
+        r: bars.map((b, j) => colori[j] + b.slice(1)).join('; ') });
+      const coppie = bars.map((_, j) => modo[j] ? [modo[j], cat[j]] : ['', '']); // blocchi in più: vuoti
+      const posti = () => coppie.map(c => c[0]);
+      do mescola(coppie); while (modo.length > 1 && posti().filter(Boolean).join(' ') === frase);
+      giochi.push({ modo, frase, parole: posti(), tags: coppie.map(c => c[1]), scelti: [], esito: null });
       return card;
     });
   }
@@ -157,9 +160,14 @@
   function draw() {
     if (!fine.hidden) return; // tra una partita e l'altra la carta non si vede
     voce();
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere, etichette: giochi[cur].tags.map(GRAM.colore) }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
-    const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
+    const g = giochi && giochi[cur];
+    if (g) { // la legenda dei colori, in fondo; dopo la risposta non serve più
+      stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(g.tags.filter(Boolean)) + '</div>');
+      if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
+    }
+    const W = r.width - 20, H = r.height - 20 - (g ? 40 : 0); // spazio dentro il margine di 10px (e la legenda)
     const girata = pieno && window.innerHeight > window.innerWidth;
     const w = girata ? Math.min(H, W * asp) : Math.min(W, H * asp), h = w / asp; // w = lato lungo della carta
     svg.style.width = w + 'px';
@@ -167,6 +175,7 @@
     svg.style.rotate = girata ? '90deg' : 'none';
     svg.style.marginLeft = (W - w) / 2 + 'px';
     svg.style.marginTop = (girata ? (H - h) / 2 : Math.max(0, Math.min(H - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10))) + 'px';
+    if (g) stage.lastElementChild.style.top = Math.min(r.height - 40, svg.getBoundingClientRect().bottom - r.top + 10) + 'px'; // subito sotto la carta
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
@@ -425,6 +434,7 @@
 
   // Impostazioni: il pulsante del tempo le apre, un secondo tocco o la croce le chiude.
   const pagina = document.getElementById('set');
+  document.getElementById('legenda').innerHTML = GRAM.legenda();
   let modiPrima = modi;
   function cubetto(id, acceso, si, no) {
     const b = document.getElementById(id);

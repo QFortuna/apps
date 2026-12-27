@@ -32,7 +32,12 @@
   button, input { font-family: inherit; }
   button { text-transform: inherit; font-weight: inherit; }
   #home h1 { text-transform: none; font-weight: 700; }
-  #stage { flex: 1; min-height: 0; padding: 10px; cursor: pointer; }
+  #stage { flex: 1; min-height: 0; padding: 10px; cursor: pointer; position: relative; }
+  /* legenda dei colori nel gioco dei modi di dire */
+  .legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 13px; font-weight: 400; line-height: 18px; }
+  .legenda i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; border: 1px solid #26356b; border-radius: 2px; }
+  #stage .legenda { position: absolute; left: 6px; right: 6px; color: #f3e2c4; }
+  #set .legenda { justify-content: flex-start; margin: -8px 0 14px; color: var(--dim); }
   #stage svg { display: block; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
   #stage.nuova svg { animation: entra .22s ease-out; }
   @keyframes entra { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
@@ -172,6 +177,7 @@
       <div id="senzaNome" class="dim">In classifica compare solo chi è entrato con Google, con il nome che sceglie.</div>
       <button type="button" class="cubetto" id="sModi"><span>Modi di dire</span><b></b></button>
       <div class="dim">Tocca i cubetti nell'ordine delle parole, poi l'app ascolta per 20 secondi la tua spiegazione del significato.</div>
+      <div class="legenda" id="legenda"></div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
       <div id="padr">
@@ -198,17 +204,18 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=137"></script>
-  <script src="cards.js?v=137"></script>
-  <script src="render.js?v=137"></script>
-  <script src="gen.js?v=137"></script>
-  <script src="modi.js?v=137"></script>
-  <script src="ripasso.js?v=137"></script>
-  <script src="spiegazioni.js?v=137"></script>
-  <script src="origini.js?v=137"></script>
-  <script src="voce.js?v=137"></script>
-  <script src="unisci.js?v=137"></script>
-  <script src="conto.js?v=137"></script>
-  <script src="app.js?v=137"></script>
+  <script src="catalogo.js?v=138"></script>
+  <script src="cards.js?v=138"></script>
+  <script src="render.js?v=138"></script>
+  <script src="gen.js?v=138"></script>
+  <script src="modi.js?v=138"></script>
+  <script src="grammatica.js?v=138"></script>
+  <script src="ripasso.js?v=138"></script>
+  <script src="spiegazioni.js?v=138"></script>
+  <script src="origini.js?v=138"></script>
+  <script src="voce.js?v=138"></script>
+  <script src="unisci.js?v=138"></script>
+  <script src="conto.js?v=138"></script>
+  <script src="app.js?v=138"></script>
 </body>
 </html>
