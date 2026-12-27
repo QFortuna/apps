@@ -1,11 +1,48 @@
-// Spiegazione a voce del modo di dire: si registra, il Worker trascrive e dice se il senso è giusto.
+// Spiegazione a voce del modo di dire: composta la frase l'app ascolta da sola (20 secondi, o «Ho finito»),
+// poi il Worker trascrive e dice se il senso è giusto.
 (function () {
   const URL_WORKER = 'https://makebreak.qfortuna-quiz.workers.dev/';
   const MASSIMO = 20000; // ms di registrazione, poi si ferma da sola
   const box = document.getElementById('voce'), pulsante = box.querySelector('button'), testo = box.querySelector('div');
   let carta = null;   // carta del gioco a video
   let reg = null;     // registrazione in corso: { rec, flusso, timer, g, annullata }
-  let fineTempo = () => {};
+  let dopoPausa = () => {};
+  let pausa = null;   // il cronometro non conta registrazione e controllo: { inizio, dopo }
+  function finePausa() {
+    if (!pausa) return;
+    const p = pausa; pausa = null;
+    p.dopo(Date.now() - p.inizio);
+  }
+  // Grafica dell'ascolto: barrette che si muovono con la voce e conto alla rovescia.
+  const onda = document.createElement('section'), barre = document.createElement('p'), resto = document.createElement('i'), secondi = document.createElement('b');
+  onda.hidden = true;
+  for (let i = 0; i < 15; i++) barre.appendChild(document.createElement('span'));
+  onda.append(barre, resto, secondi);
+  box.insertBefore(onda, pulsante);
+  function ascolta(r, ctx) {
+    let analisi = null, dati = null;
+    if (ctx) try {
+      analisi = ctx.createAnalyser(); analisi.fftSize = 512; dati = new Uint8Array(analisi.fftSize);
+      ctx.createMediaStreamSource(r.flusso).connect(analisi);
+    } catch (e) { analisi = null; }
+    const inizio = Date.now(), storia = Array(barre.children.length).fill(0);
+    let ultimo = 0;
+    (function passo() {
+      if (reg !== r) return;
+      const manca = Math.max(0, MASSIMO - (Date.now() - inizio));
+      secondi.textContent = Math.ceil(manca / 1000) + ' s';
+      resto.style.width = 100 * manca / MASSIMO + '%';
+      if (analisi && ctx.state === 'running' && Date.now() - ultimo > 60) {
+        ultimo = Date.now();
+        analisi.getByteTimeDomainData(dati);
+        const forza = Math.sqrt(dati.reduce((s, x) => s + (x - 128) * (x - 128), 0) / dati.length) / 128;
+        r.picco = Math.max(r.picco || 0, forza); r.misurato = true;
+        storia.shift(); storia.push(Math.min(1, forza * 6));
+        [...barre.children].forEach((b, i) => { b.style.height = 4 + 34 * storia[i] + 'px'; });
+      }
+      requestAnimationFrame(passo);
+    })();
+  }
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
   function disegna() {
@@ -22,6 +59,7 @@
       riga('detto', 'Ho sentito: \u00AB' + v.r.testo + '\u00BB'),
       riga('', 'Significato: ' + v.r.significato));
     testo.replaceChildren(...righe);
+    onda.hidden = v.fase !== 'registra';
   }
   function aggiorna(g, dati) {
     Object.assign(g.voce, { errore: '' }, dati);
@@ -44,24 +82,35 @@
     clearTimeout(timer);
   }
   async function registra(g) {
-    const inizio = Date.now(), tempo = fineTempo;
+    finePausa();
+    const mia = pausa = { inizio: Date.now(), dopo: dopoPausa };
+    const fine = () => { if (pausa === mia) finePausa(); };
+    // creato subito, ancora dentro il tocco: dopo l'attesa del microfono l'iPhone lo lascerebbe muto
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    let ctx = null;
+    try { ctx = new Audio(); ctx.resume().catch(() => {}); } catch (e) {}
+    const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     aggiorna(g, { fase: 'attesa', r: null });
     let flusso;
     try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { tempo(Date.now() - inizio); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
-    const chiudi = () => flusso.getTracks().forEach(t => t.stop());
-    if (g !== carta || box.hidden || reg) { chiudi(); return aggiorna(g, { fase: 'pronto' }); }
+    catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
+    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
+    // nel frattempo si è cambiata carta o aperte le impostazioni
+    if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const mia = reg = { rec, g, annullata: false, timer: setTimeout(() => ferma(), MASSIMO) };
+    const r = reg = { rec, flusso, g, annullata: false, timer: setTimeout(() => ferma(), MASSIMO) };
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = async () => {
       chiudi();
-      if (!mia.annullata) await manda(g, new Blob(pezzi, { type: rec.mimeType }));
-      else aggiorna(g, { fase: 'pronto' });
-      tempo(Date.now() - inizio); // il tempo passato a spiegare non conta nel cronometro
+      if (r.annullata) aggiorna(g, { fase: 'pronto' });
+      // nessun suono: inutile mandarlo (e pagare la trascrizione)
+      else if (r.misurato && r.picco < 0.01) aggiorna(g, { fase: 'pronto', errore: 'Non ho sentito niente.' });
+      else await manda(g, new Blob(pezzi, { type: rec.mimeType }));
+      fine();
     };
     rec.start();
     aggiorna(g, { fase: 'registra' });
+    ascolta(r, ctx);
   }
   function ferma(annulla) {
     if (!reg) return;
@@ -82,8 +131,10 @@
     mostra(g, dopo) {
       if (!navigator.mediaDevices || !window.MediaRecorder) return;
       if (reg && reg.g !== g) ferma(true);
-      carta = g; fineTempo = dopo; box.hidden = false; disegna();
+      const nuova = !g.voce; // appena composta la frase si ascolta da soli, una volta per carta
+      carta = g; dopoPausa = dopo; box.hidden = false; disegna();
+      if (nuova) registra(g);
     },
-    nascondi() { ferma(true); carta = null; box.hidden = true; }
+    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; }
   };
 })();

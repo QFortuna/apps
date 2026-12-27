@@ -106,6 +106,12 @@
   #voce .si { color: #0f7a3d; font-weight: 700; }
   #voce .no { color: #c0182f; font-weight: 700; }
   #voce .detto { opacity: .7; }
+  #voce section { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 190px; padding: 8px 12px; border-radius: 14px; background: #f3e2c4; color: #3a2510; box-shadow: 0 4px 14px #0006; }
+  #voce section[hidden] { display: none; }
+  #voce section p { display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; margin: 0; }
+  #voce section span { width: 6px; height: 4px; border-radius: 3px; background: #e0262f; transition: height .08s; }
+  #voce section i { align-self: flex-start; height: 5px; width: 100%; border-radius: 3px; background: #26356b; }
+  #voce section b { font: 700 14px "Google Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
   #voce button.registra { background: #e0262f; color: #fff; }
   /* in verticale l'esito sta in alto, dove lo schermo è vuoto; in orizzontale tutto va di lato */
@@ -134,7 +140,7 @@
       <label class="nome">Il tuo nome<input id="nome" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
       <div class="dim">Il nome e il risultato migliore li vede chiunque apra il gioco.</div>
       <button type="button" class="cubetto" id="sModi"><span>Modi di dire</span><b></b></button>
-      <div class="dim">Tocca i cubetti nell'ordine delle parole, poi spiega a voce il significato.</div>
+      <div class="dim">Tocca i cubetti nell'ordine delle parole, poi l'app ascolta per 20 secondi la tua spiegazione del significato.</div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
       <div id="padr">

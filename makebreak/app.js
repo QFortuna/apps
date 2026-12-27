@@ -175,6 +175,7 @@
   }
 
   function next() {
+    VOCE.nascondi(); // prima di segnare la carta: chiude la pausa del cronometro
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
       if (tStart) segnaCarta();
       tStart = 0; shown = 0;
