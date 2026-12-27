@@ -26,8 +26,8 @@
   const finita = r => r.c.length >= CARDS.length;
   const due = n => String(n).padStart(2, '0');
   const fmt = sec => { const t = Math.round(sec); return due(Math.floor(t / 60)) + ':' + due(t % 60); }; // minutes:seconds
-  const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-  const dataOra = iso => { const d = new Date(iso); return GIORNI[d.getDay()] + ' ' + due(d.getDate()) + '.' + due(d.getMonth() + 1) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
+  const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const giorno = iso => GIORNI[new Date(iso).getDay()];
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
@@ -348,7 +348,7 @@
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
       barra.style.width = Math.max(3, 100 * r.t / lungo) + '%'; barra.style.background = MB.COL.B;
       pista.append(barra);
-      riga.append(nodo('span', '', dataOra(r.d)), pista, nodo('span', '', fmt(r.t) + (finita(r) ? '' : ' (' + (r.c.length - r.c.length % SOGLIA) + '+)')));
+      riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t) + (finita(r) ? '' : ' (' + (r.c.length - r.c.length % SOGLIA) + '+)')));
       return riga;
     }));
     if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro di almeno ' + SOGLIA + ' carte.';
