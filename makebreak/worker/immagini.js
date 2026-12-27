@@ -6,6 +6,7 @@
 //   finiti quelli di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
+//   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
 
 // Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
@@ -79,7 +80,10 @@ async function impronta(testo) {
   return [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
+// Chi l'ha vinta la tiene: il file resta, l'immagine solo non esce più agli altri.
 async function cancella(env, id) {
+  const r = await env.DB.prepare('UPDATE immagini SET nascosta = 1 WHERE id = ?1 AND tenute = 1 RETURNING id').bind(id).first();
+  if (r) return;
   await env.DB.batch([env.DB.prepare('DELETE FROM immagini WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM voti WHERE id = ?1').bind(id)]);
   await env.KV.delete(id);
 }
@@ -91,7 +95,7 @@ async function nuovoDisegno(req, env, modo) {
   if (await conta(env.DB, oggi + '|img|ip|' + chi) > A_PERSONA) return null;
   const id = await disegna(env, modo);
   if (!id) return null;
-  const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 ORDER BY su - giu, quando').bind(modo, id).all()).results;
+  const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 AND nascosta = 0 ORDER BY su - giu, quando').bind(modo, id).all()).results;
   for (const r of altre.slice(0, Math.max(0, altre.length + 1 - PER_MODO))) await cancella(env, r.id);
   return id;
 }
@@ -125,7 +129,7 @@ export default {
         const modo = String(dati.modo || '');
         if (!(await leggi(env.BASE)).scene.has(modo)) return rispondi({ errore: 'richiesta non valida' }, 400);
         const no = new Set(Array.isArray(dati.no) ? dati.no : []), viste = new Set(Array.isArray(dati.viste) ? dati.viste : []);
-        const tutte = async () => (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 ORDER BY quando DESC').bind(modo).all()).results.filter(r => !no.has(r.id));
+        const tutte = async () => (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 AND nascosta = 0 ORDER BY quando DESC').bind(modo).all()).results.filter(r => !no.has(r.id));
         // una già disegnata che questo telefono non ha mai mostrato (per esempio dopo una risposta sbagliata) si usa prima
         if (dati.nuova !== true) {
           const pronta = (await tutte()).find(r => !r.viste && !viste.has(r.id));
@@ -138,6 +142,10 @@ export default {
         const mai = restanti.filter(r => !viste.has(r.id));
         const scelta = scegli(mai.length ? mai : restanti);
         return rispondi(scelta ? { id: scelta, finite: true } : { finite: true });
+      }
+      if (via === '/tieni') {
+        await env.DB.prepare('UPDATE immagini SET tenute = 1 WHERE id = ?1').bind(String(dati.id || '')).run();
+        return rispondi({ ok: true });
       }
       if (via === '/voto') {
         const id = String(dati.id || ''), v = dati.v === 1 ? 1 : dati.v === -1 ? -1 : 0;

@@ -1,5 +1,5 @@
 // Unisce i dati di due apparecchi (studio, partite, scelte) senza perdere niente. Lo usano sia l'app sia il Worker.
-// Forma: { figure: [giri], modi: [giri], stati: { frase: stato FSRS }, scelte: { nome: [valore, quando] } }
+// Forma: { figure: [giri], modi: [giri], stati: { frase: stato FSRS }, raccolta: { id: [modo, quando, 1 | 0] }, scelte: { nome: [valore, quando] } }
 (function (root) {
   const MAX_GIRI = 1000, MAX_CARTE = 200, MAX_STATI = 2000;
   const ISO = /^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z$/, GIORNO = /^\d{4}-\d\d-\d\d$/;
@@ -43,6 +43,17 @@
     }
     return out;
   }
+  // Raccolta di immagini vinte { id: [modo, quando, 1 | 0] }: vale l'ultima cosa fatta; si tengono le 3000 più recenti.
+  function raccolta(a, b) {
+    const out = {};
+    for (const elenco of [a, b]) {
+      for (const [id, x] of Object.entries(elenco || {})) {
+        if (!/^[0-9a-f-]{36}$/.test(id) || !Array.isArray(x) || typeof x[0] !== 'string' || x[0].length > 200 || !Number.isFinite(x[1])) continue;
+        if (!out[id] || x[1] > out[id][1]) out[id] = [x[0], x[1], x[2] ? 1 : 0];
+      }
+    }
+    return Object.fromEntries(Object.entries(out).sort((x, y) => y[1][1] - x[1][1]).slice(0, 3000));
+  }
   root.UNISCI = (a, b) => ({ figure: giri(a?.figure, b?.figure), modi: giri(a?.modi, b?.modi),
-    stati: stati(a?.stati, b?.stati), scelte: scelte(a?.scelte, b?.scelte) });
+    stati: stati(a?.stati, b?.stati), raccolta: raccolta(a?.raccolta, b?.raccolta), scelte: scelte(a?.scelte, b?.scelte) });
 })(globalThis);
