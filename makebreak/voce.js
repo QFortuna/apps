@@ -65,7 +65,10 @@
     titolo.textContent = g.frase;
     s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
     chiudi.type = 'button'; chiudi.textContent = 'Chiudi'; chiudi.addEventListener('click', chiudiScheda);
-    foglio.append(titolo, riga('', s.testo), riga('titoletto', 'Esempi'), esempi, chiudi);
+    const o = (window.ORIGINI || {})[g.frase];
+    foglio.append(titolo, riga('', s.testo));
+    if (o) foglio.append(riga('titoletto', 'Come si usa'), riga('', o.uso), riga('titoletto', 'Perché si dice così'), riga('', o.origine));
+    foglio.append(riga('titoletto', 'Esempi'), esempi, chiudi);
     scheda.replaceChildren(foglio);
     scheda.hidden = false;
   }
