@@ -118,7 +118,7 @@
   }
   function sotto(g) {
     const tua = g.scelti.map(i => g.parole[i]).join(' ');
-    if (g.esito === null) return riga(tua || (g.aiuto ? 'tocca i cubetti o di\u2019 la frase' : ''), 366, tua ? '#14204a' : '#8a6a3a');
+    if (g.esito === null) return riga(tua || (g.aiuto ? 'tocca i cubetti in ordine' : ''), 366, tua ? '#14204a' : '#8a6a3a');
     if (g.esito) return riga('\u2713 ' + tua, 368, '#0f7a3d');
     return riga('\u2717 <tspan text-decoration="line-through">' + tua + '</tspan>', 350, '#c0182f') + riga('\u2713 ' + g.frase, 384, '#0f7a3d');
   }

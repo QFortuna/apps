@@ -174,6 +174,7 @@
   function aiuto() {
     clearTimeout(attesa);
     const g = giochi && giochi[cur];
+    if (navigator.mediaDevices && window.MediaRecorder) return; // con il microfono lo scrive voce.js, sotto la carta
     if (!g || g.esito !== null || g.scelti.length) return;
     if (!haGiocato()) g.aiuto = true;
     else if (!g.aiuto) attesa = setTimeout(() => {
