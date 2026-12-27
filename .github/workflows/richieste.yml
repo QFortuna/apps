@@ -1,5 +1,6 @@
 # Le richieste di nuovi modi di dire fatte nell'app diventano issue: le apre github-actions[bot],
 # che menziona e assegna l'autore, così GitHub gli manda l'email. Non serve nessun segreto.
+# Parte due volte all'ora e ogni volta che cambia questo file.
 name: Richieste di modi di dire
 on:
   schedule:
