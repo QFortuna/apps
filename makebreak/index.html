@@ -116,22 +116,22 @@
   #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
   #voce nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   #voce button[hidden] { display: none; }
-  /* esito e spiegazione: la stessa carta gialla, al posto dei cubetti, con testo grande */
-  #lettura { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px; display: flex; align-items: center; justify-content: center; z-index: 4; pointer-events: none; text-transform: none; }
+  /* esito e spiegazione: dentro la carta, al posto dei cubetti (posizione e misura le dà voce.js) */
+  #lettura { position: fixed; display: flex; flex-direction: column; justify-content: center; z-index: 4; text-transform: none; }
   #lettura[hidden] { display: none; }
-  #lettura > div { width: min(720px, 100%); min-height: min(260px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; pointer-events: auto; border: 12px solid #f4a24f; border-radius: 24px; background: radial-gradient(ellipse at 50% 40%, #fff3a6, #fbd65e 60%, #f2ae3f); color: #2b1a08; padding: 18px; font-size: 22px; font-weight: 400; line-height: 1.45; user-select: text; -webkit-user-select: text; box-shadow: 0 8px 14px #0007; }
-  #lettura p { margin: 0 0 12px; }
-  #lettura .si, #lettura .no, #lettura .quasi { font-size: 26px; font-weight: 700; }
+  #lettura > div { max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 2px 4px 1.6em; color: #2b1a08; font-weight: 400; line-height: 1.35; text-align: center; user-select: text; -webkit-user-select: text; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent); mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent); }
+  #lettura p { margin: 0 0 .5em; }
+  #lettura .si, #lettura .no, #lettura .quasi { font-size: 1.15em; font-weight: 700; }
   #lettura .si { color: #0b6b33; }
   #lettura .no { color: #b0102a; }
   #lettura .quasi { color: #8a4600; }
   #lettura .detto { opacity: .75; }
-  #lettura h2 { margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #14204a; }
-  #lettura .titoletto { margin: 20px 0 8px; font-weight: 700; }
-  #lettura i { font-style: normal; margin-right: 8px; user-select: none; -webkit-user-select: none; }
-  #lettura h2 i { display: block; font-size: 48px; line-height: 1.2; margin: 0; }
-  #lettura ul { margin: 0; padding-left: 22px; }
-  #lettura li { margin-bottom: 8px; }
+  #lettura h2 { margin: 0 0 .4em; font-size: 1.25em; font-weight: 700; color: #14204a; }
+  #lettura .titoletto { margin: .8em 0 .3em; font-weight: 700; }
+  #lettura i { font-style: normal; margin-right: .3em; user-select: none; -webkit-user-select: none; }
+  #lettura h2 i { font-size: 1.3em; }
+  #lettura ul { margin: 0; padding-left: 1.1em; text-align: left; }
+  #lettura li { margin-bottom: .4em; }
   #voce button.registra { background: #e0262f; color: #fff; }
   /* in orizzontale i pulsanti vanno di lato */
   @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } }
@@ -188,17 +188,17 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=134"></script>
-  <script src="cards.js?v=134"></script>
-  <script src="render.js?v=134"></script>
-  <script src="gen.js?v=134"></script>
-  <script src="modi.js?v=134"></script>
-  <script src="ripasso.js?v=134"></script>
-  <script src="spiegazioni.js?v=134"></script>
-  <script src="origini.js?v=134"></script>
-  <script src="voce.js?v=134"></script>
-  <script src="unisci.js?v=134"></script>
-  <script src="conto.js?v=134"></script>
-  <script src="app.js?v=134"></script>
+  <script src="catalogo.js?v=135"></script>
+  <script src="cards.js?v=135"></script>
+  <script src="render.js?v=135"></script>
+  <script src="gen.js?v=135"></script>
+  <script src="modi.js?v=135"></script>
+  <script src="ripasso.js?v=135"></script>
+  <script src="spiegazioni.js?v=135"></script>
+  <script src="origini.js?v=135"></script>
+  <script src="voce.js?v=135"></script>
+  <script src="unisci.js?v=135"></script>
+  <script src="conto.js?v=135"></script>
+  <script src="app.js?v=135"></script>
 </body>
 </html>

@@ -74,27 +74,44 @@
     righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
     return righe;
   }
-  // La carta che si legge: larga come il gioco, alta quanto serve, fin sopra i pulsanti (in orizzontale, accanto).
+  // Il testo sta dentro la carta, che non cambia: solo la zona dei cubetti, tra i due numeri e sopra la linea.
+  const ZONA = { x: 88, y: 26, w: 464, h: 278 }; // coordinate del disegno (640 x 420, linea a 306 circa)
   function misura() {
+    const svg = document.querySelector('#stage svg');
+    if (!svg) return;
+    const cubetti = svg.querySelector('g[clip-path]');
+    if (cubetti) cubetti.style.visibility = lettura.hidden ? '' : 'hidden';
     if (lettura.hidden) return;
-    const v = box.getBoundingClientRect(), piede = document.querySelector('footer').getBoundingClientRect();
-    const lato = innerWidth > innerHeight;
+    const c = svg.getBoundingClientRect(), girata = svg.style.rotate === '90deg';
+    const k = parseFloat(svg.style.width) / MB.W, w = ZONA.w * k, h = ZONA.h * k;
+    const giu = (ZONA.y + ZONA.h / 2 - MB.H / 2) * k; // dal centro della carta al centro della zona
     Object.assign(lettura.style, {
-      right: (lato ? innerWidth - v.left + 8 : 8) + 'px',
-      bottom: innerHeight - (lato ? piede.top : v.top) + 8 + 'px'
+      width: w + 'px', height: h + 'px',
+      left: c.left + c.width / 2 - w / 2 - (girata ? giu : 0) + 'px',
+      top: c.top + c.height / 2 - h / 2 + (girata ? 0 : giu) + 'px',
+      rotate: girata ? '90deg' : 'none',
+      fontSize: Math.max(18, Math.min(30, parseFloat(svg.style.width) * 0.037)) + 'px'
     });
   }
-  // In verticale la carta si alza quanto basta perché i pulsanti non la coprano.
+  // La carta si sposta quanto basta perché i pulsanti non la coprano: in su (verticale) o a sinistra.
   function spazio() {
-    misura();
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
     svg.style.translate = '';
-    svg.style.visibility = lettura.hidden ? '' : 'hidden'; // il testo sta al posto dei cubetti
-    if (box.hidden || innerWidth > innerHeight || svg.style.rotate === '90deg') return;
-    const c = svg.getBoundingClientRect(), v = box.getBoundingClientRect();
-    const su = Math.min(c.bottom + 8 - v.top, c.top - 8);
-    if (su > 0) svg.style.translate = '0 ' + -su + 'px';
+    if (!box.hidden && svg.style.rotate !== '90deg') {
+      const c = svg.getBoundingClientRect(), v = box.getBoundingClientRect();
+      if (innerWidth > innerHeight) {
+        const via = Math.min(c.right + 8 - v.left, c.left - 8);
+        if (via > 0) svg.style.translate = -via + 'px 0';
+      } else {
+        // una volta alzata, per questa carta resta lì: non balla quando finisce l'ascolto
+        const misure = innerWidth + 'x' + innerHeight, prima = carta && carta.su && carta.su[0] === misure ? carta.su[1] : 0;
+        const su = Math.max(prima, Math.min(c.bottom + 8 - v.top, c.top - 8));
+        if (carta) carta.su = [misure, su];
+        if (su > 0) svg.style.translate = '0 ' + -su + 'px';
+      }
+    }
+    misura();
   }
   let mostrato = '';
   function disegna() {
