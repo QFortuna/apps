@@ -114,6 +114,7 @@
     misura();
   }
   let mostrato = '';
+  const microfono = !!(navigator.mediaDevices && window.MediaRecorder);
   function disegna() {
     if (!carta) return;
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
@@ -121,9 +122,12 @@
     pulsante.disabled = v.fase === 'controllo' || v.fase === 'attesa';
     pulsante.classList.toggle('registra', v.fase === 'registra');
     pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
-      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.r ? 'Riprova' : 'Spiega');
-    libro.hidden = !spiegabile;
-    libro.textContent = v.spiega ? '\u21A9 Indietro' : '\uD83D\uDCD6 Spiegazione';
+      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.errore ? 'Riprova' : 'Spiega');
+    // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
+    pulsante.hidden = !microfono || !!v.r;
+    // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
+    libro.hidden = !spiegabile || !!v.spiega || v.fase === 'controllo';
+    libro.textContent = '\uD83D\uDCD6 Spiegazione';
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
     const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
     const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo].join('|');
@@ -140,12 +144,9 @@
     e.stopPropagation(); libro.blur();
     if (!carta) return;
     const v = carta.voce;
-    if (v.spiega) { v.spiega = false; if (v.fase !== 'controllo') finePausa(); } // se il controllo è in corso la pausa la chiude lui
-    else {
-      if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
-      v.spiega = true;
-      if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; // il cronometro non conta la lettura
-    }
+    if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
+    v.spiega = true;
+    if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; // il cronometro non conta la lettura
     disegna();
   });
   // il tocco sul pulsante vale come un tocco sulla carta: si passa alla prossima
@@ -218,8 +219,6 @@
   window.VOCE = {
     // g = carta del gioco già risolta; dopo(ms) toglie dal cronometro il tempo della spiegazione
     mostra(g, dopo) {
-      const microfono = !!(navigator.mediaDevices && window.MediaRecorder);
-      pulsante.hidden = !microfono;
       if (reg && reg.g !== g) ferma(true);
       const nuova = microfono && !g.voce; // appena composta la frase si ascolta da soli, una volta per carta
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
