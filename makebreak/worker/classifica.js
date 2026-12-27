@@ -1,0 +1,58 @@
+// Classifica: /classifica sullo stesso Worker "makebreak". Tabelle in schema.sql (binding DB).
+// GET  ?gioco=figure|modi&id=...  -> { righe: i 10 migliori (uno per telefono), storico: chi ha battuto il record }
+// POST { id, nome, gioco, giri: [{ d, t, giuste }] }; nome vuoto = togliti dalla classifica.
+// Il codice "id" del telefono non viene mai restituito. I tempi li dichiara il telefono: non sono verificabili.
+
+const GIOCHI = ['figure', 'modi'], MIN_T = 210; // contano le prime 30 carte, mai sotto i 3 minuti e mezzo
+const MAX_GIRI = 200, MAX_GIOCATORI = 1000, CARTE = 30;
+
+// figure: vince il più veloce; modi di dire: più frasi giuste, poi il più veloce
+export const meglio = (a, b) => b.giuste - a.giuste || a.t - b.t;
+
+export function classificaDa(giri, mioId) { // giri in ordine di data
+  const voce = r => ({ nome: r.nome, t: r.t, giuste: r.giuste, d: r.d, tu: r.id === mioId });
+  const migliori = new Map(), storico = [];
+  let record = null;
+  for (const r of giri) {
+    const m = migliori.get(r.id);
+    if (!m || meglio(r, m) < 0) migliori.set(r.id, r);
+    if (!record || meglio(r, record) < 0) { record = r; storico.push(voce(r)); }
+  }
+  const tutti = [...migliori.values()].sort(meglio).map((r, i) => Object.assign({ posto: i + 1 }, voce(r)));
+  return { righe: tutti.filter(r => r.posto <= 10 || r.tu), storico: storico.reverse().slice(0, 20) };
+}
+
+export async function classifica(req, env, rispondi) {
+  if (req.method === 'GET') {
+    const q = new URL(req.url).searchParams, gioco = q.get('gioco');
+    if (!GIOCHI.includes(gioco)) return rispondi({ errore: 'richiesta non valida' }, 400);
+    const { results } = await env.DB.prepare('SELECT g.id, p.nome, g.d, g.t, g.giuste FROM giri g JOIN giocatori p ON p.id = g.id WHERE g.gioco = ?1 ORDER BY g.d').bind(gioco).all();
+    return rispondi(classificaDa(results, q.get('id')));
+  }
+  let dati;
+  try {
+    const corpo = await req.text();
+    if (corpo.length > 30000) return rispondi({ errore: 'troppi dati' }, 413);
+    dati = JSON.parse(corpo);
+  } catch (e) { return rispondi({ errore: 'richiesta non valida' }, 400); }
+  const id = String(dati?.id || '');
+  const nome = String(dati?.nome ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 16);
+  if (!/^[0-9a-f]{32}$/.test(id)) return rispondi({ errore: 'richiesta non valida' }, 400);
+  if (!nome) {
+    await env.DB.batch([env.DB.prepare('DELETE FROM giri WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM giocatori WHERE id = ?1').bind(id)]);
+    return rispondi({ ok: true });
+  }
+  const c = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(id = ?1) AS io FROM giocatori').bind(id).first();
+  if (!c.io && c.n >= MAX_GIOCATORI) return rispondi({ errore: 'classifica piena' }, 429);
+  const lavori = [env.DB.prepare('INSERT INTO giocatori (id, nome) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET nome = ?2').bind(id, nome)];
+  const gioco = dati.gioco;
+  if (GIOCHI.includes(gioco) && Array.isArray(dati.giri)) {
+    for (const r of dati.giri.slice(0, MAX_GIRI)) {
+      const d = Date.parse(r?.d), t = Number(r?.t), giuste = gioco === 'modi' ? Number(r?.giuste) : 0;
+      if (!(d <= Date.now() + 86_400_000) || !(t >= MIN_T && t <= 86400) || r.carte !== CARTE || !Number.isInteger(giuste) || giuste < 0 || giuste > CARTE) continue;
+      lavori.push(env.DB.prepare('INSERT OR IGNORE INTO giri (id, gioco, d, t, giuste) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, gioco, new Date(d).toISOString(), t, giuste));
+    }
+  }
+  await env.DB.batch(lavori);
+  return rispondi({ ok: true });
+}

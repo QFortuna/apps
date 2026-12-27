@@ -113,6 +113,12 @@
   @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } #voce > div { max-height: 65vh; } }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
+  .nome { display: block; font-weight: 700; margin-bottom: 4px; }
+  .nome input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; font-weight: 400; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; user-select: text; -webkit-user-select: text; }
+  .posto { display: grid; grid-template-columns: 2em 1fr auto; gap: 10px; padding: 6px 8px; font-size: 15px; font-variant-numeric: tabular-nums; border-radius: 8px; }
+  .posto .chi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #storico .posto { grid-template-columns: 5.2em 1fr auto; }
+  .posto.tu { background: rgba(141,198,63,.25); font-weight: 700; }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
@@ -125,6 +131,8 @@
     <div class="card">
       <button type="button" class="x" title="Chiudi" aria-label="Chiudi">✕</button>
       <div class="q">Impostazioni</div>
+      <label class="nome">Il tuo nome<input id="nome" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
+      <div class="dim">Il nome e il risultato migliore li vede chiunque apra il gioco.</div>
       <button type="button" class="cubetto" id="sModi"><span>Modi di dire</span><b></b></button>
       <div class="dim">Tocca i cubetti nell'ordine delle parole, poi spiega a voce il significato.</div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
@@ -139,6 +147,10 @@
       <div class="numeri" id="tNumeri"></div>
       <div class="dim" id="tNota"></div>
       <div id="giri"></div>
+      <h2 id="cTitolo"></h2>
+      <div id="classifica"></div>
+      <h2>Storia dei record</h2>
+      <div id="storico"></div>
     </div>
   </section>
   <div id="voce" hidden><div aria-live="polite"></div><button type="button"></button></div>

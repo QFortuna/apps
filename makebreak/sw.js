@@ -6,7 +6,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('makebreak-') && k !== NOME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; // la classifica non va in cache
   // Rete prima; se è lenta (>4 s) o assente, usa la copia in cache.
   const rete = fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(NOME).then(c => c.put(e.request, copia)); }

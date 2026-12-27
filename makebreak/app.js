@@ -49,13 +49,17 @@
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
     try { localStorage.setItem(chiave, JSON.stringify(archivio[chiave])); } catch (e) {}
   }
+  const CARTE_CL = 30, MIN_CL = 210; // classifica: prime 30 carte, almeno 3 minuti e mezzo
   function segnaCarta() { // the card on screen is done: note how long it took and save
     const ora = Date.now();
     run.c.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
+    if (giochi) run.ok = (run.ok || 0) + (giochi[cur].esito ? 1 : 0); // frasi giuste, per la classifica
     tCard = ora;
     const runs = archivio[chiave];
     if (runs[runs.length - 1] !== run) { runs.push(run); if (runs.length > 1000) runs.shift(); }
+    if (run.c.length === CARTE_CL) run.ok30 = run.ok || 0;
     salva();
+    if (run.c.length === CARTE_CL) invia();
   }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
@@ -342,7 +346,7 @@
   }
   function interruttori() { cubetto('sModi', modi, 'acceso', 'spento'); cubetto('sLibere', libere, 'accesa', 'spenta'); }
   const scrivi = (k, v) => { try { localStorage.setItem(k, v ? 'si' : 'no'); } catch (e) {} };
-  document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); interruttori(); statistiche(); aggiornaTempo(); });
+  document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); interruttori(); statistiche(); classifica(); aggiornaTempo(); });
   document.getElementById('sLibere').addEventListener('click', () => { libere = !libere; scrivi('mb-libere', libere); interruttori(); });
 
   const nodo = (tag, classe, testo) => { const e = document.createElement(tag); e.className = classe; if (testo !== undefined) e.textContent = testo; return e; };
@@ -383,6 +387,56 @@
     }));
     if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro di ' + CONTA + ' carte.';
   }
+  // Classifica: nome e giri completi vanno nel database, solo se si è scritto un nome.
+  // Il codice a caso distingue i telefoni; il server ne ricava la classifica e la storia dei record.
+  const SERVER = 'https://makebreak.qfortuna-quiz.workers.dev/classifica';
+  const leggi = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const salvaTesto = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let nome = leggi('mb-nome'), mioId = leggi('mb-id');
+  if (!mioId) { mioId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); salvaTesto('mb-id', mioId); }
+  const manda = corpo => fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: mioId, nome }, corpo)) })
+    .then(r => { if (!r.ok) throw new Error(r.status); });
+  // In classifica vale il tempo delle prime 30 carte, mai sotto i 3 minuti e mezzo (lo ricontrolla il server).
+  // Si rimandano ogni volta tutti: un invio perso (senza rete) parte la volta dopo, il server scarta i doppioni.
+  function invia() {
+    if (!nome) return Promise.resolve();
+    return Promise.all(['figure', 'modi'].map(gioco => {
+      const figure = gioco === 'figure';
+      const giri = archivio[figure ? KEY : KEY_MODI].filter(r => r.c.length >= CARTE_CL && (figure || r.ok30 !== undefined))
+        .map(r => ({ d: r.d, t: Math.round(r.c.slice(0, CARTE_CL).reduce((s, c) => s + c[1], 0) * 10) / 10, carte: CARTE_CL, giuste: r.ok30 || 0 }))
+        .filter(r => r.t >= MIN_CL).slice(-200);
+      return manda({ gioco, giri });
+    })).catch(() => {});
+  }
+  let richiesta = 0;
+  function classifica() {
+    const gioco = modi ? 'modi' : 'figure', mia = ++richiesta, dove = document.getElementById('classifica');
+    document.getElementById('cTitolo').textContent = 'Classifica, prime 30 carte, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
+    const storia = document.getElementById('storico');
+    dove.textContent = 'Carico\u2026';
+    storia.textContent = '';
+    const punti = r => (modi ? r.giuste + ' giuste \u00b7 ' : '') + fmt(r.t);
+    const giorno = iso => { const d = new Date(iso); return due(d.getDate()) + '.' + due(d.getMonth() + 1) + '.' + due(d.getFullYear() % 100); };
+    const riga = (r, primo) => { const e = nodo('div', 'posto' + (r.tu ? ' tu' : '')); e.append(nodo('span', '', primo), nodo('span', 'chi', r.nome), nodo('span', '', punti(r))); return e; };
+    invia().then(() => fetch(SERVER + '?gioco=' + gioco + '&id=' + mioId, { cache: 'no-store' }))
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(({ righe, storico }) => {
+        if (mia !== richiesta) return;
+        dove.replaceChildren(...righe.map(r => riga(r, r.posto + '.')));
+        storia.replaceChildren(...storico.map(r => riga(r, giorno(r.d))));
+        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta il tempo delle prime 30 carte, di almeno 3 minuti e mezzo.';
+      })
+      .catch(() => { if (mia === richiesta) dove.textContent = 'Classifica non disponibile. Controlla la rete.'; });
+  }
+  const campo = document.getElementById('nome');
+  campo.value = nome;
+  campo.addEventListener('change', () => {
+    nome = campo.value = campo.value.trim().replace(/\s+/g, ' ');
+    salvaTesto('mb-nome', nome);
+    // nome cancellato: ci si toglie dalla classifica
+    (nome ? invia().then(() => manda({})) : manda({})).catch(() => {}).then(classifica);
+  });
+  campo.addEventListener('keydown', e => { if (e.key === 'Enter') campo.blur(); });
   // Fine del giro in corso (resta nelle statistiche, col tempo fino a qui) e ritorno all'inizio.
   function lascia() {
     if (tStart && run.c.length) salva();
@@ -394,7 +448,7 @@
     pagina.hidden = !aperte;
     tempoEl.classList.toggle('on', aperte);
     document.body.classList.toggle('impostazioni', aperte);
-    if (aperte) { VOCE.nascondi(); modiPrima = modi; interruttori(); statistiche(); pagina.scrollTop = 0; return; }
+    if (aperte) { VOCE.nascondi(); modiPrima = modi; interruttori(); statistiche(); classifica(); pagina.scrollTop = 0; return; }
     if (modi !== modiPrima) lascia(); // l'altro gioco: si riparte da capo
     else if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
   }
