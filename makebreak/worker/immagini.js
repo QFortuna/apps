@@ -1,5 +1,5 @@
 // Worker "makebreak-immagini": un'immagine mnemonica per i modi di dire, in uno stile a caso, con il voto.
-// Binding: AI (Workers AI), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql), SCENA (servizio "makebreak", classe Scene).
+// Binding: AI (Workers AI), IMAGES (conversione in WebP), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql), SCENA (servizio "makebreak", classe Scene).
 // Il telefono manda solo il modo di dire: scena e stile si decidono qui, nessuno può far disegnare altro.
 // Ogni volta la scena la inventa Gemini (Worker "makebreak", collegamento SCENA); quella di scene.js è la riserva.
 //   POST /scegli { modo, no: [id scartati], viste: [id già mostrati] } -> { id }: a ogni risposta giusta un disegno nuovo
@@ -12,11 +12,11 @@
 // Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
 
 const ORIGINE = 'https://qfortuna.github.io';
-// I 10000 "neuroni" gratis al giorno sono per tutto l'account: 60 immagini con FLUX.2 klein (circa 104 l'una)
-// e poi 60 con FLUX.1 schnell (circa 58 l'una) ne usano circa 9700.
-const MIGLIORI = 60, AL_GIORNO = 120;
+// I 10000 "neuroni" gratis al giorno sono per tutto l'account. FLUX.2 klein ne usa circa 100 a immagine (misurati; sotto
+// 1 megapixel il prezzo non scende). FLUX.1 schnell ne usava 115, quindi non si usa. Il resto serve al giudizio di riserva e al quiz.
+const AL_GIORNO = 95;
 const PER_MODO = 15;    // immagini tenute per ogni modo di dire
-const A_PERSONA = 100;  // disegni al giorno per indirizzo
+const A_PERSONA = 95;   // disegni al giorno per indirizzo
 const A_CASO = a => a[Math.floor(Math.random() * a.length)];
 
 let elenchi = null, letto = 0; // scene e stili, tenuti in memoria per 10 minuti
@@ -42,13 +42,22 @@ async function conta(db, voce) {
   return (await db.prepare('INSERT INTO uso (giorno, n) VALUES (?1, 1) ON CONFLICT(giorno) DO UPDATE SET n = n + 1 RETURNING n').bind(voce).first()).n;
 }
 
+// In WebP occupa molto meno (binding IMAGES: 5000 conversioni gratis al mese). Se non va, resta com'è.
+async function leggera(env, jpeg) {
+  try {
+    const out = await env.IMAGES.input(new Blob([jpeg]).stream()).output({ format: 'image/webp', quality: 80 });
+    const webp = await out.response().arrayBuffer();
+    if (webp.byteLength && webp.byteLength < jpeg.byteLength) return new Uint8Array(webp);
+  } catch (e) { console.error('webp', e && e.message || e); }
+  return jpeg;
+}
+
 async function disegna(env, modo) {
   const { scene, stili } = await leggi(env.BASE);
   const usate = (await env.DB.prepare('SELECT scena FROM immagini WHERE modo = ?1 AND scena IS NOT NULL ORDER BY quando DESC LIMIT 9').bind(modo).all()).results.map(r => r.scena);
   // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile e la scena di riserva
   for (let giro = 0; giro < 2; giro++) {
-    const n = await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img');
-    if (n > AL_GIORNO) return null;
+    if (await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img') > AL_GIORNO) return null;
     const stile = A_CASO(stili);
     let scena = '';
     if (!giro) {
@@ -58,15 +67,12 @@ async function disegna(env, modo) {
     scena = scena || scene.get(modo);
     try {
       const prompt = scena.replace(/\.$/, '') + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.';
-      let r;
-      if (n <= MIGLIORI) {
-        const f = new FormData();
-        f.append('prompt', prompt); f.append('width', '512'); f.append('height', '512');
-        const q = new Response(f);
-        r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
-      } else r = await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt: prompt.slice(0, 2000), steps: 4 });
+      const f = new FormData();
+      f.append('prompt', prompt); f.append('width', '512'); f.append('height', '512');
+      const q = new Response(f);
+      const r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
       const id = crypto.randomUUID();
-      await env.KV.put(id, Uint8Array.from(atob(r.image), c => c.charCodeAt(0)));
+      await env.KV.put(id, await leggera(env, Uint8Array.from(atob(r.image), c => c.charCodeAt(0))));
       await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando, scena) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, modo, stile, new Date().toISOString(), scena).run();
       return id;
     } catch (e) { console.error(modo, stile, e && e.message || e); }
@@ -119,7 +125,7 @@ export default {
       if (req.method === 'GET' && via.startsWith('/i/')) {
         const v = await env.KV.get(via.slice(3), 'arrayBuffer');
         if (!v) return new Response('non trovata', { status: 404 });
-        return new Response(v, { headers: { 'content-type': new Uint8Array(v)[0] === 0x89 ? 'image/png' : 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+        return new Response(v, { headers: { 'content-type': { 0x89: 'image/png', 0x52: 'image/webp' }[new Uint8Array(v)[0]] || 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
       }
       if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
       const corpo = await req.text();
