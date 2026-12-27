@@ -77,17 +77,18 @@
     return out;
   }
 
+  const inOrdine = (a, b) => b.z1 - a.z1 || a.x0 - b.x0 || a.y0 - b.y0;
+  // Le barre di una carta (indici nella stringa r) in ordine di lettura.
+  const lettura = r => parse(r).map(box).map((b, i) => [b, i]).sort((x, y) => inOrdine(x[0], y[0])).map(x => x[1]);
   // Parole di un modo di dire sui blocchi, una per blocco, in ordine di lettura:
   // dall'alto in basso e, alla stessa altezza, da sinistra a destra.
   // Il risultato è blocco -> posto della parola in "parole" (una parola vuota lascia il blocco libero).
   function assegna(boxes, parole) {
     const m = new Map();
-    boxes.slice().sort((a, b) => b.z1 - a.z1 || a.x0 - b.x0).forEach((b, i) => { if (parole[i]) m.set(b, i); });
+    boxes.slice().sort(inOrdine).forEach((b, i) => { if (parole[i]) m.set(b, i); });
     return m;
   }
-  const SCURI = 'RNBVDCPK';
-  // scritta bianca sui colori scuri (le barre possono avere anche un colore "#rrggbb")
-  const scuro = c => c[0] === '#' ? [.299, .587, .114].reduce((s, k, i) => s + k * hex2rgb(c)[i], 0) < 140 : SCURI.includes(c);
+  const SCURI = 'RNBVDPK'; // scritta bianca (sull'azzurro C si legge meglio scura)
   // Scritta sulla faccia davanti. Di norma si legge diritta (sui blocchi in piedi dal basso in alto); con la
   // lettura difficile va in una direzione qualsiasi, anche capovolta, e le parole corte anche di traverso. La direzione dipende da un seme, così ridisegnando non cambia.
   function sorte(t) {
@@ -95,23 +96,19 @@
     for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
     return (h ^ (h >>> 15)) >>> 0;
   }
-  // etichetta (facoltativa): colore del riquadro dietro la parola.
-  function scritta(b, parola, seme, libere, etichetta) {
+  function scritta(b, parola, seme, libere) {
     const [x0, y0] = P(b.x0, b.y0, b.z1), [x1, y1] = P(b.x1, b.y0, b.z0);
     const w = x1 - x0, h = y1 - y0, cx = x0 + w / 2, cy = y0 + h / 2, lungo = Math.max(w, h), corto = Math.min(w, h);
-    const size = etichetta ? Math.min(corto * 0.5, lungo * 0.8 / (parola.length * 0.58)) : Math.min(corto * 0.56, lungo * 0.9 / (parola.length * 0.58));
+    const size = Math.min(corto * 0.56, lungo * 0.9 / (parola.length * 0.58));
     const base = h > w ? 90 : 0;                                  // lungo il blocco
     const versi = [base, base + 180];
     if (parola.length <= 2) versi.push(base + 90, base + 270);    // ci sta anche di traverso
     const gradi = libere ? versi[sorte(seme + ' ' + b.x0 + ' ' + b.z0 + ' ' + parola) % versi.length] % 360
       : h > w && parola.length > 2 ? 270 : 0;
-    const giro = gradi ? ` transform="rotate(${gradi} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '';
-    const lw = Math.min(lungo - 6, size * (parola.length * 0.58 + 0.55)), lh = Math.min(corto - 6, size * 1.3);
-    const fondo = etichetta ? `<rect x="${(cx - lw / 2).toFixed(1)}" y="${(cy - lh / 2).toFixed(1)}" width="${lw.toFixed(1)}" height="${lh.toFixed(1)}"` +
-      ` rx="${(lh / 3).toFixed(1)}" fill="${etichetta}" stroke="#fff" stroke-width="2"${giro}/>` : '';
-    return fondo + `<text x="${cx.toFixed(1)}" y="${(cy + size * 0.34).toFixed(1)}" text-anchor="middle"` + giro +
+    return `<text x="${cx.toFixed(1)}" y="${(cy + size * 0.34).toFixed(1)}" text-anchor="middle"` +
+      (gradi ? ` transform="rotate(${gradi} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '') +
       ` font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="${size.toFixed(1)}" stroke="none"` +
-      ` fill="${scuro(etichetta || b.c) ? '#fff' : '#14204a'}">${parola}</text>`;
+      ` fill="${SCURI.includes(b.c) ? '#fff' : '#14204a'}">${parola}</text>`;
   }
 
   // La frase sotto la linea del suolo: quella che si sta componendo, poi il verdetto.
@@ -148,9 +145,9 @@
             `<text x="${(x + 3).toFixed(1)}" y="${(y + 7.5).toFixed(1)}" text-anchor="middle" font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="13" stroke="none" fill="#14204a">${n + 1}</text>`;
         }
       }
-      g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
+      g += `<g stroke="${gioco && SCURI.includes(b.c) ? '#fff' : '#26356b'}" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
         `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/>` +
-        (p === undefined ? '' : scritta(b, gioco.parole[p], seme, gioco.libere, gioco.etichette && gioco.etichette[p])) + segno + `</g>`;
+        (p === undefined ? '' : scritta(b, gioco.parole[p], seme, gioco.libere)) + segno + `</g>`;
     });
     return g;
   }
@@ -195,6 +192,6 @@
       <g clip-path="url(#${id}c)">${barsSvg(boxes, gioco, card.r)}</g>${gioco ? sotto(gioco) : ''}</svg>`;
   }
 
-  const api = { cardSvg, parse, COL, W, H, cicli: 0 };
+  const api = { cardSvg, parse, lettura, COL, W, H, cicli: 0 };
   if (typeof module !== 'undefined') module.exports = api; else root.MB = api;
 })(typeof window !== 'undefined' ? window : globalThis);

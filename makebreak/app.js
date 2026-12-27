@@ -132,14 +132,16 @@
     giochi = [];
     return scelti.map((modo, i) => {
       const frase = modo.join(' '), bars = CATALOGO[frase].split('; '), cat = GRAM.TAG[MODI.MODI.indexOf(modo)];
-      // i colori dei pezzi veri, tutti diversi: la figura si può costruire. La grammatica sta nell'etichetta.
-      const colori = mescola(PAL.slice());
+      // tutta bianca: variante() la specchia soltanto, i colori vengono dalla grammatica
       const card = variante({ id: String(i + 1), d: modo.length <= 3 ? 1 : modo.length <= 5 ? 2 : 3,
-        r: bars.map((b, j) => colori[j] + b.slice(1)).join('; ') });
+        r: bars.map(b => 'W' + b.slice(1)).join('; ') });
       const coppie = bars.map((_, j) => modo[j] ? [modo[j], cat[j]] : ['', '']); // blocchi in più: vuoti
       const posti = () => coppie.map(c => c[0]);
       do mescola(coppie); while (modo.length > 1 && posti().filter(Boolean).join(' ') === frase);
-      giochi.push({ modo, frase, parole: posti(), tags: coppie.map(c => c[1]), scelti: [], esito: null });
+      const tags = coppie.map(c => c[1]), r = card.r.split('; ');
+      MB.lettura(card.r).forEach((k, n) => { r[k] = GRAM.tinta(tags[n]) + r[k].slice(1); });
+      card.r = r.join('; ');
+      giochi.push({ modo, frase, parole: posti(), tags, scelti: [], esito: null });
       return card;
     });
   }
@@ -160,11 +162,11 @@
   function draw() {
     if (!fine.hidden) return; // tra una partita e l'altra la carta non si vede
     voce();
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere, etichette: giochi[cur].tags.map(GRAM.colore) }, giochi[cur]));
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const g = giochi && giochi[cur];
     if (g) { // la legenda dei colori, in fondo; dopo la risposta non serve più
-      stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(g.tags.filter(Boolean)) + '</div>');
+      stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(MB.COL, g.tags) + '</div>');
       if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
     }
     const W = r.width - 20, H = r.height - 20 - (g ? 40 : 0); // spazio dentro il margine di 10px (e la legenda)
@@ -434,7 +436,7 @@
 
   // Impostazioni: il pulsante del tempo le apre, un secondo tocco o la croce le chiude.
   const pagina = document.getElementById('set');
-  document.getElementById('legenda').innerHTML = GRAM.legenda();
+  document.getElementById('legenda').innerHTML = GRAM.legenda(MB.COL);
   let modiPrima = modi;
   function cubetto(id, acceso, si, no) {
     const b = document.getElementById(id);

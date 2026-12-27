@@ -1,6 +1,6 @@
-// Parte del discorso di ogni parola dei modi di dire, nel suo contesto: nel gioco dà il colore all'etichetta della parola.
+// Parte del discorso di ogni parola dei modi di dire, nel suo contesto: nel gioco dà il colore al cubetto.
 // Un gruppo di lettere per modo di dire, nello stesso ordine di modi.js (una riga = 10 modi di dire).
-// v verbo, n nome, a aggettivo, b avverbio, p preposizione (anche articolata), t articolo, o pronome, x congiunzione.
+// v verbo, n sostantivo, a aggettivo, b avverbio, p preposizione (anche articolata), t articolo, o pronome, x congiunzione.
 // Parole unite da apostrofo ("l'ora", "nell'armadio") prendono il colore del nome o dell'aggettivo.
 (function (root) {
   const TAG = `
@@ -25,16 +25,15 @@ vxtn bvn vtn vtn vpn tna van vtn pan pnpn
 tnp pn pnxpn pbbv pa pn ptn bn pnpn pnxn
 vtnpn vtnbapn vb vnxn vnpan vn vpn vtnpn vna vtnn
 `.trim().split(/\s+/);
-  const CAT = { v: ['verbo', '#e2334b'], n: ['nome', '#338bea'], a: ['aggettivo', '#8dc63f'], b: ['avverbio', '#8a4fc7'],
-    p: ['preposizione', '#ee7a3a'], t: ['articolo', '#9aa3b2'], o: ['pronome, congiunzione', '#7b3a2c'] };
-  const gruppo = k => k === 'x' ? 'o' : k;
-  const colore = k => k ? CAT[gruppo(k)][1] : ''; // il colore dell'etichetta ('' = cubetto vuoto)
-  // La legenda: solo le categorie di tags (senza tags: tutte).
-  function legenda(tags) {
-    const presenti = tags && new Set(tags.map(gruppo));
-    return Object.keys(CAT).filter(k => !presenti || presenti.has(k))
-      .map(k => `<span><i style="background:${CAT[k][1]}"></i>${CAT[k][0]}</span>`).join('');
+  // categoria -> [nome, colore del cubetto (codice di render.js)]
+  const CAT = { v: ['verbo', 'R'], n: ['sostantivo', 'V'], a: ['aggettivo', 'G'], t: ['articolo', 'Y'],
+    p: ['preposizione', 'O'], o: ['pronome', 'C'], b: ['avverbio', 'N'], x: ['congiunzione', 'P'] };
+  const tinta = k => k ? CAT[k][1] : 'W'; // cubetto senza parola: bianco
+  // La legenda: solo le categorie di tags (senza tags: tutte). colori = codice -> "#rrggbb".
+  function legenda(colori, tags) {
+    return Object.keys(CAT).filter(k => !tags || tags.includes(k))
+      .map(k => `<span><i style="background:${colori[CAT[k][1]]}"></i>${CAT[k][0]}</span>`).join('');
   }
-  const api = { TAG, CAT, colore, legenda };
+  const api = { TAG, CAT, tinta, legenda };
   if (typeof module !== 'undefined') module.exports = api; else root.GRAM = api;
 })(typeof window !== 'undefined' ? window : globalThis);
