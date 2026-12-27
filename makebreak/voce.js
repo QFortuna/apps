@@ -9,6 +9,9 @@
   let carta = null;   // carta del gioco a video
   let reg = null;     // registrazione in corso: { rec, flusso, timer, g, annullata }
   let dopoPausa = () => {};
+  // quando è arrivato il giudizio (o l'errore): una seconda pressione subito dopo non lo salta
+  let giudicato = 0, salta = false;
+  const DOPPIA = 700;
   let pausa = null;   // il cronometro non conta registrazione e controllo: { inizio, dopo }
   function finePausa() {
     if (!pausa) return;
@@ -151,7 +154,7 @@
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const r = reg = { rec, flusso, g, frase: true, annullata: false, timer: setTimeout(() => ferma(), MASSIMO_FRASE) };
+    const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO_FRASE) };
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = () => {
       chiudi();
@@ -315,9 +318,11 @@
     if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa };
   });
   // il tocco sul pulsante vale come un tocco sulla carta: si passa alla prossima
-  avanti.addEventListener('click', e => { e.stopPropagation(); avanti.blur(); document.getElementById('stage').click(); });
+  // il pulsante «Avanti» salta sempre, anche mentre si ascolta o si controlla
+  avanti.addEventListener('click', e => { e.stopPropagation(); avanti.blur(); salta = true; document.getElementById('stage').click(); salta = false; });
   function aggiorna(g, dati) {
     Object.assign(g.voce, { errore: '' }, dati);
+    if (dati.r || dati.errore) giudicato = Date.now();
     if (g === carta) disegna();
   }
   const base64 = blob => new Promise((si, no) => {
@@ -353,7 +358,7 @@
     // nel frattempo si è cambiata carta o aperte le impostazioni
     if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const r = reg = { rec, flusso, g, annullata: false, timer: setTimeout(() => ferma(), MASSIMO) };
+    const r = reg = { rec, flusso, g, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO) };
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = async () => {
       chiudi();
@@ -382,6 +387,15 @@
   });
 
   window.VOCE = {
+    // Spazio, Invio, freccia o tocco sulla carta. Mentre si ascolta vogliono dire «ho finito»; mentre si controlla,
+    // e subito dopo il giudizio, niente. Risponde true se per ora non si va avanti.
+    trattieni() {
+      if (salta || !carta || box.hidden) return false;
+      if (reg) { if (Date.now() - reg.inizio > DOPPIA) ferma(); return true; }
+      if (inOrdine()) return false;
+      const fase = carta.voce && carta.voce.fase;
+      return fase === 'attesa' || fase === 'controllo' || Date.now() - giudicato < DOPPIA;
+    },
     // g = carta da comporre; componi(testo) applica la frase detta e risponde se si è capita
     ordine(g, componi) {
       if (!microfono) { box.hidden = true; return; }
