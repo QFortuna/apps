@@ -77,15 +77,18 @@
     return out;
   }
 
+  const inOrdine = (a, b) => b.z1 - a.z1 || a.x0 - b.x0 || a.y0 - b.y0;
+  // Le barre di una carta (indici nella stringa r) in ordine di lettura.
+  const lettura = r => parse(r).map(box).map((b, i) => [b, i]).sort((x, y) => inOrdine(x[0], y[0])).map(x => x[1]);
   // Parole di un modo di dire sui blocchi, una per blocco, in ordine di lettura:
   // dall'alto in basso e, alla stessa altezza, da sinistra a destra.
   // Il risultato è blocco -> posto della parola in "parole" (una parola vuota lascia il blocco libero).
   function assegna(boxes, parole) {
     const m = new Map();
-    boxes.slice().sort((a, b) => b.z1 - a.z1 || a.x0 - b.x0).forEach((b, i) => { if (parole[i]) m.set(b, i); });
+    boxes.slice().sort(inOrdine).forEach((b, i) => { if (parole[i]) m.set(b, i); });
     return m;
   }
-  const SCURI = 'RNBVDCPK';
+  const SCURI = 'RNBVDPK'; // scritta bianca (sull'azzurro C si legge meglio scura)
   // Scritta sulla faccia davanti. Di norma si legge diritta (sui blocchi in piedi dal basso in alto); con la
   // lettura difficile va in una direzione qualsiasi, anche capovolta, e le parole corte anche di traverso. La direzione dipende da un seme, così ridisegnando non cambia.
   function sorte(t) {
@@ -142,7 +145,7 @@
             `<text x="${(x + 3).toFixed(1)}" y="${(y + 7.5).toFixed(1)}" text-anchor="middle" font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="13" stroke="none" fill="#14204a">${n + 1}</text>`;
         }
       }
-      g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
+      g += `<g stroke="${gioco && SCURI.includes(b.c) ? '#fff' : '#26356b'}" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
         `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/>` +
         (p === undefined ? '' : scritta(b, gioco.parole[p], seme, gioco.libere)) + segno + `</g>`;
     });
@@ -189,6 +192,6 @@
       <g clip-path="url(#${id}c)">${barsSvg(boxes, gioco, card.r)}</g>${gioco ? sotto(gioco) : ''}</svg>`;
   }
 
-  const api = { cardSvg, parse, COL, W, H, cicli: 0 };
+  const api = { cardSvg, parse, lettura, COL, W, H, cicli: 0 };
   if (typeof module !== 'undefined') module.exports = api; else root.MB = api;
 })(typeof window !== 'undefined' ? window : globalThis);

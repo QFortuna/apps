@@ -1,0 +1,39 @@
+// Parte del discorso di ogni parola dei modi di dire, nel suo contesto: nel gioco dà il colore al cubetto.
+// Un gruppo di lettere per modo di dire, nello stesso ordine di modi.js (una riga = 10 modi di dire).
+// v verbo, n sostantivo, a aggettivo, b avverbio, p preposizione (anche articolata), t articolo, o pronome, x congiunzione.
+// Parole unite da apostrofo ("l'ora", "nell'armadio") prendono il colore del nome o dell'aggettivo.
+(function (root) {
+  const TAG = `
+bvn v vtn v vnpo pnpn vnp vtn bb van
+v v va vpo bvb van v v v vpv
+ptnn ab tnanpn pa ptno an vtna vtn vpn va
+vbpn vpan vtna vtn vtn vpatn vtnpn vtnn vtn vpna
+vpn npn vtn bvnpn vpnxpn pna vpnpn vn vpn vn
+vpn vtn vpn vtnpn vtnptn vtna vtna vtnbn vpn vtna
+vpn vtnpn vpnn vtna vtna vtn pan vpa vtn vpn
+vtn vtn vpa vtnpn vpn vn vpn vpn vtn vtnpn
+vpn vpn vpan vpn vtn vpnxtn vpnpn tnovvtn vpn bvn
+vpan vb vpn vn vtnpn vptn vtnpn vanptn vn va
+pnxn bvn vpn vn vna vtn vtn vtn vpn vtna
+vn vb vtn vtn vtn vtnb vpn vnxn vn vpnpo
+vptn vtan vtnptn vtn vn vtnn vtnpnpn vnpn vnpn vtn
+vtn vb vpna vn vb vtn vtn vb vtnb vtnptn
+vaxtn vnpn vtnpn vtn vaxtn bvnptan ovn pn tnpn vnpn
+vtna vtn van vb vn vptnpn vtn pn pnxn vn
+pan vtnpn vtnpn vtn vtnpn vaxtn pnpn vnpn axtn vtnpn
+vxtn bvn vtn vtn vpn tna van vtn pan pnpn
+tnp pn pnxpn pbbv pa pn ptn bn pnpn pnxn
+vtnpn vtnbapn vb vnxn vnpan vn vpn vtnpn vna vtnn
+`.trim().split(/\s+/);
+  // categoria -> [nome, colore del cubetto (codice di render.js)]
+  const CAT = { v: ['verbo', 'R'], n: ['sostantivo', 'V'], a: ['aggettivo', 'G'], t: ['articolo', 'Y'],
+    p: ['preposizione', 'O'], o: ['pronome', 'C'], b: ['avverbio', 'N'], x: ['congiunzione', 'P'] };
+  const tinta = k => k ? CAT[k][1] : 'W'; // cubetto senza parola: bianco
+  // La legenda: solo le categorie di tags (senza tags: tutte). colori = codice -> "#rrggbb".
+  function legenda(colori, tags) {
+    return Object.keys(CAT).filter(k => !tags || tags.includes(k))
+      .map(k => `<span><i style="background:${colori[CAT[k][1]]}"></i>${CAT[k][0]}</span>`).join('');
+  }
+  const api = { TAG, CAT, tinta, legenda };
+  if (typeof module !== 'undefined') module.exports = api; else root.GRAM = api;
+})(typeof window !== 'undefined' ? window : globalThis);
