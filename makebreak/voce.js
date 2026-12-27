@@ -45,6 +45,16 @@
   }
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
+  // In verticale la carta si alza quanto basta perché esito e pulsante non la coprano.
+  function spazio() {
+    const svg = document.querySelector('#stage svg');
+    if (!svg) return;
+    svg.style.translate = '';
+    if (box.hidden || innerWidth > innerHeight || svg.style.rotate === '90deg') return;
+    const c = svg.getBoundingClientRect(), v = box.getBoundingClientRect();
+    const su = Math.min(c.bottom + 8 - v.top, c.top - 8);
+    if (su > 0) svg.style.translate = '0 ' + -su + 'px';
+  }
   function disegna() {
     if (!carta) return;
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
@@ -60,6 +70,7 @@
       riga('', 'Significato: ' + v.r.significato));
     testo.replaceChildren(...righe);
     onda.hidden = v.fase !== 'registra';
+    requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }
   function aggiorna(g, dati) {
     Object.assign(g.voce, { errore: '' }, dati);

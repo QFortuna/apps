@@ -114,8 +114,8 @@
   #voce section b { font: 700 14px "Google Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
   #voce button.registra { background: #e0262f; color: #fff; }
-  /* in verticale l'esito sta in alto, dove lo schermo è vuoto; in orizzontale tutto va di lato */
-  @media (orientation: portrait) { #voce > div { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw; } #voce { transform: none; left: 3vw; width: 94vw; } }
+  /* in verticale l'esito sta tra la carta e il pulsante (la carta si alza quanto serve); in orizzontale tutto va di lato */
+  @media (orientation: portrait) { #voce > div { max-height: 34vh; } }
   @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } #voce > div { max-height: 65vh; } }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
@@ -166,12 +166,12 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=125"></script>
-  <script src="cards.js?v=125"></script>
-  <script src="render.js?v=125"></script>
-  <script src="gen.js?v=125"></script>
-  <script src="modi.js?v=125"></script>
-  <script src="voce.js?v=125"></script>
-  <script src="app.js?v=125"></script>
+  <script src="catalogo.js?v=126"></script>
+  <script src="cards.js?v=126"></script>
+  <script src="render.js?v=126"></script>
+  <script src="gen.js?v=126"></script>
+  <script src="modi.js?v=126"></script>
+  <script src="voce.js?v=126"></script>
+  <script src="app.js?v=126"></script>
 </body>
 </html>
