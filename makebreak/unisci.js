@@ -18,14 +18,16 @@
     }
     return [...per.values()].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0).slice(-MAX_GIRI);
   }
-  // Per ogni modo di dire vale la risposta più recente; nello stesso giorno la più prudente (torna prima).
+  // Per ogni modo di dire vale il voto dato più tardi (q). Stati più vecchi, senza q: la risposta più recente;
+  // nello stesso giorno la più prudente (torna prima).
   function stati(a, b) {
     const out = Object.create(null);
     for (const elenco of [a, b]) {
       for (const [f, s] of Object.entries(elenco || {}).slice(0, MAX_STATI)) {
         if (f.length > 200 || f === '__proto__' || !statoBuono(s)) continue;
         const v = out[f];
-        if (!v || s.ultimo > v.ultimo || (s.ultimo === v.ultimo && s.s < v.s)) out[f] = s;
+        const piuTardi = v && Number.isFinite(s.q) && Number.isFinite(v.q) ? s.q - v.q : 0;
+        if (!v || piuTardi > 0 || (!piuTardi && (s.ultimo > v.ultimo || (s.ultimo === v.ultimo && s.s < v.s)))) out[f] = s;
       }
     }
     return Object.assign({}, out);
