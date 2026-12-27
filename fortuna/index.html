@@ -1358,7 +1358,7 @@ function googleBox() {
 }
 
 // ---- ritmo: how you spoke when dictating to Claude (saved by the Claude Lab userscript). No nav button: the userscript and the settings link here.
-var R_IDEAL = { sillabe: '6,3', frase: '1,4', pausa: '0,6' };   // the reference of the userscript (IDEAL), for the explanations
+var R_IDEAL = { sillabe: '5,8', frase: '3,8', pausa: '0,5' };   // the reference of the userscript (IDEAL), for the explanations
 function rDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function rNum(x) { return x.toFixed(1).replace('.', ','); }
 // rows -> periods of 7 days (0 = the last 7, today included); every mean is weighted by the seconds spoken
@@ -1388,9 +1388,9 @@ function rDelta(a, b) {
 }
 var R_PARTS = [
   ['velocita', 'Velocità', function (w) { return 'Dici ' + rNum(w.sillabe) + ' sillabe al secondo; il modello ne dice ' + R_IDEAL.sillabe + '.'; },
-    function (w) { return w.sillabe > 6.3 ? 'parli troppo veloce' : 'parli troppo lento'; }],
+    function (w) { return w.sillabe > 5.84 ? 'parli troppo veloce' : 'parli troppo lento'; }],
   ['pause', 'Pause', function (w) { return 'Parli ' + rNum(w.frase) + ' s di fila (modello ' + R_IDEAL.frase + ')' + (w.pausa === undefined ? '.' : ' e ti fermi ' + rNum(w.pausa) + ' s (modello ' + R_IDEAL.pausa + ').'); },
-    function (w) { return w.frase > 1.45 * 1.2 ? 'fai poche pause' : w.frase < 1.45 / 1.2 ? 'spezzi troppo le frasi' : w.pausa > 0.56 ? 'le pause sono troppo lunghe' : 'le pause sono troppo corte'; }],
+    function (w) { return w.frase > 3.75 * 1.2 ? 'fai poche pause' : w.frase < 3.75 / 1.2 ? 'spezzi troppo le frasi' : w.pausa > 0.54 ? 'le pause sono troppo lunghe' : 'le pause sono troppo corte'; }],
   ['regolarita', 'Regolarità', function (w) { return w.regolarita >= 85 ? 'La tua velocità resta stabile.' : 'Acceleri e rallenti dentro lo stesso messaggio.'; },
     function () { return 'cambi velocità di continuo'; }],
 ];
@@ -1446,7 +1446,7 @@ function drawRitmo(rows) {
       el('span', { text: i ? end.getDate() + '/' + (end.getMonth() + 1) : 'oggi' })]));
   }
   main.appendChild(chart);
-  main.appendChild(el('p', { class: 'dim', style: 'font-size:14px', text: (now ? now.n + (now.n === 1 ? ' messaggio dettato' : ' messaggi dettati') + ' negli ultimi 7 giorni. ' : '') + '100% = il ritmo del discorso di fine anno del presidente Mattarella.' + (before && now ? ' La lineetta sulle barre è la settimana prima.' : '') }));
+  main.appendChild(el('p', { class: 'dim', style: 'font-size:14px', text: (now ? now.n + (now.n === 1 ? ' messaggio dettato' : ' messaggi dettati') + ' negli ultimi 7 giorni. ' : '') + '100% = il ritmo medio di Mattarella, Draghi, Alberto Angela e Barbero quando parlano a braccio.' + (before && now ? ' La lineetta sulle barre è la settimana prima.' : '') }));
 }
 addEventListener('hashchange', function () { if (location.hash === '#ritmo') showRitmo(); });
 
@@ -1566,7 +1566,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 124;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 125;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
