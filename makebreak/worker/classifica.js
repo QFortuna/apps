@@ -3,8 +3,8 @@
 // POST { id, nome, gioco, giri: [{ d, t, giuste }] }; nome vuoto = togliti dalla classifica.
 // Il codice "id" del telefono non viene mai restituito. I tempi li dichiara il telefono: non sono verificabili.
 
-const GIOCHI = ['figure', 'modi'], MIN_T = 420; // contano solo giri di tutte le carte, mai sotto i 7 minuti
-const MAX_GIRI = 200, MAX_GIOCATORI = 1000, CARTE = 60;
+const GIOCHI = ['figure', 'modi'], MIN_T = 210; // contano le prime 30 carte, mai sotto i 3 minuti e mezzo
+const MAX_GIRI = 200, MAX_GIOCATORI = 1000, CARTE = 30;
 
 // figure: vince il più veloce; modi di dire: più frasi giuste, poi il più veloce
 export const meglio = (a, b) => b.giuste - a.giuste || a.t - b.t;
