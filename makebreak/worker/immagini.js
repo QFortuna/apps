@@ -42,14 +42,29 @@ async function conta(db, voce) {
   return (await db.prepare('INSERT INTO uso (giorno, n) VALUES (?1, 1) ON CONFLICT(giorno) DO UPDATE SET n = n + 1 RETURNING n').bind(voce).first()).n;
 }
 
-// In WebP occupa molto meno (binding IMAGES: 5000 conversioni gratis al mese). Se non va, resta com'è.
+// In AVIF occupa meno di tutto (binding IMAGES: 5000 conversioni gratis al mese). Se non va, WebP; se no resta com'è.
+const tipo = dati => { const b = new Uint8Array(dati, 0, 12); return b[0] === 0x89 ? 'image/png' : b[0] === 0x52 ? 'image/webp' : String.fromCharCode(...b.slice(4, 12)) === 'ftypavif' ? 'image/avif' : 'image/jpeg'; };
+async function converti(env, dati, format, quality) {
+  const out = await env.IMAGES.input(new Blob([dati]).stream()).output({ format, quality });
+  return await out.response().arrayBuffer();
+}
 async function leggera(env, jpeg) {
-  try {
-    const out = await env.IMAGES.input(new Blob([jpeg]).stream()).output({ format: 'image/webp', quality: 80 });
-    const webp = await out.response().arrayBuffer();
-    if (webp.byteLength && webp.byteLength < jpeg.byteLength) return new Uint8Array(webp);
-  } catch (e) { console.error('webp', e && e.message || e); }
+  for (const [formato, qualita] of [['image/avif', 65], ['image/webp', 80]]) {
+    try {
+      const nuova = await converti(env, jpeg, formato, qualita);
+      if (nuova.byteLength && nuova.byteLength < jpeg.byteLength) return new Uint8Array(nuova);
+    } catch (e) { console.error(formato, e && e.message || e); }
+  }
   return jpeg;
+}
+// Chi non legge AVIF riceve un WebP fatto sul momento.
+async function immagine(req, env, v) {
+  let t = tipo(v);
+  if (t === 'image/avif' && !(req.headers.get('accept') || '').includes('image/avif')) {
+    try { v = await converti(env, v, 'image/webp', 80); t = tipo(v); }
+    catch (e) { console.error('webp', e && e.message || e); }
+  }
+  return new Response(v, { headers: { 'content-type': t, 'cache-control': 'public, max-age=86400', vary: 'accept', 'access-control-allow-origin': ORIGINE } });
 }
 
 async function disegna(env, modo) {
@@ -125,7 +140,7 @@ export default {
       if (req.method === 'GET' && via.startsWith('/i/')) {
         const v = await env.KV.get(via.slice(3), 'arrayBuffer');
         if (!v) return new Response('non trovata', { status: 404 });
-        return new Response(v, { headers: { 'content-type': { 0x89: 'image/png', 0x52: 'image/webp' }[new Uint8Array(v)[0]] || 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+        return immagine(req, env, v);
       }
       if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
       const corpo = await req.text();
