@@ -74,8 +74,8 @@
     righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
     return righe;
   }
-  // Il testo sta dentro la carta, che non cambia: solo la zona dei cubetti, tra i due numeri e sopra la linea.
-  const ZONA = { x: 88, y: 26, w: 464, h: 278 }; // coordinate del disegno (640 x 420, linea a 306 circa)
+  // Il testo sta dentro la carta, che non cambia: solo la zona dei cubetti, tutta la larghezza gialla, sopra la linea.
+  const ZONA = { x: 30, y: 26, w: 580, h: 278 }; // coordinate del disegno (640 x 420, linea a 306 circa)
   function misura() {
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
