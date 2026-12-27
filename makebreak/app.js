@@ -517,6 +517,24 @@
     document.getElementById('pBarra').style.width = 100 * imparati.length / tutti.length + '%';
     document.getElementById('pBarra').style.background = MB.COL.B;
   }
+  // Richiesta di nuovi modi di dire, senza account: la riceve il Worker, l'autore ha un'email (vedi worker/richieste.js).
+  (function () {
+    const box = document.getElementById('finiti'), apri = box.querySelector('.chiedi'), modulo = box.querySelector('form'),
+      testo = modulo.querySelector('textarea'), invio = modulo.querySelector('button'), stato = box.querySelector('.stato');
+    apri.addEventListener('click', () => { modulo.hidden = false; apri.hidden = true; stato.textContent = ''; testo.focus(); });
+    modulo.addEventListener('submit', e => {
+      e.preventDefault();
+      invio.disabled = true; stato.textContent = 'Invio\u2026';
+      fetch(SERVER.replace('/classifica', '/richieste'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: testo.value }) })
+        .then(async r => {
+          if (r.ok) { modulo.hidden = true; testo.value = ''; stato.textContent = 'Richiesta inviata. Grazie!'; return; }
+          const j = await r.json().catch(() => ({}));
+          stato.textContent = j.errore || 'Non inviata: riprova pi\u00f9 tardi.';
+        })
+        .catch(() => { stato.textContent = 'Non inviata: controlla la rete.'; })
+        .then(() => { invio.disabled = false; });
+    });
+  })();
   // I numeri e l'elenco vengono dagli stessi 7 giri: quando, quanto, e una barra per confrontarli.
   function statistiche() {
     progresso();

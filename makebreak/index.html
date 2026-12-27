@@ -199,7 +199,9 @@
   #fine .domanda { margin: 18px 0 10px; }
   #fine .cubetto { justify-content: center; }
   #fine .basta { font: inherit; background: none; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 22px; margin-top: 10px; cursor: pointer; }
-  #finiti a { color: inherit; font-weight: 700; }
+  #finiti button { font: inherit; background: none; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 18px; cursor: pointer; }
+  #finiti textarea { display: block; width: 100%; margin: 10px 0 6px; padding: 10px 12px; font: inherit; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; user-select: text; -webkit-user-select: text; }
+  #finiti [hidden] { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
 </style>
@@ -227,7 +229,16 @@
         <h2>Il tuo progresso</h2>
         <div class="numeri" id="pNumeri"></div>
         <div class="pista"><i id="pBarra"></i></div>
-        <p id="finiti" hidden><b></b> Ne vuoi di nuovi? <a href="https://github.com/QFortuna/apps/issues/new?title=Nuovi%20modi%20di%20dire" target="_blank" rel="noopener">Chiedili all'autore dell'app su GitHub</a> (serve un account GitHub).</p>
+        <div id="finiti" hidden>
+          <p><b></b> Ne vuoi di nuovi?</p>
+          <button type="button" class="chiedi">Chiedi nuovi modi di dire</button>
+          <form hidden>
+            <textarea maxlength="300" rows="3" aria-label="La tua richiesta" placeholder="Che cosa ti piacerebbe imparare? (puoi lasciare vuoto)"></textarea>
+            <div class="dim">La richiesta diventa pubblica su GitHub: non scrivere il tuo nome o altri dati personali.</div>
+            <button type="submit">Invia la richiesta</button>
+          </form>
+          <p class="dim stato" aria-live="polite"></p>
+        </div>
         <div class="dim">Ripasso come in Anki: quello che sbagli torna nei giorni dopo, quello che sai sempre più di rado, e ancora di più se rispondi giusto e in fretta. Imparato: ricordato per almeno tre settimane.</div>
       </div>
       <h2 id="raccTitolo"></h2>
@@ -249,20 +260,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=161"></script>
-  <script src="cards.js?v=161"></script>
-  <script src="render.js?v=161"></script>
-  <script src="gen.js?v=161"></script>
-  <script src="modi.js?v=161"></script>
-  <script src="grammatica.js?v=161"></script>
-  <script src="ripasso.js?v=161"></script>
-  <script src="spiegazioni.js?v=161"></script>
-  <script src="origini.js?v=161"></script>
-  <script src="libri.js?v=161"></script>
-  <script src="raccolta.js?v=161"></script>
-  <script src="voce.js?v=161"></script>
-  <script src="unisci.js?v=161"></script>
-  <script src="conto.js?v=161"></script>
-  <script src="app.js?v=161"></script>
+  <script src="catalogo.js?v=162"></script>
+  <script src="cards.js?v=162"></script>
+  <script src="render.js?v=162"></script>
+  <script src="gen.js?v=162"></script>
+  <script src="modi.js?v=162"></script>
+  <script src="grammatica.js?v=162"></script>
+  <script src="ripasso.js?v=162"></script>
+  <script src="spiegazioni.js?v=162"></script>
+  <script src="origini.js?v=162"></script>
+  <script src="libri.js?v=162"></script>
+  <script src="raccolta.js?v=162"></script>
+  <script src="voce.js?v=162"></script>
+  <script src="unisci.js?v=162"></script>
+  <script src="conto.js?v=162"></script>
+  <script src="app.js?v=162"></script>
 </body>
 </html>
