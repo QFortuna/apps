@@ -17,8 +17,8 @@
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
   // The button opens the settings. The statistics time only the first CONTA cards of a run; a run that stops earlier,
   // or does them in less than MIN_RUN seconds (cards only flipped through), does not count. The round goes on to the
-  // last card. With idioms on the button shows the best counted run, otherwise the last one.
-  const CONTA = 30, MIN_RUN = 210, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
+  // last card. The button shows the best counted run of the game that is switched on.
+  const CONTA = 30, MIN_RUN = 180, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const archivio = { [KEY]: carica(KEY), [KEY_MODI]: carica(KEY_MODI) };
@@ -35,8 +35,7 @@
   const ultimiGiri = () => archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= CONTA).map(primi).filter(r => r.t >= MIN_RUN).slice(-7);
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
-    const r = ultimiGiri();
-    orologio.textContent = fmt(modi ? piuVeloce(r) : r.length ? r[r.length - 1].t : 0);
+    orologio.textContent = fmt(piuVeloce(ultimiGiri()));
   }
   // Progresso nei modi di dire: risposte giuste di fila per ciascuno, contate da sempre (non solo gli ultimi 7 giri).
   const KEY_PADR = 'mb-padronanza', PADRONE = 3;
@@ -376,7 +375,7 @@
     riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(sette.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
       ['ultimo', n ? fmt(sette[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(sette)) : '\u2014'],
       ['secondi a carta', n ? (carte.reduce((s, c) => s + c[1], 0) / carte.length).toFixed(1) : '\u2014']]);
-    document.getElementById('tNota').textContent = 'Conta il tempo delle prime ' + CONTA + ' carte. Sotto ' + fmt(MIN_RUN) + ' il giro non conta.';
+    document.getElementById('tNota').textContent = 'Conta il tempo delle prime ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti il giro non conta.';
     const lungo = Math.max(1, ...ultimi.map(r => r.t));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
