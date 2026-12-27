@@ -3,7 +3,7 @@
 // Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2: li mette il workflow "Make n Break keys" di QFortuna/userscripts
 // (stesse chiavi del quiz). Le chiavi stanno solo qui, mai nell'app.
 // Dopo un caricamento via API tenere i segreti: keep_bindings: ["secret_text"].
-// Variabile BASE: cartella pubblica da cui si leggono modi.js e significati.js.
+// Variabile BASE: cartella pubblica da cui si leggono modi.js, significati.js e spiegazioni.js.
 
 import { classifica } from './classifica.js';
 
@@ -23,10 +23,15 @@ async function leggiElenco(base) {
     if (!r.ok) throw new Error(f + ' ' + r.status);
     return (await r.text()).split('`')[1].trim().split(/[;\n]/).map(t => t.trim().replace(/'/g, '\u2019'));
   };
-  const [modi, significati] = await Promise.all([voci('modi.js'), voci('significati.js')]);
+  const spiegazioni = async () => { // modo di dire | spiegazione | esempi
+    const r = await fetch(base + 'spiegazioni.js', { cf: { cacheTtl: 60 } });
+    if (!r.ok) throw new Error('spiegazioni.js ' + r.status);
+    return new Map((await r.text()).split('`')[1].trim().split('\n').map(x => x.split('|').map(t => t.trim().replace(/'/g, '\u2019'))).map(c => [c[0], c[1]]));
+  };
+  const [modi, significati, lunghe] = await Promise.all([voci('modi.js'), voci('significati.js'), spiegazioni()]);
   if (modi.length !== significati.length) throw new Error('elenchi di lunghezza diversa');
   letto = Date.now();
-  return (elenco = new Map(modi.map((m, i) => [m, significati[i]])));
+  return (elenco = new Map(modi.map((m, i) => [m, significati[i] + (lunghe.has(m) ? '\nSpiegazione: ' + lunghe.get(m) : '')])));
 }
 
 // Voce -> testo: ElevenLabs Scribe, come nel quiz; se manca la chiave o non risponde, Whisper di Cloudflare.
@@ -60,19 +65,20 @@ const ISTRUZIONI = 'Sei un insegnante di italiano. Uno studente straniero spiega
   'Il "motivo" è per uno straniero: frasi semplici e corte, con il tu, al massimo due, senza parole come «figurato» o «alla lettera». ' +
   'Se la risposta è sbagliata, di\' prima che cosa significa quello che ha detto lo studente, poi che cosa vuol dire invece il modo di dire, spiegando l\'immagine se aiuta. ' +
   'Esempio per «avere le carte in regola» e la risposta «giocare secondo le regole»: "Quello è rispettare le regole. Qui le carte sono i documenti: vuol dire avere tutto quello che serve." ' +
-  'Rispondi solo con JSON: {"giusto": true o false, "motivo": "..."}';
+  'Ci sono tre esiti. Giusta: il senso c\'è. Vicina: lo studente ha capito una parte o è sulla strada buona, ma manca qualcosa di importante o il senso è impreciso (giusto false, vicino true); nel motivo di\' che cosa manca. Sbagliata: il resto. ' +
+  'Rispondi solo con JSON: {"giusto": true o false, "vicino": true o false, "motivo": "..."}';
 
 function verdetto(v) {
   if (typeof v === 'string') v = JSON.parse(v.match(/\{[\s\S]*\}/)[0]);
   if (typeof v?.giusto !== 'boolean') throw new Error('risposta del giudice non valida');
-  return { giusto: v.giusto, motivo: String(v.motivo || '').slice(0, 300) };
+  return { giusto: v.giusto, vicino: !v.giusto && v.vicino === true, motivo: String(v.motivo || '').slice(0, 300) };
 }
 async function giudicaGemini(chiave, domanda) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GIUDICE + ':generateContent', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(10000),
     body: JSON.stringify({ systemInstruction: { parts: [{ text: ISTRUZIONI }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
-        properties: { giusto: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'motivo'] } } }) });
+        properties: { giusto: { type: 'BOOLEAN' }, vicino: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'vicino', 'motivo'] } } }) });
   if (!r.ok) throw new Error('Gemini ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const parti = (await r.json()).candidates?.[0]?.content?.parts || [];
   return verdetto(parti.map(p => p.text || '').join(''));
@@ -133,7 +139,7 @@ export default {
       const v = await giudica(env, modo, significato, testo);
       await env.DB.prepare('INSERT INTO risposte (quando, modo, testo, giusto, motivo) VALUES (?1, ?2, ?3, ?4, ?5)')
         .bind(new Date().toISOString(), modo, testo, v.giusto ? 1 : 0, v.motivo).run();
-      return rispondi({ testo, significato, motore: t.motore, ...v });
+      return rispondi({ testo, significato: significato.split('\n')[0], motore: t.motore, ...v });
     } catch (e) {
       console.error(e && e.stack || e);
       return rispondi({ errore: 'il controllo non ha funzionato, riprova' }, 502);
