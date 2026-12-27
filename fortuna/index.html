@@ -44,6 +44,7 @@
   .rweeks { display:flex; gap:6px; align-items:flex-end; height:150px; margin:8px 0 4px; }
   .rweeks > div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:12px; color:var(--dim); }
   .rweeks i { width:100%; max-width:44px; border-radius:6px 6px 0 0; background:var(--line); } .rweeks > div:last-child i { background:var(--accent); }
+  .rpic { display:block; width:100%; margin:14px 0 6px; font-family:'Google Sans', system-ui, sans-serif; }
   html.eink .rbar { background:#fff; border:1px solid #000; } html.eink .rbar i, html.eink .rweeks i { background:#000; }
   .mleg { display:flex; flex-wrap:wrap; gap:10px; font-size:14px; color:var(--dim); margin:8px 0 4px; } .mleg i { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
   #mapInfo { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:2; max-height:40vh; overflow:auto; background:var(--card); border-top:2px solid var(--accent); padding:12px 16px; box-shadow:0 -6px 18px rgba(0,0,0,.25); }
@@ -1394,6 +1395,46 @@ var R_PARTS = [
   ['regolarita', 'Regolarità', function (w) { return w.regolarita >= 85 ? 'La tua velocità resta stabile.' : 'Acceleri e rallenti dentro lo stesso messaggio.'; },
     function () { return 'cambi velocità di continuo'; }],
 ];
+// The picture: the ideal and your average on the same 10 seconds; a dash is a syllable, a capsule is speech, a hole is a pause.
+// Same drawing as the card of Claude Lab; here yours is built from the week's four numbers (only numbers are saved).
+var R_REF = { sillabe: 5.84, frase: 3.75, pausa: 0.54, salti: 0.28 };
+function rBlocks(m) {
+  var out = [], pause = m.pausa === undefined ? R_REF.pausa : m.pausa, jumps = m.salti === undefined ? R_REF.salti : m.salti;
+  for (var from = 0; from < 10; from += m.frase + pause) {
+    var to = Math.min(10, from + m.frase), ticks = [];
+    for (var t = from + 0.08; t < to - 0.05; t += 1 / (m.sillabe * Math.max(0.3, 1 + jumps * 1.4 * Math.sin(t * 2 * Math.PI / 4.7)))) ticks.push(t);
+    out.push({ from: from, to: to, ticks: ticks });
+  }
+  return out;
+}
+function rPicture(you) {
+  var NS = 'http://www.w3.org/2000/svg', PX = 34, svg = document.createElementNS(NS, 'svg'), y = 0;
+  function add(tag, a, parent, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in a) n.setAttribute(k, a[k]);
+    if (text !== undefined) n.textContent = text;
+    (parent || svg).appendChild(n);
+    return n;
+  }
+  [['Ideale', 'var(--ok)', R_REF], ['Tu', 'var(--accent)', you]].forEach(function (row) {
+    var m = row[2], label = add('text', { x: 0, y: y + 13, 'font-size': 14 });
+    add('tspan', { style: 'fill:' + row[1], 'font-weight': 700 }, label, row[0] + '  ');
+    add('tspan', { style: 'fill:var(--dim)' }, label, 'di fila ' + rNum(m.frase) + ' s' + (m.pausa === undefined ? '' : ' · pausa ' + rNum(m.pausa) + ' s') + ' · ' + rNum(m.sillabe) + ' sill./s');
+    y += 20;
+    add('line', { x1: 0, x2: 340, y1: y + 11, y2: y + 11, style: 'stroke:var(--line)' });
+    rBlocks(m).forEach(function (b) {
+      var x = b.from * PX, w = Math.max(3, (b.to - b.from) * PX), box = { x: x, y: y, width: w, height: 22, rx: Math.min(8, w / 2) };
+      add('rect', box).style.fill = 'var(--card)';
+      var tint = add('rect', box); tint.style.fill = row[1]; tint.style.fillOpacity = 0.2;
+      b.ticks.forEach(function (t) { add('rect', { x: t * PX - 1, y: y + 4, width: 2.2, height: 14, rx: 1.1 }).style.fill = row[1]; });
+    });
+    y += 36;
+  });
+  add('text', { x: 0, y: y + 9, 'font-size': 12, style: 'fill:var(--dim)' }, null, 'un trattino = una sillaba · il vuoto = una pausa · riga = 10 s');
+  svg.setAttribute('viewBox', '0 0 340 ' + (y + 14));
+  svg.setAttribute('class', 'rpic');
+  return svg;
+}
 function showRitmo() {
   if (!CFG.secret) return showSettings();
   KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
@@ -1428,6 +1469,7 @@ function drawRitmo(rows) {
     var worst = marked.slice().sort(function (a, b) { return now[a[0]] - now[b[0]]; })[0];
     if (worst) lines.push(now[worst[0]] < 85 ? 'Da curare: ' + worst[3](now) + '.' : 'Sei vicino al modello in tutto.');
     main.appendChild(el('p', { text: lines.join(' ') }));
+    if (now.sillabe && now.frase) main.appendChild(rPicture(now));
     marked.forEach(function (p) {
       var v = Math.round(now[p[0]]), old = cmp && before[p[0]] !== undefined ? Math.round(before[p[0]]) : null;
       var d = old === null ? null : rDelta(v, old);
@@ -1566,7 +1608,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 125;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 126;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
