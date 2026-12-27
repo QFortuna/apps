@@ -97,6 +97,19 @@
   .numero span { color: var(--dim); font-size: 13px; }
   .giro { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
+  #voce { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 56px); transform: translateX(-50%); width: min(560px, 94vw); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5; text-transform: none; pointer-events: none; }
+  #voce[hidden] { display: none; }
+  #voce > div { background: #f3e2c4; color: #3a2510; border-radius: 12px; padding: 8px 14px; font-size: 15px; line-height: 1.35; text-align: center; max-height: 40vh; overflow: auto; pointer-events: auto; box-shadow: 0 4px 14px #0006; }
+  #voce > div:empty { display: none; }
+  #voce p { margin: 3px 0; }
+  #voce .si { color: #0f7a3d; font-weight: 700; }
+  #voce .no { color: #c0182f; font-weight: 700; }
+  #voce .detto { opacity: .7; }
+  #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
+  #voce button.registra { background: #e0262f; color: #fff; }
+  /* in verticale l'esito sta in alto, dove lo schermo è vuoto; in orizzontale tutto va di lato */
+  @media (orientation: portrait) { #voce > div { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw; } #voce { transform: none; left: 3vw; width: 94vw; } }
+  @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } #voce > div { max-height: 65vh; } }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
@@ -110,7 +123,7 @@
       <button type="button" class="x" title="Chiudi" aria-label="Chiudi">✕</button>
       <div class="q">Impostazioni</div>
       <button type="button" class="cubetto" id="sModi"><span>Modi di dire</span><b></b></button>
-      <div class="dim">Tocca i cubetti nell'ordine delle parole.</div>
+      <div class="dim">Tocca i cubetti nell'ordine delle parole, poi spiega a voce il significato.</div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
       <h2 id="tTitolo"></h2>
@@ -122,17 +135,19 @@
       <div class="numeri" id="soglie"></div>
     </div>
   </section>
+  <div id="voce" hidden><div aria-live="polite"></div><button type="button"></button></div>
   <footer>
     <button id="versione" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
     <div id="info"></div>
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=113"></script>
-  <script src="cards.js?v=113"></script>
-  <script src="render.js?v=113"></script>
-  <script src="gen.js?v=113"></script>
-  <script src="modi.js?v=113"></script>
-  <script src="app.js?v=113"></script>
+  <script src="catalogo.js?v=114"></script>
+  <script src="cards.js?v=114"></script>
+  <script src="render.js?v=114"></script>
+  <script src="gen.js?v=114"></script>
+  <script src="modi.js?v=114"></script>
+  <script src="voce.js?v=114"></script>
+  <script src="app.js?v=114"></script>
 </body>
 </html>

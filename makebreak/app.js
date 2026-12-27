@@ -124,9 +124,17 @@
   // La carta in gioco è un rettangolo con le proporzioni della carta vera. I bordi destro e sinistro sono fissi,
   // a 10px dai bordi dello schermo (meno larga solo se non ci sta in altezza). A schermo intero con il telefono
   // in verticale la carta si gira di 90° per riempire lo schermo, sempre con le stesse proporzioni.
+  // Nel gioco dei modi di dire, a frase composta, compare il microfono per spiegarne il significato.
+  function voce() {
+    const g = giochi && giochi[cur];
+    if (!g || g.esito === null) return VOCE.nascondi();
+    const giro = run; // il tempo si toglie solo al giro in cui si è parlato
+    VOCE.mostra(g, ms => { if (run === giro && tStart) { tStart += ms; tCard += ms; } });
+  }
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
+    voce();
     stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
@@ -258,6 +266,7 @@
     })();
   }
   function mostraHome() {
+    VOCE.nascondi();
     aggiornaTempo();
     giochi = null;
     R = modi ? mazzoModi() : nuovoMazzo();
@@ -369,7 +378,7 @@
     pagina.hidden = !aperte;
     tempoEl.classList.toggle('on', aperte);
     document.body.classList.toggle('impostazioni', aperte);
-    if (aperte) { modiPrima = modi; interruttori(); statistiche(); pagina.scrollTop = 0; return; }
+    if (aperte) { VOCE.nascondi(); modiPrima = modi; interruttori(); statistiche(); pagina.scrollTop = 0; return; }
     if (modi !== modiPrima) lascia(); // l'altro gioco: si riparte da capo
     else if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
   }
@@ -422,7 +431,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'gen.js', 'modi.js', 'catalogo.js', 'cards.js', 'render.js', 'app.js'];
+    const FILES = ['index.html', 'gen.js', 'modi.js', 'catalogo.js', 'cards.js', 'render.js', 'voce.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
