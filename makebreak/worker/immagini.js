@@ -1,0 +1,119 @@
+// Worker "makebreak-immagini": un'immagine mnemonica per i modi di dire, in uno stile a caso, con il voto.
+// Binding: AI (Workers AI), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql).
+// Il telefono manda solo il modo di dire: scena e stile stanno qui, nessuno può far disegnare altro.
+//   POST /scegli { modo, no: [id scartati] } -> { id } (o {})   e intanto ne prepara una nuova
+//   GET  /i/<id>  -> l'immagine
+//   POST /voto   { id, v: 1 | -1 }
+// Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
+
+// Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
+
+const ORIGINE = 'https://qfortuna.github.io';
+const AL_GIORNO = 80;   // immagini nuove al giorno: circa 8300 dei 10000 "neuroni" gratis
+const PER_MODO = 10;    // immagini tenute per ogni modo di dire
+const A_CASO = a => a[Math.floor(Math.random() * a.length)];
+
+let elenchi = null, letto = 0; // scene e stili, tenuti in memoria per 10 minuti
+async function leggi(base) {
+  if (elenchi && Date.now() - letto < 600_000) return elenchi;
+  const voci = async f => {
+    const r = await fetch(base + 'worker/' + f, { cf: { cacheTtl: 60 } });
+    if (!r.ok) throw new Error(f + ' ' + r.status);
+    return (await r.text()).split('`')[1].trim();
+  };
+  const [scene, stili] = await Promise.all([voci('scene.js'), voci('stili.js')]);
+  letto = Date.now();
+  return (elenchi = {
+    scene: new Map(scene.split('\n').map(x => x.split('|').map(t => t.trim().replace(/'/g, '\u2019')))),
+    stili: stili.split(/[;\n]/).map(t => t.trim()).filter(Boolean)
+  });
+}
+
+const rispondi = (dati, status = 200) => new Response(JSON.stringify(dati), { status, headers: {
+  'content-type': 'application/json', 'access-control-allow-origin': ORIGINE, 'vary': 'origin' } });
+
+async function conta(db, voce) {
+  return (await db.prepare('INSERT INTO uso (giorno, n) VALUES (?1, 1) ON CONFLICT(giorno) DO UPDATE SET n = n + 1 RETURNING n').bind(voce).first()).n;
+}
+
+async function disegna(env, modo) {
+  const { scene, stili } = await leggi(env.BASE);
+  // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile
+  for (let giro = 0; giro < 2; giro++) {
+    if (await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img') > AL_GIORNO) return null;
+    const stile = A_CASO(stili);
+    try {
+      const f = new FormData();
+      f.append('prompt', scene.get(modo) + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.');
+      f.append('width', '512'); f.append('height', '512');
+      const q = new Response(f);
+      const r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
+      const id = crypto.randomUUID();
+      await env.KV.put(id, Uint8Array.from(atob(r.image), c => c.charCodeAt(0)));
+      await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, stile, new Date().toISOString()).run();
+      return id;
+    } catch (e) { console.error(modo, stile, e && e.message || e); }
+  }
+  return null;
+}
+
+// Prima quelle mai uscite; poi a sorte, più spesso quelle con più voti.
+export function scegli(righe, caso = Math.random) {
+  if (!righe.length) return null;
+  const nuove = righe.filter(r => !r.viste);
+  if (nuove.length) return nuove[0].id;
+  const peso = r => Math.max(0.25, 1 + 2 * (r.su - r.giu));
+  let x = caso() * righe.reduce((s, r) => s + peso(r), 0);
+  for (const r of righe) if ((x -= peso(r)) < 0) return r.id;
+  return righe[righe.length - 1].id;
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const via = new URL(req.url).pathname;
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
+      'access-control-allow-origin': ORIGINE, 'access-control-allow-methods': 'GET, POST',
+      'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    try {
+      if (req.method === 'GET' && via.startsWith('/i/')) {
+        const v = await env.KV.get(via.slice(3), 'arrayBuffer');
+        if (!v) return new Response('non trovata', { status: 404 });
+        return new Response(v, { headers: { 'content-type': new Uint8Array(v)[0] === 0x89 ? 'image/png' : 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+      }
+      if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
+      const corpo = await req.text();
+      if (corpo.length > 3000) return rispondi({ errore: 'richiesta non valida' }, 400);
+      const dati = JSON.parse(corpo);
+      if (via === '/scegli') {
+        const modo = String(dati.modo || '');
+        if (!(await leggi(env.BASE)).scene.has(modo)) return rispondi({ errore: 'richiesta non valida' }, 400);
+        const tutte = (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 ORDER BY quando').bind(modo).all()).results;
+        const no = new Set(Array.isArray(dati.no) ? dati.no : []);
+        let id = scegli(tutte.filter(r => !no.has(r.id)));
+        if (!id) id = tutte.length < PER_MODO * 2 ? await disegna(env, modo) : null;
+        else if (tutte.length < PER_MODO) ctx.waitUntil(disegna(env, modo));
+        if (!id) return rispondi({});
+        await env.DB.prepare('UPDATE immagini SET viste = viste + 1 WHERE id = ?1').bind(id).run();
+        return rispondi({ id });
+      }
+      if (via === '/voto') {
+        const id = String(dati.id || ''), v = dati.v === 1 ? 1 : dati.v === -1 ? -1 : 0;
+        if (!v || !(await env.DB.prepare('SELECT 1 FROM immagini WHERE id = ?1').bind(id).first())) return rispondi({ errore: 'richiesta non valida' }, 400);
+        // un voto per indirizzo e immagine; dell'indirizzo resta solo un'impronta
+        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + (req.headers.get('cf-connecting-ip') || '')));
+        const chi = [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+        await env.DB.prepare('INSERT INTO voti (id, chi, v) VALUES (?1, ?2, ?3) ON CONFLICT(id, chi) DO UPDATE SET v = ?3').bind(id, chi, v).run();
+        const r = await env.DB.prepare('UPDATE immagini SET su = (SELECT COUNT(*) FROM voti WHERE id = ?1 AND v = 1), giu = (SELECT COUNT(*) FROM voti WHERE id = ?1 AND v = -1) WHERE id = ?1 RETURNING su, giu').bind(id).first();
+        if (r.giu - r.su >= 2) {
+          await env.DB.batch([env.DB.prepare('DELETE FROM immagini WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM voti WHERE id = ?1').bind(id)]);
+          await env.KV.delete(id);
+        }
+        return rispondi({ ok: true });
+      }
+      return rispondi({ errore: 'non ammesso' }, 404);
+    } catch (e) {
+      console.error(e && e.stack || e);
+      return rispondi({ errore: 'immagine non disponibile' }, 502);
+    }
+  }
+};
