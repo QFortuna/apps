@@ -14,9 +14,9 @@
 const ORIGINE = 'https://qfortuna.github.io';
 // I 10000 "neuroni" gratis al giorno sono per tutto l'account. FLUX.2 klein ne usa circa 100 a immagine (misurati; sotto
 // 1 megapixel il prezzo non scende). FLUX.1 schnell ne usava 115, quindi non si usa. Il resto serve al giudizio di riserva e al quiz.
-const AL_GIORNO = 95;
+const AL_GIORNO = 90;
 const PER_MODO = 15;    // immagini tenute per ogni modo di dire
-const A_PERSONA = 95;   // disegni al giorno per indirizzo
+const A_PERSONA = 90;   // disegni al giorno per indirizzo
 const A_CASO = a => a[Math.floor(Math.random() * a.length)];
 
 let elenchi = null, letto = 0; // scene e stili, tenuti in memoria per 10 minuti
