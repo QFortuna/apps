@@ -434,7 +434,9 @@
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
     if (e.repeat) return;
-    if (document.body.classList.contains('casa')) avvia(); else if (!giochi || giochi[cur].esito !== null) next();
+    if (document.body.classList.contains('casa')) avvia();
+    else if (!giochi) next();
+    else if (!VOCE.trattieni() && giochi[cur].esito !== null) next();
   });
   document.addEventListener('keyup', e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); });
 
@@ -449,7 +451,7 @@
   }
   function tocco(el) {
     const g = giochi[cur];
-    if (g.esito !== null) return next();
+    if (g.esito !== null) { if (!VOCE.trattieni()) next(); return; }
     const b = el && el.closest('[data-p]'), scritta = g.aiuto;
     g.aiuto = false; // al primo tocco la scritta sparisce (a chi è nuovo resta finché non sceglie un cubetto)
     if (!b) { if (scritta) { stage.classList.remove('nuova'); draw(); } return; }
