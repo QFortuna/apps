@@ -257,13 +257,10 @@
     if (!diviso) return;
     sotto.style.minHeight = (GIALLO.y + GIALLO.h - 318) * k + 'px';
     // modo di dire e significato hanno la stessa grandezza in tutte le schermate;
-    // se manca posto si rimpicciolisce solo quello che ho detto (sotto i 10 px si scorre)
-    sotto.style.fontSize = Math.max(13, Math.min(30, 26 * k)) + 'px';
-    const detto = sotto.querySelector('.detto');
-    if (!detto) return;
-    let corpo = parseFloat(sotto.style.fontSize);
-    detto.style.fontSize = '';
-    while (corpo > 10 && sotto.scrollHeight > h * 0.68) detto.style.fontSize = (corpo -= 1) + 'px';
+    // quello che ho detto è grande la metà, ma non sotto i 12 px
+    const grande = Math.max(13, Math.min(30, 26 * k)), detto = sotto.querySelector('.detto');
+    sotto.style.fontSize = grande + 'px';
+    if (detto) detto.style.fontSize = Math.max(12, grande / 2) + 'px';
   }
   // La carta si sposta quanto basta perché i pulsanti non la coprano: in su (verticale) o a sinistra.
   function spazio() {

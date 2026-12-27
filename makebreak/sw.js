@@ -1,5 +1,5 @@
 // Cache minima per usare l'app anche offline.
-const NOME = 'makebreak-v158';
+const NOME = 'makebreak-v159';
 const FILE = ['./', 'index.html', 'cards.js', 'gen.js', 'modi.js', 'grammatica.js', 'ripasso.js', 'catalogo.js', 'render.js', 'spiegazioni.js', 'origini.js', 'libri.js', 'raccolta.js', 'voce.js', 'unisci.js', 'conto.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'fonts/GoogleSans-400.woff2', 'fonts/GoogleSans-700.woff2', 'fonts/GoogleSansFlex-300.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
