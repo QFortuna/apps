@@ -74,7 +74,7 @@
       const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
         body: JSON.stringify({ modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
-      if (r.ok) aggiorna(g, { fase: 'pronto', r: d });
+      if (r.ok) { if (g.verdetto) g.verdetto(!!d.giusto); aggiorna(g, { fase: 'pronto', r: d }); } // il giudizio conta per il ripasso
       else aggiorna(g, { fase: 'pronto', errore: d.errore ? d.errore[0].toUpperCase() + d.errore.slice(1) + '.' : 'Errore.' });
     } catch (e) {
       aggiorna(g, { fase: 'pronto', errore: navigator.onLine ? 'Il controllo non risponde, riprova.' : 'Serve internet.' });
