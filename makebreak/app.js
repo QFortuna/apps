@@ -344,6 +344,16 @@
       return riga;
     }));
     if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro.';
+    // una colonna per carta: più alta, più tempo
+    const dove = document.getElementById('carte'), ultimo_ = tutte[tutte.length - 1];
+    if (!ultimo_) { dove.textContent = 'Ancora nessun giro.'; return; }
+    const lenta = ultimo_.c.reduce((a, c) => c[1] > a[1] ? c : a), colonne = nodo('div', 'colonne');
+    colonne.append(...ultimo_.c.map(([n, s], i) => {
+      const col = nodo('i', ''); col.title = 'carta ' + n + ': ' + s.toFixed(1) + ' s';
+      col.style.height = 100 * s / (lenta[1] || 1) + '%'; col.style.background = MB.COL[colori[i % colori.length]];
+      return col;
+    }));
+    dove.replaceChildren(colonne, nodo('div', 'dim', 'Carte: ' + ultimo_.c.length + '. La più lenta: la ' + lenta[0] + ', ' + lenta[1].toFixed(1) + ' s.'));
   }
   // Fine del giro in corso (resta nelle statistiche, col tempo fino a qui) e ritorno all'inizio.
   function lascia() {
