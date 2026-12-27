@@ -5,6 +5,7 @@
 // Dopo un caricamento via API tenere i segreti: keep_bindings: ["secret_text"].
 // Variabile BASE: cartella pubblica da cui si leggono modi.js, significati.js e spiegazioni.js.
 
+import { WorkerEntrypoint } from 'cloudflare:workers';
 import { classifica } from './classifica.js';
 import { conto } from './conto.js';
 
@@ -173,3 +174,26 @@ export default {
     }
   }
 };
+
+// Scene per le immagini: le chiede solo il Worker "makebreak-immagini", con un collegamento interno (non è raggiungibile da fuori).
+// Usa solo la seconda chiave gratuita: la prima resta al giudizio delle risposte, che viene prima.
+const REGISTA = 'You invent mnemonic pictures for a learner of Italian. Given an Italian idiom, its real meaning and an art style, ' +
+  'describe ONE new picture in English, at most 45 words: one concrete, bold, exaggerated, absurd action that ties the literal words of the idiom ' +
+  'to its real meaning, so that the picture alone brings both back to mind. Use characters, place and action clearly different from the scenes already used. ' +
+  'No text, letters or signs in the picture; nothing sexual, gory or violent; no real people, brands or famous characters. Reply with the description only.';
+
+export class Scene extends WorkerEntrypoint {
+  async scena(modo, stile, usate) {
+    const significato = (await leggiElenco(this.env.BASE)).get(modo);
+    const chiave = this.env.GEMINI_KEY_FREE2;
+    if (!significato || !chiave) return '';
+    const domanda = `Idiom: ${modo}\nMeaning (in Italian): ${significato}\nArt style: ${stile}\nScenes already used:\n- ${usate.join('\n- ')}`;
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GIUDICE + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: REGISTA }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
+        generationConfig: { temperature: 1.2 } }) });
+    if (!r.ok) throw new Error('Gemini ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const parti = (await r.json()).candidates?.[0]?.content?.parts || [];
+    return parti.map(p => p.text || '').join('').replace(/\s+/g, ' ').trim().slice(0, 500);
+  }
+}
