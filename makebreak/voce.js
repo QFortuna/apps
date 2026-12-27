@@ -47,7 +47,9 @@
   // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
   const fila = document.createElement('nav'), libro = document.createElement('button'), avanti = document.createElement('button');
   libro.type = avanti.type = 'button'; avanti.textContent = 'Avanti \u25B6';
-  fila.append(pulsante, libro, avanti); box.appendChild(fila);
+  const nei = document.createElement('a');
+  nei.target = '_blank'; nei.rel = 'noopener'; nei.textContent = '\uD83D\uDCDA Nei libri';
+  fila.append(pulsante, libro, nei, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;
   const alto = document.createElement('div'), sotto = document.createElement('div');
@@ -165,6 +167,9 @@
     // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
     libro.hidden = !spiegabile || !!v.spiega || v.fase === 'controllo';
     libro.textContent = '\uD83D\uDCD6 Spiegazione';
+    // mai prima della risposta: la ricerca svela il modo di dire
+    nei.hidden = !(v.r || v.spiega);
+    nei.href = LIBRI.indirizzo(carta.frase);
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
     const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
     const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo + carta.scelti].join('|');
@@ -187,6 +192,11 @@
     v.spiega = true;
     if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; // il cronometro non conta la lettura
     disegna();
+  });
+  // si legge in un'altra scheda: il cronometro si ferma finché non si passa avanti
+  nei.addEventListener('click', e => {
+    e.stopPropagation(); nei.blur();
+    if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa };
   });
   // il tocco sul pulsante vale come un tocco sulla carta: si passa alla prossima
   avanti.addEventListener('click', e => { e.stopPropagation(); avanti.blur(); document.getElementById('stage').click(); });
