@@ -8,6 +8,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { classifica } from './classifica.js';
 import { conto } from './conto.js';
+import { richieste } from './richieste.js';
 
 const ORIGINE = 'https://qfortuna.github.io';
 const GIUDICE = 'gemini-3.5-flash-lite';
@@ -167,6 +168,10 @@ export default {
     if (new URL(req.url).pathname === '/conto' && req.method === 'POST' && req.headers.get('origin') === ORIGINE) {
       try { return await conto(req, env, rispondi); }
       catch (e) { console.error(e && e.stack || e); return rispondi({ errore: 'account non disponibile' }, 502); }
+    }
+    if (new URL(req.url).pathname === '/richieste') {
+      try { return await richieste(req, env, rispondi, ORIGINE); }
+      catch (e) { console.error(e && e.stack || e); return rispondi({ errore: 'richiesta non riuscita' }, 502); }
     }
     if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
     let dati;

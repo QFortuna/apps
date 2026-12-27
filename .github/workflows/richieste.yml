@@ -1,0 +1,29 @@
+# Le richieste di nuovi modi di dire fatte nell'app diventano issue: le apre github-actions[bot],
+# che menziona e assegna l'autore, così GitHub gli manda l'email. Non serve nessun segreto.
+name: Richieste di modi di dire
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    paths: ['.github/workflows/richieste.yml']
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency: richieste
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          richieste=$(curl -fsS https://makebreak.qfortuna-quiz.workers.dev/richieste)
+          fatte=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" --jq '.[].title')
+          jq -c '.richieste[]' <<<"$richieste" | while read -r r; do
+            titolo="Nuovi modi di dire: richiesta $(jq -r .id <<<"$r")"
+            if grep -qxF "$titolo" <<<"$fatte"; then continue; fi
+            # il testo del giocatore sta in un blocco di codice: niente menzioni né link attivi
+            corpo=$(jq -r '"@QFortuna, un giocatore di Make n Break chiede nuovi modi di dire (" + .quando[0:10] + ").\n\nTesto scritto dal giocatore:\n\n~~~text\n" + (if .testo == "" then "(nessun testo)" else (.testo | gsub("~"; "-")) end) + "\n~~~"' <<<"$r")
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$titolo" -f body="$corpo" -f 'assignees[]=QFortuna' --jq .number
+          done
