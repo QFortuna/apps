@@ -33,6 +33,37 @@ avere la coda di paglia; fare il passo più lungo della gamba; piangersi addosso
   };
   const giusta = (modo, parole) => { const frase = modo.join(' '), t = parole.join(' '); return t === frase || (VARIANTI[frase] || []).includes(t); };
 
-  const api = { MODI, VARIANTI, giusta };
+  // La frase detta a voce: in che ordine sono state dette le parole della carta? Restituisce i posti (come i tocchi),
+  // la frase giusta se è stata detta per intero anche con altre parole attorno, o null se non si capisce.
+  const CIFRE = { 1: 'uno', 2: 'due', 3: 'tre', 4: 'quattro', 7: 'sette' };
+  const ESITAZIONI = /^(e+h+m*|m+h*m*|uh+m*|u+m+|a+h+|beh)$/;
+  const pezzi = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[0-9]+/g, n => CIFRE[n] || n).split(/[^a-z0-9]+/).filter(x => x && !ESITAZIONI.test(x));
+  function ordine(modo, parole, testo) {
+    const detto = pezzi(testo), carta = parole.map(pezzi), qui = (w, i) => w.every((x, j) => detto[i + j] === x);
+    const posti = frase => { // i posti sulla carta di una frase scritta con le parole della carta
+      const usati = [];
+      frase.forEach(w => usati.push(parole.findIndex((p, i) => p === w && !usati.includes(i))));
+      return usati.includes(-1) ? null : usati;
+    };
+    const tutta = [modo.join(' '), ...(VARIANTI[modo.join(' ')] || [])];
+    for (const f of tutta) {
+      const w = pezzi(f);
+      if (detto.some((_, i) => qui(w, i))) return posti(f.split(' '));
+    }
+    const piene = carta.map((w, i) => w.length ? i : -1).filter(i => i >= 0);
+    const cerca = (i, usati) => {
+      if (usati.length === piene.length) return i === detto.length ? usati : null;
+      for (const p of piene) {
+        if (usati.includes(p) || !qui(carta[p], i)) continue;
+        const r = cerca(i + carta[p].length, usati.concat(p));
+        if (r) return r;
+      }
+      return null;
+    };
+    return cerca(0, []);
+  }
+
+  const api = { MODI, VARIANTI, giusta, ordine };
   if (typeof module !== 'undefined') module.exports = api; else root.MODI = api;
 })(typeof window !== 'undefined' ? window : globalThis);

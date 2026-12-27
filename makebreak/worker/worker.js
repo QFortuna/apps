@@ -14,6 +14,7 @@ const ORECCHIO = 'gemini-3.1-flash-lite'; // trascrive solo se ElevenLabs non ri
 const RISERVA = '@cf/mistralai/mistral-small-3.1-24b-instruct'; // se Gemini non risponde
 const AL_GIORNO = 500;          // richieste al giorno in tutto
 const A_INDIRIZZO = 200;        // per indirizzo IP (chi gioca sulla stessa rete lo condivide): tre giri da 60 carte
+// la frase detta a voce (sola trascrizione) si conta a parte, con gli stessi limiti: non toglie spiegazioni
 const MAX_AUDIO = 1_400_000;    // caratteri base64, circa 1 MB di audio
 
 // modi di dire -> significato, letti dal sito e tenuti in memoria per 10 minuti
@@ -119,14 +120,14 @@ async function giudica(env, modo, significato, testo) {
 async function conta(db, voce) {
   return (await db.prepare('INSERT INTO uso (giorno, n) VALUES (?1, 1) ON CONFLICT(giorno) DO UPDATE SET n = n + 1 RETURNING n').bind(voce).first()).n;
 }
-async function limite(req, env) {
-  const oggi = new Date().toISOString().slice(0, 10);
+async function limite(req, env, tipo) {
+  const oggi = new Date().toISOString().slice(0, 10), tutti = tipo ? oggi + '|' + tipo : oggi;
   // l'indirizzo IP si salva solo come impronta, diversa ogni giorno
   await env.DB.prepare("DELETE FROM uso WHERE giorno LIKE '%|ip|%' AND giorno < ?1").bind(oggi).run(); // le impronte di ieri
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(oggi + (req.headers.get('cf-connecting-ip') || '')));
   const ip = [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
-  if (await conta(env.DB, oggi + '|ip|' + ip) > A_INDIRIZZO) return 'hai raggiunto il tuo limite di oggi';
-  if (await conta(env.DB, oggi) > AL_GIORNO) return 'limite di oggi raggiunto';
+  if (await conta(env.DB, tutti + '|ip|' + ip) > A_INDIRIZZO) return 'hai raggiunto il tuo limite di oggi';
+  if (await conta(env.DB, tutti) > AL_GIORNO) return 'limite di oggi raggiunto';
   return '';
 }
 
@@ -155,11 +156,13 @@ export default {
     try {
       const significato = (await leggiElenco(env.BASE)).get(modo);
       if (!significato) return rispondi({ errore: 'richiesta non valida' }, 400);
-      const troppe = await limite(req, env);
+      const frase = dati.solo === 'frase';
+      const troppe = await limite(req, env, frase ? 'f' : '');
       if (troppe) return rispondi({ errore: troppe }, 429);
       const t = await trascrivi(env, audio, String(dati.mime || 'audio/webm'));
       const testo = String(t.testo || '').trim().slice(0, 600);
       if (!testo) return rispondi({ testo: '', errore: 'non ho sentito niente' }, 422);
+      if (frase) return rispondi({ testo, motore: t.motore });
       const v = await giudica(env, modo, significato, testo);
       await env.DB.prepare('INSERT INTO risposte (quando, modo, testo, giusto, motivo) VALUES (?1, ?2, ?3, ?4, ?5)')
         .bind(new Date().toISOString(), modo, testo, v.giusto ? 1 : 0, v.motivo).run();
