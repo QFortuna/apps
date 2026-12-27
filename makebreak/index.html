@@ -80,14 +80,14 @@
   #tempo.on { border-color: #5b6cff; }
   body:not(.casa) #versione, body:not(.casa) #tempo .orologio { color: transparent; }
   /* impostazioni */
-  #set { --bg:#1f2229; --card:#2a2e37; --line:#3a3f4a; --text:#eceff4; --dim:#9aa3b2; flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 0; background: var(--bg); color: var(--text); font: 18px/1.5 "Google Sans", system-ui, sans-serif; text-transform: none; color-scheme: dark; }
-  @media (prefers-color-scheme: light) { #set { --bg:#f5f6f8; --card:#fff; --line:#d8dbe2; --text:#1d2027; --dim:#5f6775; color-scheme: light; } }
-  #set[hidden] { display: none; }
-  #set .card { position: relative; max-width: 688px; margin: 0 auto 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
-  #set .q { font-size: 20px; font-weight: 700; margin: 4px 0 16px; }
+  #set, #fine { --bg:#1f2229; --card:#2a2e37; --line:#3a3f4a; --text:#eceff4; --dim:#9aa3b2; flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 0; background: var(--bg); color: var(--text); font: 18px/1.5 "Google Sans", system-ui, sans-serif; text-transform: none; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { #set, #fine { --bg:#f5f6f8; --card:#fff; --line:#d8dbe2; --text:#1d2027; --dim:#5f6775; color-scheme: light; } }
+  #set[hidden], #fine[hidden] { display: none; }
+  #set .card, #fine .card { position: relative; max-width: 688px; margin: 0 auto 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  #set .q, #fine .q { font-size: 20px; font-weight: 700; margin: 4px 0 16px; }
   #set h2 { font-size: 16px; color: var(--dim); margin: 22px 0 8px; }
   #set .x { position: absolute; right: 10px; top: 6px; background: none; border: 0; color: var(--text); font-size: 24px; padding: 4px; cursor: pointer; }
-  #set .dim { color: var(--dim); font-size: 15px; margin: 2px 0 14px; }
+  #set .dim, #fine .dim { color: var(--dim); font-size: 15px; margin: 2px 0 14px; }
   #conto { margin-bottom: 18px; }
   #conto h2 { margin-top: 0; }
   #conto .google { min-height: 44px; color-scheme: light; }
@@ -143,7 +143,15 @@
   .posto .chi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #storico .posto { grid-template-columns: 5.2em 1fr auto; }
   .posto.tu { background: rgba(141,198,63,.25); font-weight: 700; }
-  body.impostazioni #home, body.impostazioni #stage { display: none; }
+  body.impostazioni #home, body.impostazioni #stage, body.impostazioni #fine, body.fine #stage { display: none; }
+  #fine .card { text-align: center; }
+  #fine .numero { text-align: left; }
+  #fine .confronto { font-weight: 700; }
+  #fine .google { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
+  #fine .domanda { margin: 18px 0 10px; }
+  #fine .cubetto { justify-content: center; }
+  #fine .basta { font: inherit; background: none; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 22px; margin-top: 10px; cursor: pointer; }
+  #finiti a { color: inherit; font-weight: 700; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
 </style>
@@ -151,6 +159,7 @@
 <body class="casa">
   <section id="home" aria-label="Tutte le carte"></section>
   <main id="stage" aria-live="polite" role="button" tabindex="0" aria-label="Tocca per la prossima carta"></main>
+  <section id="fine" aria-label="Fine della partita" hidden></section>
   <section id="set" aria-label="Impostazioni" hidden>
     <div class="card">
       <button type="button" class="x" title="Chiudi" aria-label="Chiudi">✕</button>
@@ -169,6 +178,7 @@
         <h2>Il tuo progresso</h2>
         <div class="numeri" id="pNumeri"></div>
         <div class="pista"><i id="pBarra"></i></div>
+        <p id="finiti" hidden><b>I modi di dire sono finiti: li sai tutti!</b> Ne vuoi di nuovi? <a href="https://github.com/QFortuna/apps/issues/new?title=Nuovi%20modi%20di%20dire" target="_blank" rel="noopener">Chiedili all'autore dell'app su GitHub</a> (serve un account GitHub).</p>
         <div class="dim">Ripasso come in Anki: quello che sbagli torna nei giorni dopo, quello che sai sempre più di rado. Imparato: ricordato per almeno tre settimane.</div>
       </div>
       <h2 id="tTitolo"></h2>
@@ -188,17 +198,17 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=136"></script>
-  <script src="cards.js?v=136"></script>
-  <script src="render.js?v=136"></script>
-  <script src="gen.js?v=136"></script>
-  <script src="modi.js?v=136"></script>
-  <script src="ripasso.js?v=136"></script>
-  <script src="spiegazioni.js?v=136"></script>
-  <script src="origini.js?v=136"></script>
-  <script src="voce.js?v=136"></script>
-  <script src="unisci.js?v=136"></script>
-  <script src="conto.js?v=136"></script>
-  <script src="app.js?v=136"></script>
+  <script src="catalogo.js?v=137"></script>
+  <script src="cards.js?v=137"></script>
+  <script src="render.js?v=137"></script>
+  <script src="gen.js?v=137"></script>
+  <script src="modi.js?v=137"></script>
+  <script src="ripasso.js?v=137"></script>
+  <script src="spiegazioni.js?v=137"></script>
+  <script src="origini.js?v=137"></script>
+  <script src="voce.js?v=137"></script>
+  <script src="unisci.js?v=137"></script>
+  <script src="conto.js?v=137"></script>
+  <script src="app.js?v=137"></script>
 </body>
 </html>

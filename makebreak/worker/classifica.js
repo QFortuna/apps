@@ -1,5 +1,6 @@
 // Classifica: /classifica sullo stesso Worker "makebreak". Tabelle in schema.sql (binding DB).
 // GET  ?gioco=figure|modi&id=...  -> { righe: i 10 migliori (uno per telefono), storico: chi ha battuto il record }
+//      con &t=...&giuste=... (un risultato, anche senza accesso): anche confronto: { altri, battuti }
 // POST { sessione, nome, gioco, giri: [{ d, t, giuste }] }; nome vuoto = togliti dalla classifica.
 // Compare solo chi è entrato con Google (vedi conto.js); le righe più vecchie, senza account, restano ma non si vedono.
 // Il codice "id" dell'account non viene mai restituito. I tempi li dichiara il telefono: non sono verificabili.
@@ -25,12 +26,26 @@ export function classificaDa(giri, mioId) { // giri in ordine di data
   return { righe: tutti.filter(r => r.posto <= 10 || r.tu), storico: storico.reverse().slice(0, 20) };
 }
 
+// Quanti altri giocatori ci sono in classifica e quanti hanno il migliore risultato peggiore di questo.
+export function confrontoDa(giri, mioId, mio) {
+  const migliori = new Map();
+  for (const r of giri) {
+    if (r.id === mioId) continue;
+    const m = migliori.get(r.id);
+    if (!m || meglio(r, m) < 0) migliori.set(r.id, r);
+  }
+  return { altri: migliori.size, battuti: [...migliori.values()].filter(r => meglio(mio, r) < 0).length };
+}
+
 export async function classifica(req, env, rispondi) {
   if (req.method === 'GET') {
     const q = new URL(req.url).searchParams, gioco = q.get('gioco');
     if (!GIOCHI.includes(gioco)) return rispondi({ errore: 'richiesta non valida' }, 400);
     const { results } = await env.DB.prepare('SELECT g.id, p.nome, g.d, g.t, g.giuste FROM giri g JOIN giocatori p ON p.id = g.id JOIN conti c ON c.id = g.id WHERE g.gioco = ?1 ORDER BY g.d').bind(gioco).all();
-    return rispondi(classificaDa(results, q.get('id')));
+    const out = classificaDa(results, q.get('id'));
+    const t = Number(q.get('t')), giuste = Number(q.get('giuste'));
+    if (t >= MIN_T) out.confronto = confrontoDa(results, q.get('id'), { t, giuste });
+    return rispondi(out);
   }
   let dati;
   try {

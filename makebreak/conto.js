@@ -71,6 +71,12 @@
       app.lascia();
       stato = ''; disegna();
     }
+    // il pulsante «Accedi con Google» dentro un elemento qualsiasi
+    function pulsante(posto) {
+      caricaGoogle().then(() => {
+        if (posto.isConnected) root.google.accounts.id.renderButton(posto, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'it' });
+      }).catch(() => { stato = 'Non riesco a caricare Google: controlla la rete.'; scriviStato(); posto.textContent = stato; });
+    }
     function disegna() {
       const dentro = !!leggi(K);
       const titolo = nodo('h2', '', 'Il tuo account');
@@ -83,15 +89,13 @@
       }
       const posto = nodo('div', 'google');
       dove.replaceChildren(titolo, nodo('div', 'dim', 'Entra con Google per salvare studio e statistiche e ritrovarli su un altro apparecchio. Senza accesso restano solo qui.'), posto, riga);
-      caricaGoogle().then(() => {
-        if (posto.isConnected) root.google.accounts.id.renderButton(posto, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'it' });
-      }).catch(() => { stato = 'Non riesco a caricare Google: controlla la rete.'; scriviStato(); });
+      pulsante(posto);
     }
     // chiudendo o tornando sull'app: si manda e si riceve
     document.addEventListener('visibilitychange', () => { clearTimeout(timer); sincronizza(); });
     window.addEventListener('online', sincronizza);
     sincronizza();
-    return { salva, sessione: () => leggi(K), mostra: () => { disegna(); sincronizza(); } };
+    return { salva, pulsante, sessione: () => leggi(K), mostra: () => { disegna(); sincronizza(); } };
   }
   root.CONTO = { avvia };
 })(window);
