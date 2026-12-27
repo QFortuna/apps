@@ -50,21 +50,31 @@
   fila.append(pulsante, libro, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;
-  lettura.appendChild(testo);
+  const alto = document.createElement('div'), sotto = document.createElement('div');
+  alto.className = 'alto'; sotto.className = 'sotto'; sotto.hidden = true;
+  testo.classList.add('testo');
+  alto.appendChild(testo);
+  lettura.append(alto, sotto);
   document.body.appendChild(lettura);
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
   const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
   function esito(v) {
     if (v.errore) return [riga('no', v.errore)];
-    // il significato fa da titolo (colore e segno dicono l'esito), poi quello che ho sentito, poi il perché
-    const r = v.r, titolo = document.createElement('h2'), segno = document.createElement('i');
-    titolo.className = r.giusto ? 'si' : r.vicino ? 'quasi' : 'no';
-    segno.textContent = r.giusto ? '\u2713' : r.vicino ? '\u2248' : '\u2717';
-    titolo.append(segno, r.significato.charAt(0).toUpperCase() + r.significato.slice(1));
-    return [riga('etichetta', 'significato'), titolo,
-      riga('detto', 'Ho sentito: \u00AB' + r.testo + '\u00BB'),
-      riga('', (r.vicino && !r.giusto ? 'Quasi. ' : '') + r.motivo)];
+    return [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
+  }
+  // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
+  function verdetto(g, r) {
+    const linea = (classe, segno, detto, barrato) => {
+      const p = document.createElement('p'), i = document.createElement('i'), t = document.createElement(barrato ? 's' : 'span');
+      p.className = classe; i.textContent = segno; t.textContent = detto; p.append(i, t);
+      return p;
+    };
+    const tua = g.scelti.map(i => g.parole[i]).join(' ');
+    const righe = g.esito ? [linea('si', '\u2713', tua)] : [linea('no', '\u2717', tua, true), linea('si', '\u2713', g.frase)];
+    if (!r.giusto) righe.push(linea(r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo, !r.vicino));
+    righe.push(linea('si', '\u2713', r.significato));
+    return righe;
   }
   function spiegazione(frase) {
     const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase];
@@ -78,24 +88,34 @@
     righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
     return righe;
   }
-  // Il testo sta dentro la carta, che non cambia: solo la zona dei cubetti, tutta la larghezza gialla, sopra la linea.
-  const ZONA = { x: 30, y: 26, w: 580, h: 278 }; // coordinate del disegno (640 x 420, linea a 306 circa)
+  // Il testo sta dentro la carta, che non cambia: la zona dei cubetti, tutta la larghezza gialla, sopra la linea.
+  // Dopo il giudizio prende tutto il giallo, e la linea sale quanto serve alle righe di sotto.
+  const ZONA = { x: 30, y: 26, w: 580, h: 278 }, GIALLO = { x: 22, y: 20, w: 596, h: 380 }; // coordinate del disegno (640 x 420, linea a 318)
   function misura() {
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
-    const cubetti = svg.querySelector('g[clip-path]');
+    const cubetti = svg.querySelector('g[clip-path]'), diviso = !lettura.hidden && !sotto.hidden;
     if (cubetti) cubetti.style.visibility = lettura.hidden ? '' : 'hidden';
+    // la linea, la fascia e la frase disegnate lasciano il posto a quelle scritte
+    svg.querySelectorAll(':scope > line, :scope > text, :scope > rect[fill="#f0b25f"]').forEach(e => e.style.visibility = diviso ? 'hidden' : '');
     if (lettura.hidden) return;
     const c = svg.getBoundingClientRect(), girata = svg.style.rotate === '90deg';
-    const k = parseFloat(svg.style.width) / MB.W, w = ZONA.w * k, h = ZONA.h * k;
-    const giu = (ZONA.y + ZONA.h / 2 - MB.H / 2) * k; // dal centro della carta al centro della zona
+    const k = parseFloat(svg.style.width) / MB.W, zona = diviso ? GIALLO : ZONA, w = zona.w * k, h = zona.h * k;
+    const giu = (zona.y + zona.h / 2 - MB.H / 2) * k; // dal centro della carta al centro della zona
+    const base = Math.max(18, Math.min(30, parseFloat(svg.style.width) * 0.037));
     Object.assign(lettura.style, {
       width: w + 'px', height: h + 'px',
       left: c.left + c.width / 2 - w / 2 - (girata ? giu : 0) + 'px',
       top: c.top + c.height / 2 - h / 2 + (girata ? 0 : giu) + 'px',
       rotate: girata ? '90deg' : 'none',
-      fontSize: Math.max(18, Math.min(30, parseFloat(svg.style.width) * 0.037)) + 'px'
+      fontSize: base + 'px'
     });
+    if (!diviso) return;
+    sotto.style.minHeight = (GIALLO.y + GIALLO.h - 318) * k + 'px';
+    // con una frase lunga si rimpiccioliscono tutte insieme; sotto gli 11 px si scorre
+    let corpo = Math.min(34, 28 * k);
+    sotto.style.fontSize = corpo + 'px';
+    while (corpo > 11 && sotto.scrollHeight > h * 0.68) sotto.style.fontSize = (corpo -= 1) + 'px';
   }
   // La carta si sposta quanto basta perché i pulsanti non la coprano: in su (verticale) o a sinistra.
   function spazio() {
@@ -134,11 +154,13 @@
     libro.textContent = '\uD83D\uDCD6 Spiegazione';
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
     const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
-    const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo].join('|');
+    const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo + carta.scelti].join('|');
     if (chiave !== mostrato || testo.carta !== carta) {
       mostrato = chiave; testo.carta = carta;
       testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? esito(v) : []));
       testo.scrollTop = 0;
+      sotto.replaceChildren(...(vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
+      sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
     onda.hidden = v.fase !== 'registra';
@@ -228,6 +250,6 @@
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
       if (nuova) registra(g);
     },
-    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; }
+    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; misura(); }
   };
 })();
