@@ -59,6 +59,46 @@
   lettura.append(alto, sotto);
   document.body.appendChild(lettura);
 
+  // Risposta giusta: accanto al testo un'immagine per ricordare il modo di dire, con il voto.
+  // Si chiede appena composta la frase, così è pronta quando arriva il giudizio.
+  const URL_IMMAGINI = 'https://makebreak-immagini.qfortuna-quiz.workers.dev';
+  const figura = document.createElement('figure'), foto = document.createElement('img'), voti = document.createElement('p');
+  const grande = document.createElement('dialog'), fotoGrande = document.createElement('img');
+  figura.hidden = true; foto.alt = 'Immagine per ricordare il modo di dire'; fotoGrande.alt = '';
+  grande.id = 'grande'; grande.appendChild(fotoGrande);
+  const [su, giu] = [['\uD83D\uDC4D', 'Mi aiuta a ricordare'], ['\uD83D\uDC4E', 'Non mostrarla più']].map(([segno, nome]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = segno; b.setAttribute('aria-label', nome); return b;
+  });
+  voti.append(su, giu); figura.append(foto, voti); alto.appendChild(figura); document.body.appendChild(grande);
+  foto.addEventListener('click', () => { fotoGrande.src = foto.src; grande.showModal(); });
+  grande.addEventListener('click', () => grande.close());
+  const scartate = () => { try { return JSON.parse(localStorage.getItem('mb-no-immagini')) || []; } catch (e) { return []; } };
+  const spedisci = (via, dati) => fetch(URL_IMMAGINI + via, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dati) }).then(r => r.ok ? r.json() : {});
+  async function chiedi(g) {
+    try {
+      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60) });
+      if (!d.id) return;
+      const img = new Image(); img.src = URL_IMMAGINI + '/i/' + d.id; // scaricata subito
+      await img.decode();
+      g.immagine = { id: d.id, src: img.src, voto: 0 };
+      if (g === carta) disegna();
+    } catch (e) {} // senza immagine si gioca lo stesso
+  }
+  su.addEventListener('click', () => {
+    su.blur();
+    const i = carta && carta.immagine;
+    if (!i || i.voto) return;
+    i.voto = 1; spedisci('/voto', { id: i.id, v: 1 }).catch(() => {}); disegna();
+  });
+  giu.addEventListener('click', () => {
+    giu.blur();
+    const g = carta, i = g && g.immagine;
+    if (!i) return;
+    try { localStorage.setItem('mb-no-immagini', JSON.stringify(scartate().concat(i.id).slice(-500))); } catch (e) {}
+    g.immagine = null; disegna();
+    spedisci('/voto', { id: i.id, v: -1 }).catch(() => {}).then(() => chiedi(g)); // al suo posto un'altra
+  });
+
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
   const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
   function esito(v) {
@@ -181,6 +221,10 @@
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
+    const i = vista === 'esito' && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
+    figura.hidden = !i;
+    alto.classList.toggle('con-figura', !!i);
+    if (i) { if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
     onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }
@@ -271,8 +315,8 @@
       if (reg && reg.g !== g) ferma(true);
       const nuova = microfono && !g.voce; // appena composta la frase si ascolta da soli, una volta per carta
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
-      if (nuova) registra(g);
+      if (nuova) { registra(g); if (g.esito) chiedi(g); } // l'immagine compare solo a frase e significato giusti
     },
-    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; misura(); }
+    nascondi() { if (grande.open) grande.close(); ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; misura(); }
   };
 })();
