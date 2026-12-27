@@ -1,8 +1,10 @@
-// Worker "makebreak": ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
+// Worker "makebreak": classifica (/classifica, vedi classifica.js) e, per il resto, ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
 // Binding: AI (Workers AI), DB (D1). L'audio non viene salvato; in D1 restano testo ed esito.
 // Segreto ELEVEN_KEY: lo mette il workflow "Make n Break key" di QFortuna/userscripts (stessa chiave del quiz).
 // Dopo un caricamento via API tenere i segreti: keep_bindings: ["secret_text"].
 // Variabile BASE: cartella pubblica da cui si leggono modi.js e significati.js.
+
+import { classifica } from './classifica.js';
 
 const ORIGINE = 'https://qfortuna.github.io';
 const GIUDICE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -68,8 +70,12 @@ async function giudica(AI, modo, significato, testo) {
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
-      'access-control-allow-origin': ORIGINE, 'access-control-allow-methods': 'POST',
+      'access-control-allow-origin': ORIGINE, 'access-control-allow-methods': 'GET, POST',
       'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    if (new URL(req.url).pathname === '/classifica' && ['GET', 'POST'].includes(req.method) && req.headers.get('origin') === ORIGINE) {
+      try { return await classifica(req, env, rispondi); }
+      catch (e) { console.error(e && e.stack || e); return rispondi({ errore: 'classifica non disponibile' }, 502); }
+    }
     if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
     let dati;
     try {
