@@ -15,10 +15,10 @@
   // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
-  // The button opens the settings. For the statistics every CONTA cards of a round are one game (cards 1-30, then
-  // 31-60), timed on its own; a game left half way, or done in less than MIN_RUN seconds (cards only flipped through),
+  // The button opens the settings. For the statistics every CONTA cards of a round are one turn (cards 1-20,
+  // 21-40, 41-60), timed on its own; a turn left half way, or done in less than MIN_RUN seconds (cards only flipped through),
   // does not count. The button shows the best counted game of the game type that is switched on.
-  const CONTA = 30, MIN_RUN = 180, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
+  const CONTA = 20, MIN_RUN = 120, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const archivio = { [KEY]: carica(KEY), [KEY_MODI]: carica(KEY_MODI) };
@@ -30,7 +30,7 @@
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
-  // Le statistiche guardano le ultime 7 partite valide del gioco acceso (una partita ogni CONTA carte, vedi partite()).
+  // Le statistiche guardano gli ultimi 7 turni validi del gioco acceso (un turno ogni CONTA carte, vedi partite()).
   const ultimePartite = () => [].concat(...archivio[modi ? KEY_MODI : KEY].map(partite)).filter(p => p.t >= MIN_RUN).slice(-7);
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
@@ -60,17 +60,16 @@
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
     try { localStorage.setItem(chiave, JSON.stringify(archivio[chiave])); } catch (e) {}
   }
-  const CARTE_CL = 30, MIN_CL = 180; // classifica: prime 30 carte, almeno 3 minuti
   function segnaCarta() { // the card on screen is done: note how long it took and save
     const ora = Date.now();
-    run.c.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
-    if (giochi) run.ok = (run.ok || 0) + (giochi[cur].esito ? 1 : 0); // frasi giuste, per la classifica
+    const carta = [cur + 1, Math.round((ora - tCard) / 100) / 10];
+    if (giochi) carta.push(giochi[cur].esito ? 1 : 0); // frase giusta o no, per la classifica
+    run.c.push(carta);
     tCard = ora;
     const runs = archivio[chiave];
     if (!runs.includes(run)) { runs.push(run); if (runs.length > 1000) runs.shift(); }
-    if (run.c.length === CARTE_CL) run.ok30 = run.ok || 0;
     salva();
-    if (run.c.length % CARTE_CL === 0) { invia(); conto.salva(); } // fine di una partita
+    if (run.c.length % CONTA === 0) { invia(); conto.salva(); } // fine di un turno
   }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
@@ -229,16 +228,13 @@
     VOCE.nascondi(); // prima di segnare la carta: chiude la pausa del cronometro
     if (!deck.length && shown > 0) { // all cards seen: close the round and show the start screen
       if (tStart) segnaCarta();
-      const vinte = run ? RACCOLTA.elenco(Date.parse(run.d)) : [];
-      tStart = 0; shown = 0;
-      mostraHome();
+      tStart = 0; // il giro è finito: resta a video il risultato dell'ultimo turno
       conto.salva();
-      if (vinte.length) RACCOLTA.mostra('Le immagini che hai vinto', vinte);
-      return;
+      return finePartita();
     }
     if (tStart && shown > 0) {
       segnaCarta();
-      if (run.c.length === CARTE_CL) return finePartita(); // la prima partita: risultato prima di continuare
+      if (run.c.length % CONTA === 0) return finePartita(); // fine di un turno: risultato prima di continuare
     }
     avanti();
   }
@@ -251,7 +247,7 @@
     info.textContent = shown + ' / ' + CARDS.length;
   }
 
-  // Fine della prima partita (30 carte): risultato, confronto con la classifica e domanda se continuare.
+  // Fine di un turno (20 carte): risultato, confronto con la classifica e, se restano carte, domanda se continuare.
   // Vale anche senza accesso. Il tempo passato su questa schermata non conta.
   const fine = document.getElementById('fine');
   let fermo = 0, esitoFine = null;
@@ -268,32 +264,33 @@
     tStart += pausa; tCard += pausa;
     chiudiFine(); avanti();
   }
+  const turno = () => partite(run)[run.c.length / CONTA - 1]; // quello appena finito
   function confronta() {
-    const mia = run, p = partite(run)[0];
-    if (p.t < MIN_CL) return;
+    const mia = fermo, p = turno();
+    if (p.t < MIN_RUN) return;
     const gioco = giochi ? 'modi' : 'figure';
-    invia().then(() => fetch(SERVER + '?gioco=' + gioco + '&id=' + mioId + '&t=' + p.t + '&giuste=' + (giochi ? p.giuste : 0), { cache: 'no-store' }))
+    invia().then(() => fetch(SERVER + '?gioco=' + gioco + '&id=' + mioId + '&carte=' + CONTA + '&t=' + p.t + '&giuste=' + (giochi ? p.giuste : 0), { cache: 'no-store' }))
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(j => { if (!j.confronto) throw new Error('senza confronto'); return j.confronto; })
       .catch(() => null)
-      .then(c => { if (run === mia && !fine.hidden) { esitoFine = { c }; scriviConfronto(); } });
+      .then(c => { if (fermo === mia && !fine.hidden) { esitoFine = { c }; scriviConfronto(); } });
   }
   function fraseConfronto() {
-    if (partite(run)[0].t < MIN_CL) return 'Sotto i ' + MIN_CL / 60 + ' minuti la partita non conta per la classifica, quindi non la confronto.';
+    if (turno().t < MIN_RUN) return 'Sotto i ' + MIN_RUN / 60 + ' minuti il turno non conta per la classifica, quindi non lo confronto.';
     if (!esitoFine) return 'Confronto con gli altri\u2026';
     const c = esitoFine.c;
     if (!c) return 'Il confronto con gli altri non \u00e8 disponibile. Controlla la rete.';
     if (!c.altri) return 'Non c\u2019\u00e8 ancora nessun altro in classifica con cui confrontarti.';
     const chi = c.altri === 1 ? 'giocatore' : 'giocatori';
     if (c.battuti === c.altri) return 'Meglio di tutti: hai battuto ' + c.altri + ' ' + chi + ' in classifica.';
-    return 'Hai fatto meglio di ' + c.battuti + ' ' + chi + ' su ' + c.altri + ' in classifica.';
+    return 'Hai fatto meglio di ' + c.battuti + ' su ' + c.altri + ' ' + chi + ' in classifica.';
   }
   function scriviConfronto() { const e = fine.querySelector('.confronto'); if (e) e.textContent = fraseConfronto(); }
   function disegnaFine() {
-    const p = partite(run)[0], dentro = !!conto.sessione();
+    const p = turno(), dentro = !!conto.sessione(), n = run.c.length / CONTA, ultimo = run.c.length >= CARDS.length;
     const scheda = nodo('div', 'card'), numeri = nodo('div', 'numeri');
-    scheda.append(nodo('div', 'q', 'La prima partita \u00e8 finita!'), numeri);
-    riquadri(numeri, [['il tuo tempo, ' + CARTE_CL + ' carte', fmt(p.t)]].concat(giochi ? [['frasi giuste su ' + CARTE_CL, String(p.giuste)]] : []));
+    scheda.append(nodo('div', 'q', 'Il ' + ['primo', 'secondo', 'terzo'][n - 1] + ' turno \u00e8 finito!'), numeri);
+    riquadri(numeri, [['il tuo tempo, ' + CONTA + ' carte', fmt(p.t)]].concat(giochi ? [['frasi giuste su ' + CONTA, String(p.giuste)]] : []));
     scheda.append(nodo('p', 'confronto', fraseConfronto()));
     const vinte = RACCOLTA.elenco(Date.parse(run.d));
     if (vinte.length) scheda.append(nodo('p', 'vinte-titolo', 'Le immagini che hai vinto: ' + vinte.length), RACCOLTA.griglia(vinte));
@@ -308,13 +305,19 @@
       i.addEventListener('change', () => { if (i.value.trim()) cambiaNome(i.value).then(() => { if (!fine.hidden) disegnaFine(); }); });
       etichetta.appendChild(i);
       scheda.append(etichetta, nodo('div', 'dim', 'Il nome e il risultato migliore li vede chiunque apra il gioco.'));
-    } else if (p.t >= MIN_CL) scheda.append(nodo('p', 'dim', 'In classifica come ' + nome + '.'));
+    } else if (p.t >= MIN_RUN) scheda.append(nodo('p', 'dim', 'In classifica come ' + nome + '.'));
     const tasti = nodo('div', 'tasti'), si = nodo('button', 'cubetto', 'Continua'), no = nodo('button', 'basta', 'Basta cos\u00ec');
     si.type = no.type = 'button'; si.setAttribute('aria-pressed', 'true');
     si.addEventListener('click', continua);
     no.addEventListener('click', () => { if (Date.now() - fermo >= 600) lascia(); });
-    tasti.append(si, no);
-    scheda.append(nodo('div', 'q domanda', 'Vuoi continuare?'), tasti);
+    if (ultimo) { // dopo il terzo turno non c'è altro da continuare
+      const chiudi = nodo('button', 'cubetto', 'Fine'); chiudi.type = 'button'; chiudi.setAttribute('aria-pressed', 'true');
+      chiudi.addEventListener('click', () => no.click());
+      tasti.append(chiudi); scheda.append(tasti);
+    } else {
+      tasti.append(si, no);
+      scheda.append(nodo('div', 'q domanda', 'Vuoi continuare?'), tasti);
+    }
     fine.replaceChildren(scheda);
   }
 
@@ -517,13 +520,13 @@
   // I numeri e l'elenco vengono dagli stessi 7 giri: quando, quanto, e una barra per confrontarli.
   function statistiche() {
     progresso();
-    document.getElementById('tTitolo').textContent = 'Ultime 7 partite, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
+    document.getElementById('tTitolo').textContent = 'Ultimi 7 turni, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
     const sette = ultimePartite(), ultimi = sette.slice().reverse();
     const n = sette.length;
     riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(sette.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
       ['ultimo', n ? fmt(sette[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(sette)) : '\u2014'],
       ['secondi a carta', n ? (sette.reduce((s, r) => s + r.t, 0) / (n * CONTA)).toFixed(1) : '\u2014']]);
-    document.getElementById('tNota').textContent = 'Una partita sono ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti non conta.';
+    document.getElementById('tNota').textContent = 'Un turno sono ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti non conta.';
     const lungo = Math.max(1, ...ultimi.map(r => r.t));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
@@ -532,7 +535,7 @@
       riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t)));
       return riga;
     }));
-    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessuna partita di ' + CONTA + ' carte.';
+    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun turno di ' + CONTA + ' carte.';
   }
   // Classifica: nome e giri completi vanno nel database, solo se si è scritto un nome.
   // Il codice a caso distingue i telefoni; il server ne ricava la classifica e la storia dei record.
@@ -544,14 +547,16 @@
   if (!mioId) { mioId = nuovoId(); salvaTesto('mb-id', mioId); }
   const manda = corpo => fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ sessione: conto.sessione(), nome }, corpo)) })
     .then(r => { if (!r.ok) throw new Error(r.status); });
-  // Ogni 30 carte sono una partita: 1-30 la prima, 31-60 la seconda. In classifica vale il tempo di ciascuna,
-  // mai sotto i 3 minuti (lo ricontrolla il server).
+  // Ogni 20 carte sono un turno: 1-20, 21-40, 41-60. In classifica vale il tempo di ciascuno, mai sotto i 2 minuti
+  // (lo ricontrolla il server). I tempi si ricavano dalle carte salvate, anche per i giri vecchi; le frasi giuste
+  // per turno solo dai giri che le segnano carta per carta (terzo numero).
   function partite(r) {
     const somma = a => a.reduce((s, c) => s + c[1], 0), tutte = [];
-    for (let i = 0; i + CARTE_CL <= r.c.length; i += CARTE_CL) {
-      tutte.push({ d: new Date(Date.parse(r.d) + Math.round(somma(r.c.slice(0, i)) * 1000)).toISOString(), // quando è cominciata
-        t: Math.round(somma(r.c.slice(i, i + CARTE_CL)) * 10) / 10, carte: CARTE_CL,
-        giuste: r.ok30 === undefined ? undefined : i ? r.ok - r.ok30 : r.ok30 });
+    for (let i = 0; i + CONTA <= r.c.length; i += CONTA) {
+      const carte = r.c.slice(i, i + CONTA);
+      tutte.push({ d: new Date(Date.parse(r.d) + Math.round(somma(r.c.slice(0, i)) * 1000)).toISOString(), // quando è cominciato
+        t: Math.round(somma(carte) * 10) / 10, carte: CONTA,
+        giuste: carte.every(c => c[2] !== undefined) ? carte.reduce((s, c) => s + c[2], 0) : undefined });
     }
     return tutte;
   }
@@ -561,7 +566,7 @@
     return Promise.all(['figure', 'modi'].map(gioco => {
       const figure = gioco === 'figure';
       const giri = [].concat(...archivio[figure ? KEY : KEY_MODI].map(partite))
-        .filter(r => r.t >= MIN_CL && (figure || r.giuste !== undefined))
+        .filter(r => r.t >= MIN_RUN && (figure || r.giuste !== undefined))
         .slice(-200).map(r => Object.assign(r, { giuste: figure ? 0 : r.giuste }));
       return manda({ gioco, giri });
     })).catch(() => {});
@@ -569,7 +574,7 @@
   let richiesta = 0;
   function classifica() {
     const gioco = modi ? 'modi' : 'figure', mia = ++richiesta, dove = document.getElementById('classifica');
-    document.getElementById('cTitolo').textContent = 'Classifica, partite di 30 carte, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
+    document.getElementById('cTitolo').textContent = 'Classifica, turni di ' + CONTA + ' carte, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
     const storia = document.getElementById('storico');
     dove.textContent = 'Carico\u2026';
     storia.textContent = '';
@@ -582,7 +587,7 @@
         if (mia !== richiesta) return;
         dove.replaceChildren(...righe.map(r => riga(r, r.posto + '.')));
         storia.replaceChildren(...storico.map(r => riga(r, giorno(r.d))));
-        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta una partita di 30 carte, di almeno 3 minuti.';
+        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta un turno di ' + CONTA + ' carte, di almeno ' + MIN_RUN / 60 + ' minuti.';
       })
       .catch(() => { if (mia === richiesta) dove.textContent = 'Classifica non disponibile. Controlla la rete.'; });
   }
