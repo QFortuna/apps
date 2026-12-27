@@ -155,6 +155,7 @@
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
+    if (!fine.hidden) return; // tra una partita e l'altra la carta non si vede
     voce();
     stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
@@ -169,7 +170,7 @@
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
-    if (document.body.classList.contains('casa') || document.body.classList.contains('impostazioni') || !shown) return;
+    if (document.body.classList.contains('casa') || document.body.classList.contains('impostazioni') || !shown || !fine.hidden) return;
     document.body.classList.add('casa'); adatta(); document.body.classList.remove('casa');
     document.getElementById('versione').style.transform = 'none'; document.getElementById('tempo').style.transform = 'none';
     draw();
@@ -193,13 +194,84 @@
       conto.salva();
       return;
     }
-    if (tStart && shown > 0) segnaCarta();
+    if (tStart && shown > 0) {
+      segnaCarta();
+      if (run.c.length === CARTE_CL) return finePartita(); // la prima partita: risultato prima di continuare
+    }
+    avanti();
+  }
+  function avanti() {
     if (!deck.length) deck = ordine.slice().reverse(); // same order as on the start screen (pop takes from the end)
     const i = deck.pop(); shown++;
     if (shown === 1) { tStart = tCard = Date.now(); run = { d: new Date(tStart).toISOString(), t: 0, c: [] }; chiave = giochi ? KEY_MODI : KEY; }
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
+  }
+
+  // Fine della prima partita (30 carte): risultato, confronto con la classifica e domanda se continuare.
+  // Vale anche senza accesso. Il tempo passato su questa schermata non conta.
+  const fine = document.getElementById('fine');
+  let fermo = 0, esitoFine = null;
+  function finePartita() {
+    fermo = Date.now(); esitoFine = null;
+    fine.hidden = false; document.body.classList.add('fine');
+    disegnaFine(); confronta();
+    fine.scrollTop = 0;
+  }
+  function chiudiFine() { fine.hidden = true; document.body.classList.remove('fine'); }
+  function continua() {
+    if (fine.hidden || Date.now() - fermo < 600) return; // un doppio tocco sull'ultima carta non salta il risultato
+    const pausa = Date.now() - fermo;
+    tStart += pausa; tCard += pausa;
+    chiudiFine(); avanti();
+  }
+  function confronta() {
+    const mia = run, p = partite(run)[0];
+    if (p.t < MIN_CL) return;
+    const gioco = giochi ? 'modi' : 'figure';
+    invia().then(() => fetch(SERVER + '?gioco=' + gioco + '&id=' + mioId + '&t=' + p.t + '&giuste=' + (giochi ? p.giuste : 0), { cache: 'no-store' }))
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => { if (!j.confronto) throw new Error('senza confronto'); return j.confronto; })
+      .catch(() => null)
+      .then(c => { if (run === mia && !fine.hidden) { esitoFine = { c }; scriviConfronto(); } });
+  }
+  function fraseConfronto() {
+    if (partite(run)[0].t < MIN_CL) return 'Sotto i ' + MIN_CL / 60 + ' minuti la partita non conta per la classifica, quindi non la confronto.';
+    if (!esitoFine) return 'Confronto con gli altri\u2026';
+    const c = esitoFine.c;
+    if (!c) return 'Il confronto con gli altri non \u00e8 disponibile. Controlla la rete.';
+    if (!c.altri) return 'Non c\u2019\u00e8 ancora nessun altro in classifica con cui confrontarti.';
+    const chi = c.altri === 1 ? 'giocatore' : 'giocatori';
+    if (c.battuti === c.altri) return 'Meglio di tutti: hai battuto ' + c.altri + ' ' + chi + ' in classifica.';
+    return 'Hai fatto meglio di ' + c.battuti + ' ' + chi + ' su ' + c.altri + ' in classifica.';
+  }
+  function scriviConfronto() { const e = fine.querySelector('.confronto'); if (e) e.textContent = fraseConfronto(); }
+  function disegnaFine() {
+    const p = partite(run)[0], dentro = !!conto.sessione();
+    const scheda = nodo('div', 'card'), numeri = nodo('div', 'numeri');
+    scheda.append(nodo('div', 'q', 'La prima partita \u00e8 finita!'), numeri);
+    riquadri(numeri, [['il tuo tempo, ' + CARTE_CL + ' carte', fmt(p.t)]].concat(giochi ? [['frasi giuste su ' + CARTE_CL, String(p.giuste)]] : []));
+    scheda.append(nodo('p', 'confronto', fraseConfronto()));
+    if (!dentro) {
+      const posto = nodo('div', 'google');
+      scheda.append(nodo('p', 'dim', 'Vuoi salvare il tuo nome in classifica, o studiare i modi di dire e ritrovare i progressi su ogni apparecchio? Entra con Google.'), posto);
+      conto.pulsante(posto);
+    } else if (!nome) {
+      const etichetta = nodo('label', 'nome', 'Il tuo nome in classifica'), i = nodo('input', '');
+      i.type = 'text'; i.maxLength = 16; i.autocomplete = 'nickname'; i.enterKeyHint = 'done';
+      i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+      i.addEventListener('change', () => { if (i.value.trim()) cambiaNome(i.value).then(() => { if (!fine.hidden) disegnaFine(); }); });
+      etichetta.appendChild(i);
+      scheda.append(etichetta, nodo('div', 'dim', 'Il nome e il risultato migliore li vede chiunque apra il gioco.'));
+    } else if (p.t >= MIN_CL) scheda.append(nodo('p', 'dim', 'In classifica come ' + nome + '.'));
+    const tasti = nodo('div', 'tasti'), si = nodo('button', 'cubetto', 'Continua'), no = nodo('button', 'basta', 'Basta cos\u00ec');
+    si.type = no.type = 'button'; si.setAttribute('aria-pressed', 'true');
+    si.addEventListener('click', continua);
+    no.addEventListener('click', () => { if (Date.now() - fermo >= 600) lascia(); });
+    tasti.append(si, no);
+    scheda.append(nodo('div', 'q domanda', 'Vuoi continuare?'), tasti);
+    fine.replaceChildren(scheda);
   }
 
   // Start screen: title, all cards as small thumbnails, last average time. Tap anywhere to start.
@@ -289,6 +361,7 @@
     })();
   }
   function mostraHome() {
+    chiudiFine();
     VOCE.nascondi();
     aggiornaTempo();
     giochi = null;
@@ -323,7 +396,7 @@
   const TASTI = [' ', 'Spacebar', 'Enter', 'ArrowRight'];
   document.addEventListener('keydown', e => {
     if (!TASTI.includes(e.key) && e.code !== 'Space') return;
-    if (!pagina.hidden) return; // in the settings the keys belong to the page
+    if (!pagina.hidden || !fine.hidden) return; // in the settings and on the result the keys belong to the page
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
     if (e.repeat) return;
@@ -375,7 +448,9 @@
     const tutti = MODI.MODI, stato = m => stati[m.join(' ')], oggi = RIPASSO.data(Date.now()), parole = a => new Set([].concat(...a)).size;
     const imparato = m => !!stato(m) && stato(m).s >= RIPASSO.IMPARATO;
     const imparati = tutti.filter(imparato);
-    riquadri(document.getElementById('pNumeri'), [['modi di dire su ' + tutti.length, String(imparati.length)],
+    document.getElementById('finiti').hidden = imparati.length < tutti.length;
+    riquadri(document.getElementById('pNumeri'), [['modi di dire che sai bene', Math.floor(100 * imparati.length / tutti.length) + '%'],
+      ['imparati su ' + tutti.length, String(imparati.length)],
       ['parole su ' + parole(tutti), String(parole(imparati))],
       ['in corso', String(tutti.filter(m => stato(m) && !imparato(m)).length)],
       ['da ripassare oggi', String(tutti.filter(m => stato(m) && stato(m).scade <= oggi).length)]]);
@@ -462,14 +537,15 @@
     document.getElementById('conNome').hidden = !si;
     document.getElementById('senzaNome').hidden = si;
   }
-  campo.addEventListener('change', () => {
-    nome = campo.value = campo.value.trim().replace(/\s+/g, ' ');
+  function cambiaNome(valore) {
+    nome = campo.value = valore.trim().replace(/\s+/g, ' ').slice(0, 16);
     salvaTesto('mb-nome', nome);
     cambiata('nome');
     // nome cancellato: ci si toglie dalla classifica
-    if (!conto.sessione()) return;
-    (nome ? invia().then(() => manda({})) : manda({})).catch(() => {}).then(classifica);
-  });
+    if (!conto.sessione()) return Promise.resolve();
+    return (nome ? invia().then(() => manda({})) : manda({})).catch(() => {});
+  }
+  campo.addEventListener('change', () => cambiaNome(campo.value).then(classifica));
   campo.addEventListener('keydown', e => { if (e.key === 'Enter') campo.blur(); });
   // Conto Google (conto.js): cosa si manda e cosa si fa con quello che torna.
   const quandoScelte = () => { try { return JSON.parse(localStorage.getItem('mb-quando')) || {}; } catch (e) { return {}; } };
@@ -482,7 +558,7 @@
   }
   const conto = CONTO.avvia({
     raccogli: () => ({ id: mioId, dati: locali() }),
-    accesso: () => conNome(),
+    accesso: () => { conNome(); if (!fine.hidden) disegnaFine(); },
     applica({ id, dati }, primo) {
       const prima = JSON.stringify([archivio, stati, modi, libere, nome, mioId]);
       const tutto = UNISCI(locali(), dati);
@@ -500,6 +576,7 @@
         segnaQuando('modi', s.modi[1]); segnaQuando('libere', s.libere[1]);
       }
       const cambiato = JSON.stringify([archivio, stati, modi, libere, nome, mioId]) !== prima;
+      if (cambiato && !fine.hidden) disegnaFine(); // il nome salvato nell'account è arrivato
       if (cambiato) aggiornaTempo();
       if (!pagina.hidden) {
         if (cambiato) { interruttori(); statistiche(); }
@@ -533,6 +610,7 @@
     document.body.classList.toggle('impostazioni', aperte);
     if (aperte) { VOCE.nascondi(); modiPrima = modi; interruttori(); statistiche(); conto.mostra(); conNome(); classifica(); pagina.scrollTop = 0; return; }
     if (modi !== modiPrima) lascia(); // l'altro gioco: si riparte da capo
+    else if (!fine.hidden) disegnaFine(); // magari si è entrati con Google
     else if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
   }
   tempoEl.addEventListener('click', e => { e.stopPropagation(); tempoEl.blur(); impostazioni(pagina.hidden); });
