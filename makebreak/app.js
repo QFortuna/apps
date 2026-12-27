@@ -15,9 +15,9 @@
   // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
-  // The button opens the settings. The statistics time only the first CONTA cards of a run; a run that stops earlier,
-  // or does them in less than MIN_RUN seconds (cards only flipped through), does not count. The round goes on to the
-  // last card. The button shows the best counted run of the game that is switched on.
+  // The button opens the settings. For the statistics every CONTA cards of a round are one game (cards 1-30, then
+  // 31-60), timed on its own; a game left half way, or done in less than MIN_RUN seconds (cards only flipped through),
+  // does not count. The button shows the best counted game of the game type that is switched on.
   const CONTA = 30, MIN_RUN = 180, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
@@ -30,12 +30,11 @@
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
-  // Le statistiche guardano solo gli ultimi 7 giri validi del gioco acceso, ridotti alle prime CONTA carte.
-  const primi = r => { const c = r.c.slice(0, CONTA); return { d: r.d, c, t: Math.round(c.reduce((s, x) => s + x[1], 0) * 10) / 10 }; };
-  const ultimiGiri = () => archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= CONTA).map(primi).filter(r => r.t >= MIN_RUN).slice(-7);
+  // Le statistiche guardano le ultime 7 partite valide del gioco acceso (una partita ogni CONTA carte, vedi partite()).
+  const ultimePartite = () => [].concat(...archivio[modi ? KEY_MODI : KEY].map(partite)).filter(p => p.t >= MIN_RUN).slice(-7);
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
-    orologio.textContent = fmt(piuVeloce(ultimiGiri()));
+    orologio.textContent = fmt(piuVeloce(ultimePartite()));
   }
   // Progresso nei modi di dire: risposte giuste di fila per ciascuno, contate da sempre (non solo gli ultimi 7 giri).
   const KEY_PADR = 'mb-padronanza', PADRONE = 3;
@@ -369,13 +368,13 @@
   // I numeri e l'elenco vengono dagli stessi 7 giri: quando, quanto, e una barra per confrontarli.
   function statistiche() {
     progresso();
-    document.getElementById('tTitolo').textContent = 'Ultimi 7 giri, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
-    const sette = ultimiGiri(), ultimi = sette.slice().reverse();
-    const carte = [].concat(...sette.map(r => r.c)), n = sette.length;
+    document.getElementById('tTitolo').textContent = 'Ultime 7 partite, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
+    const sette = ultimePartite(), ultimi = sette.slice().reverse();
+    const n = sette.length;
     riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(sette.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
       ['ultimo', n ? fmt(sette[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(sette)) : '\u2014'],
-      ['secondi a carta', n ? (carte.reduce((s, c) => s + c[1], 0) / carte.length).toFixed(1) : '\u2014']]);
-    document.getElementById('tNota').textContent = 'Conta il tempo delle prime ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti il giro non conta.';
+      ['secondi a carta', n ? (sette.reduce((s, r) => s + r.t, 0) / (n * CONTA)).toFixed(1) : '\u2014']]);
+    document.getElementById('tNota').textContent = 'Una partita sono ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti non conta.';
     const lungo = Math.max(1, ...ultimi.map(r => r.t));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
@@ -384,7 +383,7 @@
       riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t)));
       return riga;
     }));
-    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro di ' + CONTA + ' carte.';
+    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessuna partita di ' + CONTA + ' carte.';
   }
   // Classifica: nome e giri completi vanno nel database, solo se si è scritto un nome.
   // Il codice a caso distingue i telefoni; il server ne ricava la classifica e la storia dei record.
