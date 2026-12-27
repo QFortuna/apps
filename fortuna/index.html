@@ -34,6 +34,17 @@
   .sq.sel { outline:3px solid var(--text); outline-offset:1px; }
   .mgrid { display:grid; grid-template-columns:repeat(14, 1fr); gap:3px; margin:0 0 14px; }   /* one continuous field, 14 squares per row on every screen */
   .mcap { width:100%; font-size:13px; color:var(--dim); margin-top:6px; }
+  /* ritmo: the rhythm score of Claude Lab, last 7 days against the 7 before */
+  .rbig { font-size:48px; font-weight:700; line-height:1.1; } .rbig small { font-size:18px; font-weight:600; margin-left:10px; }
+  .rup { color:var(--ok); } .rdown { color:var(--bad); }
+  .rrow { margin:18px 0; } .rhead { display:flex; justify-content:space-between; gap:10px; font-weight:600; }
+  .rbar { position:relative; height:12px; border-radius:6px; background:var(--line); margin:6px 0 4px; }
+  .rbar i { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--accent); }
+  .rbar b { position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1px; background:var(--text); }   /* where you were the week before */
+  .rweeks { display:flex; gap:6px; align-items:flex-end; height:150px; margin:8px 0 4px; }
+  .rweeks > div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:12px; color:var(--dim); }
+  .rweeks i { width:100%; max-width:44px; border-radius:6px 6px 0 0; background:var(--line); } .rweeks > div:last-child i { background:var(--accent); }
+  html.eink .rbar { background:#fff; border:1px solid #000; } html.eink .rbar i, html.eink .rweeks i { background:#000; }
   .mleg { display:flex; flex-wrap:wrap; gap:10px; font-size:14px; color:var(--dim); margin:8px 0 4px; } .mleg i { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
   #mapInfo { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:2; max-height:40vh; overflow:auto; background:var(--card); border-top:2px solid var(--accent); padding:12px 16px; box-shadow:0 -6px 18px rgba(0,0,0,.25); }
   #mapInfo .in { max-width:720px; margin:0 auto; }
@@ -1276,9 +1287,12 @@ function ascShow(b) {
   qs.appendChild(el('button', { class: 'link', text: 'Non capisco: mostra il testo', on: function () { if (!revealed) { right = -9; answered = b.domande.length; done(); } } }));
 }
 
+var CUR_TAB = '';
 function tab(which) {
   try { sessionStorage.setItem('quiz.tab', which === 'map' || which === 'set' ? which : ''); } catch (e) {}   // remembered for a reload of this browser tab (map / settings)
   main.classList.toggle('lampo', which === 'quiz' || which === 'lampo');   // Quiz and Lampo: content centered
+  CUR_TAB = which;
+  if (location.hash === '#ritmo' && (which === 'quiz' || which === 'lampo' || which === 'map')) history.replaceState(null, '', location.pathname + location.search);
   document.getElementById('tQuiz').className = which === 'quiz' ? 'on' : '';
   if (which !== 'asc') { try { ascAudio(true); } catch (e) {} }
     document.getElementById('tSet').className = which === 'set' ? 'on' : '';
@@ -1334,7 +1348,7 @@ function googleBox() {
     google.accounts.id.initialize({ client_id: cid, callback: function (resp) {
       msg.textContent = 'Controllo…';
       postWorker({ azione: 'login', idToken: resp.credential }).then(function (d) {
-        localStorage.setItem('quiz.gtoken', d.token); localStorage.setItem('quiz.gmail', d.email); localStorage.setItem('quiz.secret', d.token); startQuiz();
+        localStorage.setItem('quiz.gtoken', d.token); localStorage.setItem('quiz.gmail', d.email); localStorage.setItem('quiz.secret', d.token); if (location.hash === '#ritmo') showRitmo(); else startQuiz();
       }, function (e) { msg.textContent = e.message; });
     } });
     google.accounts.id.renderButton(holder, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'it' });
@@ -1342,6 +1356,99 @@ function googleBox() {
   }, function (e) { msg.textContent = e.message; });
   return box;
 }
+
+// ---- ritmo: how you spoke when dictating to Claude (saved by the Claude Lab userscript). No nav button: the userscript and the settings link here.
+var R_IDEAL = { sillabe: '6,3', frase: '1,4', pausa: '0,6' };   // the reference of the userscript (IDEAL), for the explanations
+function rDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function rNum(x) { return x.toFixed(1).replace('.', ','); }
+// rows -> periods of 7 days (0 = the last 7, today included); every mean is weighted by the seconds spoken
+function rWeeks(rows) {
+  var now = Date.parse(rDay(new Date()) + 'T12:00:00Z'), out = [];
+  rows.forEach(function (r) {
+    var i = Math.floor(Math.round((now - Date.parse(r.data.slice(0, 10) + 'T12:00:00Z')) / 86400000) / 7);
+    if (i < 0 || i > 7) return;
+    var w = out[i] || (out[i] = { n: 0, sec: 0, sum: {}, den: {} });
+    w.n++; w.sec += r.secondi || 0;
+    ['totale', 'velocita', 'pause', 'regolarita', 'sillabe', 'frase', 'pausa', 'salti'].forEach(function (k) {
+      if (r[k] === null || r[k] === undefined) return;
+      var weight = r.secondi || 1;
+      w.sum[k] = (w.sum[k] || 0) + r[k] * weight; w.den[k] = (w.den[k] || 0) + weight;
+    });
+  });
+  out.forEach(function (w) {
+    if (!w) return;
+    for (var k in w.sum) w[k] = w.sum[k] / w.den[k];
+    w.enough = w.n >= 5 || w.sec >= 60;   // fewer: one odd message decides the mark
+  });
+  return out;
+}
+function rDelta(a, b) {
+  var d = Math.round(a) - Math.round(b);
+  return Math.abs(d) < 3 ? { cls: 'dim', text: 'come prima', d: 0 } : d > 0 ? { cls: 'rup', text: '▲ meglio di ' + d, d: d } : { cls: 'rdown', text: '▼ peggio di ' + -d, d: d };
+}
+var R_PARTS = [
+  ['velocita', 'Velocità', function (w) { return 'Dici ' + rNum(w.sillabe) + ' sillabe al secondo; il modello ne dice ' + R_IDEAL.sillabe + '.'; },
+    function (w) { return w.sillabe > 6.3 ? 'parli troppo veloce' : 'parli troppo lento'; }],
+  ['pause', 'Pause', function (w) { return 'Parli ' + rNum(w.frase) + ' s di fila (modello ' + R_IDEAL.frase + ')' + (w.pausa === undefined ? '.' : ' e ti fermi ' + rNum(w.pausa) + ' s (modello ' + R_IDEAL.pausa + ').'); },
+    function (w) { return w.frase > 1.45 * 1.2 ? 'fai poche pause' : w.frase < 1.45 / 1.2 ? 'spezzi troppo le frasi' : w.pausa > 0.56 ? 'le pause sono troppo lunghe' : 'le pause sono troppo corte'; }],
+  ['regolarita', 'Regolarità', function (w) { return w.regolarita >= 85 ? 'La tua velocità resta stabile.' : 'Acceleri e rallenti dentro lo stesso messaggio.'; },
+    function () { return 'cambi velocità di continuo'; }],
+];
+function showRitmo() {
+  if (!CFG.secret) return showSettings();
+  KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  tab('ritmo'); clear(); document.getElementById('count').textContent = '';
+  main.textContent = 'Carico…';
+  api('ritmoStat').then(function (rows) {
+    if (CUR_TAB !== 'ritmo') return;   // you went to another tab meanwhile
+    drawRitmo(rows);
+  }, function (e) { fail(e, showRitmo); });
+}
+function drawRitmo(rows) {
+  clear();
+  var weeks = rWeeks(rows), now = weeks[0], before = weeks[1];
+  main.style.position = 'relative';
+  main.appendChild(el('button', { class: 'link', text: '\u2715', title: 'Chiudi', style: 'position:absolute;right:10px;top:6px;font-size:24px;text-decoration:none;color:var(--text)', on: openQuiz }));
+  main.appendChild(el('div', { class: 'q', text: 'Il tuo ritmo, ultimi 7 giorni' }));
+  if (!now) {
+    main.appendChild(el('p', { class: 'dim', text: rows.length ? 'Negli ultimi 7 giorni non hai dettato niente.' : 'Ancora nessun dato. Detta un messaggio a Claude con Claude Lab: il voto si salva da solo.' }));
+    if (!rows.length) return;
+  } else {
+    var cmp = before && before.enough && now.enough ? rDelta(now.totale, before.totale) : null;
+    main.appendChild(el('div', { class: 'rbig' }, [Math.round(now.totale) + '%', cmp ? el('small', { class: cmp.cls, text: cmp.text }) : null]));
+    var marked = R_PARTS.filter(function (p) { return now[p[0]] !== undefined; });
+    var lines = [];
+    if (cmp) {
+      var moved = marked.filter(function (p) { return before[p[0]] !== undefined; }).map(function (p) { return { name: p[1].toLowerCase(), d: rDelta(now[p[0]], before[p[0]]).d }; });
+      var up = moved.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0];
+      var down = moved.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
+      if (up) lines.push('Migliora: ' + up.name + '.');
+      if (down) lines.push('Peggiora: ' + down.name + '.');
+    } else lines.push(!now.enough ? 'Ancora pochi messaggi: il voto può cambiare molto.' : 'Il confronto arriva quando ci sono due settimane di dati.');
+    var worst = marked.slice().sort(function (a, b) { return now[a[0]] - now[b[0]]; })[0];
+    if (worst) lines.push(now[worst[0]] < 85 ? 'Da curare: ' + worst[3](now) + '.' : 'Sei vicino al modello in tutto.');
+    main.appendChild(el('p', { text: lines.join(' ') }));
+    marked.forEach(function (p) {
+      var v = Math.round(now[p[0]]), old = cmp && before[p[0]] !== undefined ? Math.round(before[p[0]]) : null;
+      var d = old === null ? null : rDelta(v, old);
+      main.appendChild(el('div', { class: 'rrow' }, [
+        el('div', { class: 'rhead' }, [el('span', { text: p[1] + ' ' + v + '%' }), d ? el('span', { class: d.cls, text: d.text }) : null]),
+        el('div', { class: 'rbar' }, [el('i', { style: 'width:' + v + '%' }), old === null ? null : el('b', { style: 'left:' + old + '%', title: 'Settimana prima: ' + old + '%' })]),
+        el('div', { class: 'dim', text: p[2](now) })
+      ]));
+    });
+  }
+  main.appendChild(el('div', { class: 'q', text: 'Settimana per settimana' }));
+  var chart = el('div', { class: 'rweeks' });
+  for (var i = weeks.length - 1; i >= 0; i--) {
+    var w = weeks[i], end = new Date(); end.setDate(end.getDate() - 7 * i);
+    chart.appendChild(el('div', {}, [w ? String(Math.round(w.totale)) : '–', w ? el('i', { style: 'height:' + Math.max(2, Math.round(w.totale) * 0.75) + '%' }) : null,
+      el('span', { text: i ? end.getDate() + '/' + (end.getMonth() + 1) : 'oggi' })]));
+  }
+  main.appendChild(chart);
+  main.appendChild(el('p', { class: 'dim', style: 'font-size:14px', text: (now ? now.n + (now.n === 1 ? ' messaggio dettato' : ' messaggi dettati') + ' negli ultimi 7 giorni. ' : '') + '100% = il ritmo del discorso di fine anno del presidente Mattarella.' + (before && now ? ' La lineetta sulle barre è la settimana prima.' : '') }));
+}
+addEventListener('hashchange', function () { if (location.hash === '#ritmo') showRitmo(); });
 
 // ---- settings: Google sign-in (token for the userscript) and the native language. Kept in localStorage, never in the page address.
 function showSettings() {
@@ -1352,6 +1459,7 @@ function showSettings() {
   var configured = !!CFG.secret;
   if (configured) {
   // overview like Anki's deck screen: what is waiting today and the totals
+  main.appendChild(el('div', { class: 'row' }, [el('button', { class: 'btn ghost', text: 'il tuo ritmo', on: showRitmo })]));
   var info = el('div', { style: 'margin:14px 0 6px' });
   main.appendChild(info);
   api('impostazioni').catch(function () { return {}; }).then(function (imp) { call('apiRegole', [], function (list) {
@@ -1458,7 +1566,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 123;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 124;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
@@ -1478,7 +1586,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 loadSchemi(function () {});
 // on load: finish the quiz first (resume or fresh run); Lampo only when there is nothing left to review
 var SAVED_TAB = ''; try { SAVED_TAB = sessionStorage.getItem('quiz.tab') || ''; } catch (e) {}
-if (CFG.url && CFG.secret && SAVED_TAB === 'map') showMap();
+if (CFG.url && CFG.secret && location.hash === '#ritmo') showRitmo();
+else if (CFG.url && CFG.secret && SAVED_TAB === 'map') showMap();
 else if (CFG.url && CFG.secret && SAVED_TAB === 'set') showSettings();
 else if (CFG.url && CFG.secret) {
   quizBest(function (qz) {   // the quiz always comes first: Lampo only when there is nothing left to review
