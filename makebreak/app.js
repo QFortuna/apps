@@ -58,7 +58,7 @@
     if (runs[runs.length - 1] !== run) { runs.push(run); if (runs.length > 1000) runs.shift(); }
     if (run.c.length === CARTE_CL) run.ok30 = run.ok || 0;
     salva();
-    if (run.c.length === CARTE_CL) invia();
+    if (run.c.length % CARTE_CL === 0) invia(); // fine di una partita
   }
 
   // Every round the cards get new colors: each card's colors are randomly swapped among the 8 real colors
@@ -395,22 +395,32 @@
   if (!mioId) { mioId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); salvaTesto('mb-id', mioId); }
   const manda = corpo => fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: mioId, nome }, corpo)) })
     .then(r => { if (!r.ok) throw new Error(r.status); });
-  // In classifica vale il tempo delle prime 30 carte, mai sotto i 3 minuti (lo ricontrolla il server).
-  // Si rimandano ogni volta tutti: un invio perso (senza rete) parte la volta dopo, il server scarta i doppioni.
+  // Ogni 30 carte sono una partita: 1-30 la prima, 31-60 la seconda. In classifica vale il tempo di ciascuna,
+  // mai sotto i 3 minuti (lo ricontrolla il server).
+  function partite(r) {
+    const somma = a => a.reduce((s, c) => s + c[1], 0), tutte = [];
+    for (let i = 0; i + CARTE_CL <= r.c.length; i += CARTE_CL) {
+      tutte.push({ d: new Date(Date.parse(r.d) + Math.round(somma(r.c.slice(0, i)) * 1000)).toISOString(), // quando è cominciata
+        t: Math.round(somma(r.c.slice(i, i + CARTE_CL)) * 10) / 10, carte: CARTE_CL,
+        giuste: r.ok30 === undefined ? undefined : i ? r.ok - r.ok30 : r.ok30 });
+    }
+    return tutte;
+  }
+  // Si rimandano ogni volta tutte: un invio perso (senza rete) parte la volta dopo, il server scarta i doppioni.
   function invia() {
     if (!nome) return Promise.resolve();
     return Promise.all(['figure', 'modi'].map(gioco => {
       const figure = gioco === 'figure';
-      const giri = archivio[figure ? KEY : KEY_MODI].filter(r => r.c.length >= CARTE_CL && (figure || r.ok30 !== undefined))
-        .map(r => ({ d: r.d, t: Math.round(r.c.slice(0, CARTE_CL).reduce((s, c) => s + c[1], 0) * 10) / 10, carte: CARTE_CL, giuste: r.ok30 || 0 }))
-        .filter(r => r.t >= MIN_CL).slice(-200);
+      const giri = [].concat(...archivio[figure ? KEY : KEY_MODI].map(partite))
+        .filter(r => r.t >= MIN_CL && (figure || r.giuste !== undefined))
+        .slice(-200).map(r => Object.assign(r, { giuste: figure ? 0 : r.giuste }));
       return manda({ gioco, giri });
     })).catch(() => {});
   }
   let richiesta = 0;
   function classifica() {
     const gioco = modi ? 'modi' : 'figure', mia = ++richiesta, dove = document.getElementById('classifica');
-    document.getElementById('cTitolo').textContent = 'Classifica, prime 30 carte, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
+    document.getElementById('cTitolo').textContent = 'Classifica, partite di 30 carte, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
     const storia = document.getElementById('storico');
     dove.textContent = 'Carico\u2026';
     storia.textContent = '';
@@ -423,7 +433,7 @@
         if (mia !== richiesta) return;
         dove.replaceChildren(...righe.map(r => riga(r, r.posto + '.')));
         storia.replaceChildren(...storico.map(r => riga(r, giorno(r.d))));
-        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta il tempo delle prime 30 carte, di almeno 3 minuti.';
+        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta una partita di 30 carte, di almeno 3 minuti.';
       })
       .catch(() => { if (mia === richiesta) dove.textContent = 'Classifica non disponibile. Controlla la rete.'; });
   }
