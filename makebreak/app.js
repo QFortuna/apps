@@ -4,60 +4,44 @@
   const stage = document.getElementById('stage');
   const info = document.getElementById('info');
   let deck = [], shown = 0, cur = 0;
-  let parole = []; // parole[card index] = le parole del modo di dire sui blocchi di quella carta
+  let giochi = null; // solo nel gioco dei modi di dire: giochi[card index] = { frase, parole, scelti, esito }
+
+  // --- Settings kept on this device ---
+  const leggiScelta = k => { try { return localStorage.getItem(k) === 'si'; } catch (e) { return false; } };
+  let modi = leggiScelta('mb-modi'), libere = leggiScelta('mb-libere'); // both off until switched on
 
   // --- Stopwatch and statistics ---
   // A run is all cards, from the first one appearing until the tap that ends the last one.
   // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
-  // Unfinished = fewer cards in c than the deck has. The button shows the last finished run of at least MIN_RUN seconds.
-  const MIN_RUN = 300, KEY = 'mb-runs';
-  let tStart = 0, tCard = 0, run = null, runs = [];
-  try { runs = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
+  // The button shows the last finished run of the figures game of at least MIN_RUN seconds; it opens the settings.
+  const MIN_RUN = 300, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
+  let tStart = 0, tCard = 0, run = null;
+  const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+  const archivio = { [KEY]: carica(KEY), [KEY_MODI]: carica(KEY_MODI) };
+  let chiave = KEY; // runs of the game on the table
   const finita = r => r.c.length >= CARDS.length;
   const due = n => String(n).padStart(2, '0');
   const fmt = sec => { const t = Math.round(sec); return due(Math.floor(t / 60)) + ':' + due(t % 60); }; // minutes:seconds
-  const dataOra = iso => { const d = new Date(iso); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
+  const dataOra = iso => { const d = new Date(iso); return due(d.getDate()) + '.' + due(d.getMonth() + 1) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
 
-  // The footer button (start screen only) shows the last full run of at least MIN_RUN; a click or tap copies the statistics.
-  const tempoEl = document.getElementById('tempo');
-  tempoEl.title = 'copy statistics';
-  let esito = 0;
+  const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
+  tempoEl.title = 'Impostazioni';
+  const piene = () => archivio[KEY].filter(x => finita(x) && x.t >= MIN_RUN);
   function aggiornaTempo() {
-    clearTimeout(esito);
-    const r = runs.filter(x => finita(x) && x.t >= MIN_RUN).pop();
-    tempoEl.textContent = fmt(r ? r.t : 0);
+    const r = piene().pop();
+    orologio.textContent = fmt(r ? r.t : 0);
   }
-  function avviso(testo) {
-    clearTimeout(esito);
-    tempoEl.textContent = testo;
-    esito = setTimeout(aggiornaTempo, 1500);
-  }
-  function statistiche() {
-    return runs.map(r => dataOra(r.d) + ' | total ' + fmt(r.t) + ' | ' +
-      (finita(r) ? 'finished' : 'unfinished ' + r.c.length + '/' + CARDS.length) +
-      (r.t >= MIN_RUN ? '' : ' | under ' + MIN_RUN + ' s') + '\ncard\tseconds\n' +
-      r.c.map(([n, s]) => n + '\t' + s.toFixed(1)).join('\n')).join('\n\n');
-  }
-  tempoEl.addEventListener('click', () => {
-    if (!runs.length) return avviso('no data');
-    const txt = statistiche();
-    const ripiego = () => {
-      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      ta.remove(); avviso(ok ? 'copied \u2713' : 'copy failed');
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => avviso('copied \u2713'), ripiego);
-    else ripiego();
-  });
   function salva() {
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
-    try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch (e) {}
+    try { localStorage.setItem(chiave, JSON.stringify(archivio[chiave])); } catch (e) {}
   }
   function segnaCarta() { // the card on screen is done: note how long it took and save
     const ora = Date.now();
     run.c.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
     tCard = ora;
+    const runs = archivio[chiave];
     if (runs[runs.length - 1] !== run) { runs.push(run); if (runs.length > 1000) runs.shift(); }
     salva();
   }
@@ -94,7 +78,7 @@
   let pronto = null, inCorso = null, timer = 0;
   function prepara() {
     clearTimeout(timer);
-    if (pronto) return;
+    if (pronto || modi) return;
     inCorso = inCorso || GEN.passi(CARDS);
     timer = setTimeout(() => {
       const s = inCorso.next();
@@ -102,6 +86,7 @@
     }, 30);
   }
   function nuovoMazzo() {
+    clearTimeout(timer); // the background preparation must not run on a deck already taken
     let m = pronto;
     if (!m) { // not ready yet: finish it now
       inCorso = inCorso || GEN.passi(CARDS);
@@ -111,6 +96,25 @@
     pronto = inCorso = null;
     return m.map(variante); // random mirror
   }
+  // Gioco dei modi di dire: 60 a caso dei 200, ognuno con la sua figura fissa (catalogo.js).
+  // Cambiano solo colori, specchio e il blocco su cui cade ogni parola.
+  function mescola(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function mazzoModi() {
+    const scelti = mescola(MODI.MODI.slice()).slice(0, CARDS.length);
+    giochi = [];
+    return scelti.map((modo, i) => {
+      const bars = CATALOGO[modo.join(' ')].split('; '), colori = mescola(PAL.slice()), bianca = Math.random() < .3;
+      const card = variante({ id: String(i + 1), d: modo.length <= 3 ? 1 : modo.length <= 5 ? 2 : 3,
+        r: bars.map((b, j) => (bianca ? 'W' : colori[j]) + b.slice(1)).join('; ') });
+      const posti = bars.map((_, j) => modo[j] || ''); // blocchi in più: vuoti
+      do mescola(posti); while (modo.length > 1 && posti.filter(Boolean).join(' ') === modo.join(' '));
+      giochi.push({ modo, frase: modo.join(' '), parole: posti, scelti: [], esito: null });
+      return card;
+    });
+  }
   let R = [];
 
   // La carta in gioco è un rettangolo con le proporzioni della carta vera. I bordi destro e sinistro sono fissi,
@@ -119,7 +123,7 @@
   let centroY = 0; // misurato sulla schermata iniziale (adatta)
   let pieno = false; // schermo intero (su iPhone il browser non lo permette: resta solo la carta girata)
   function draw() {
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS, modiAccesi() ? parole[cur] : null);
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
     const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
     const W = r.width - 20, H = r.height - 20; // spazio dentro il margine di 10px
     const girata = pieno && window.innerHeight > window.innerWidth;
@@ -157,7 +161,7 @@
     if (tStart && shown > 0) segnaCarta();
     if (!deck.length) deck = ordine.slice().reverse(); // same order as on the start screen (pop takes from the end)
     const i = deck.pop(); shown++;
-    if (shown === 1) { tStart = tCard = Date.now(); run = { d: new Date(tStart).toISOString(), t: 0, c: [] }; }
+    if (shown === 1) { tStart = tCard = Date.now(); run = { d: new Date(tStart).toISOString(), t: 0, c: [] }; chiave = giochi ? KEY_MODI : KEY; }
     cur = i; draw();
     stage.classList.remove('nuova'); void stage.offsetWidth; stage.classList.add('nuova');
     info.textContent = shown + ' / ' + CARDS.length;
@@ -191,8 +195,7 @@
   // Stats block and version button share the left edge of the card grid (start screen only).
   function alineaSinistra(left, right) {
     const st = home.querySelector('.stat'), v = document.getElementById('versione'), t = document.getElementById('tempo');
-    const ing = document.getElementById('ing').getBoundingClientRect(); // the gear keeps the bottom right corner
-    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (Math.min(right, ing.left - 8) - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
+    if (t) { t.style.transform = 'none'; t.style.transform = 'translateX(' + (right - t.getBoundingClientRect().right).toFixed(1) + 'px)'; }
     if (st) { st.style.marginLeft = '0px'; st.style.marginLeft = (left - st.getBoundingClientRect().left).toFixed(1) + 'px'; }
     if (v) { v.style.transform = 'none'; v.style.transform = 'translateX(' + (left - v.getBoundingClientRect().left).toFixed(1) + 'px)'; }
   }
@@ -252,8 +255,8 @@
   }
   function mostraHome() {
     aggiornaTempo();
-    R = nuovoMazzo();
-    parole = MODI.distribuisci(R.map(c => MB.parse(c.r).length));
+    giochi = null;
+    R = modi ? mazzoModi() : nuovoMazzo();
     ordine = shuffle(); // new random order every time, for the thumbnails and for the round
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
@@ -274,13 +277,11 @@
   info.addEventListener('click', e => { // leave the round: the next start is a brand-new round from card 1
     e.stopPropagation();
     impostazioni(false);
-    if (tStart && run.c.length) salva(); // an unfinished run stays in the statistics, with the time until now
-    tStart = 0; deck = []; shown = 0;
-    mostraHome();
+    lascia();
   });
   mostraHome();
 
-  stage.addEventListener('click', () => { next(); });
+  stage.addEventListener('click', e => { if (giochi) tocco(e.target); else next(); });
   // Physical keyboard: Space / Enter / right arrow = next card (also starts from the start screen).
   const TASTI = [' ', 'Spacebar', 'Enter', 'ArrowRight'];
   document.addEventListener('keydown', e => {
@@ -289,27 +290,77 @@
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not "press" a focused button
     if (e.repeat) return;
-    if (document.body.classList.contains('casa')) avvia(); else next();
+    if (document.body.classList.contains('casa')) avvia(); else if (!giochi || giochi[cur].esito !== null) next();
   });
   document.addEventListener('keyup', e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); });
 
-  // Impostazioni, come in Fortuna: l'ingranaggio le apre, un secondo tocco o la croce le chiude.
-  // I modi di dire sono spenti finché non si accendono; la scelta resta su questo dispositivo.
-  const pagina = document.getElementById('set'), ing = document.getElementById('ing'), sModi = document.getElementById('sModi');
-  let modi = 'no';
-  try { modi = localStorage.getItem('mb-modi') || 'no'; } catch (e) {}
-  function modiAccesi() { return modi === 'si'; }
-  sModi.value = modi;
-  sModi.addEventListener('change', () => { modi = sModi.value; try { localStorage.setItem('mb-modi', modi); } catch (e) {} });
+  // Gioco dei modi di dire: si toccano i cubetti nell'ordine delle parole. Un secondo tocco toglie la parola.
+  // Detta l'ultima, si vede se è giusto; il tocco dopo porta alla carta seguente.
+  function tocco(el) {
+    const g = giochi[cur];
+    if (g.esito !== null) return next();
+    const b = el && el.closest('[data-p]');
+    if (!b) return;
+    const p = +b.getAttribute('data-p'), k = g.scelti.indexOf(p);
+    if (k >= 0) g.scelti.splice(k, 1); else g.scelti.push(p);
+    if (g.scelti.length === g.modo.length) g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
+    stage.classList.remove('nuova');
+    draw();
+  }
+
+  // Impostazioni: il pulsante del tempo le apre, un secondo tocco o la croce le chiude.
+  const pagina = document.getElementById('set');
+  let modiPrima = modi;
+  function cubetto(id, acceso, si, no) {
+    const b = document.getElementById(id);
+    b.setAttribute('aria-pressed', acceso);
+    b.querySelector('b').textContent = acceso ? si : no;
+  }
+  function interruttori() { cubetto('sModi', modi, 'acceso', 'spento'); cubetto('sLibere', libere, 'accesa', 'spenta'); }
+  const scrivi = (k, v) => { try { localStorage.setItem(k, v ? 'si' : 'no'); } catch (e) {} };
+  document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); interruttori(); });
+  document.getElementById('sLibere').addEventListener('click', () => { libere = !libere; scrivi('mb-libere', libere); interruttori(); });
+
+  const nodo = (tag, classe, testo) => { const e = document.createElement(tag); e.className = classe; if (testo !== undefined) e.textContent = testo; return e; };
+  function riquadri(dove, coppie) {
+    dove.replaceChildren(...coppie.map(([nome, valore]) => {
+      const q = nodo('div', 'numero'); q.append(nodo('strong', '', valore), nodo('span', '', nome)); return q;
+    }));
+  }
+  function statistiche() {
+    const ultimo = a => a.length ? fmt(a[a.length - 1].t) : '\u2014';
+    const migliore = a => a.length ? fmt(Math.min(...a.map(r => r.t))) : '\u2014';
+    const m = archivio[KEY_MODI].filter(finita), f = piene(), tutte = archivio[KEY];
+    riquadri(document.getElementById('tModi'), [['ultimo', ultimo(m)], ['migliore', migliore(m)]]);
+    const carte = tutte.reduce((n, r) => n + r.c.length, 0), secondi = tutte.reduce((n, r) => n + r.c.reduce((s, c) => s + c[1], 0), 0);
+    riquadri(document.getElementById('tFigure'), [['ultimo', ultimo(f)], ['migliore', migliore(f)], ['giri finiti', String(tutte.filter(finita).length)],
+      ['secondi a carta', carte ? (secondi / carte).toFixed(1) : '\u2014']]);
+    const ultimi = tutte.slice(-10).reverse(), lungo = Math.max(1, ...ultimi.map(r => r.t)), colori = ['R', 'O', 'Y', 'G', 'B', 'V', 'N'];
+    document.getElementById('giri').replaceChildren(...ultimi.map((r, i) => {
+      const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
+      barra.style.width = Math.max(3, 100 * r.t / lungo) + '%'; barra.style.background = MB.COL[colori[i % colori.length]];
+      pista.append(barra);
+      riga.append(nodo('span', '', dataOra(r.d)), pista, nodo('span', '', fmt(r.t) + (finita(r) ? '' : ' (' + r.c.length + '/' + CARDS.length + ')')));
+      return riga;
+    }));
+    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro.';
+  }
+  // Fine del giro in corso (resta nelle statistiche, col tempo fino a qui) e ritorno all'inizio.
+  function lascia() {
+    if (tStart && run.c.length) salva();
+    tStart = 0; deck = []; shown = 0;
+    mostraHome();
+  }
   function impostazioni(aperte) {
     if (pagina.hidden !== aperte) return;
     pagina.hidden = !aperte;
-    ing.className = aperte ? 'on' : '';
+    tempoEl.classList.toggle('on', aperte);
     document.body.classList.toggle('impostazioni', aperte);
-    if (aperte) return;
-    if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
+    if (aperte) { modiPrima = modi; interruttori(); statistiche(); pagina.scrollTop = 0; return; }
+    if (modi !== modiPrima) lascia(); // l'altro gioco: si riparte da capo
+    else if (document.body.classList.contains('casa')) adatta(); else if (shown) draw(); // the window may have changed meanwhile
   }
-  ing.addEventListener('click', e => { e.stopPropagation(); ing.blur(); impostazioni(pagina.hidden); });
+  tempoEl.addEventListener('click', e => { e.stopPropagation(); tempoEl.blur(); impostazioni(pagina.hidden); });
   pagina.querySelector('.x').addEventListener('click', () => impostazioni(false));
 
   // Versione (da ?v=N dello script) e ora del primo avvio di quella versione su questo telefono.
@@ -358,7 +409,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'gen.js', 'modi.js', 'cards.js', 'render.js', 'app.js'];
+    const FILES = ['index.html', 'gen.js', 'modi.js', 'catalogo.js', 'cards.js', 'render.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;

@@ -1,4 +1,4 @@
-// Modi di dire scritti sui blocchi: una parola per blocco ("l'ora" conta come una parola).
+// Modi di dire del gioco: una parola per blocco ("l'ora" conta come una parola).
 // 200 in 20 passi da 10, dai più utili ai meno urgenti.
 (function (root) {
   const MODI = `
@@ -23,21 +23,16 @@ dormire come un ghiro; non chiudere occhio; fare un pisolino; schiacciare un son
 un sacco di; a bizzeffe; per filo e per segno; a più non posso; alla buona; a caso; per un pelo; fuori mano; di punto in bianco; in fretta e furia
 avere la coda di paglia; fare il passo più lungo della gamba; piangersi addosso; salvare capra e cavoli; tirare l'acqua al proprio mulino; cavalcare l'onda; essere agli sgoccioli; darsi la zappa sui piedi; scoprire l'acqua calda; avere uno scheletro nell'armadio
 `.trim().split(/[;\n]/).map(t => t.trim().replace(/'/g, '\u2019').split(' '));
-  // Un modo di dire per carta, mai più lungo del numero di blocchi. Le figure grandi (6-8) ne prendono uno lungo,
-  // quelle piccole (3-5) uno a caso fra quelli che ci stanno, anche di una o due parole. I blocchi in più restano vuoti. In un giro nessun modo di dire si ripete.
-  function distribuisci(blocchi) {
-    const liberi = MODI.slice();
-    for (let i = liberi.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [liberi[i], liberi[j]] = [liberi[j], liberi[i]]; }
-    const out = [];
-    // prima le figure più grandi, ognuna con il più lungo ancora libero che ci sta; nelle piccole il primo che capita
-    blocchi.map((n, i) => i).sort((a, b) => blocchi[b] - blocchi[a]).forEach(c => {
-      let k = -1;
-      liberi.forEach((m, i) => { if (m.length <= blocchi[c] && (k < 0 || blocchi[c] > 5 && m.length > liberi[k].length)) k = i; });
-      out[c] = k < 0 ? [] : liberi.splice(k, 1)[0];
-    });
-    return out;
-  }
+  // Altri ordini che un italiano direbbe davvero (con le stesse parole). Solo quelli sicuri.
+  const VARIANTI = {
+    'avere le idee chiare': ['avere chiare le idee'],
+    'avere le mani legate': ['avere legate le mani'],
+    'andare a gonfie vele': ['andare a vele gonfie'],
+    'essere tra l\u2019incudine e il martello': ['essere tra il martello e l\u2019incudine'],
+    'piove sul bagnato': ['sul bagnato piove']
+  };
+  const giusta = (modo, parole) => { const frase = modo.join(' '), t = parole.join(' '); return t === frase || (VARIANTI[frase] || []).includes(t); };
 
-  const api = { MODI, distribuisci };
+  const api = { MODI, VARIANTI, giusta };
   if (typeof module !== 'undefined') module.exports = api; else root.MODI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
