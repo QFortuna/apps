@@ -123,11 +123,43 @@
     return riga('\u2717 <tspan text-decoration="line-through">' + tua + '</tspan>', 350, '#c0182f') + riga('\u2713 ' + g.frase, 384, '#0f7a3d');
   }
 
+  // Il contorno di un blocco sullo schermo: davanti, fianco destro e sotto, in senso orario.
+  const contorno = b => [P(b.x0, b.y0, b.z1), P(b.x1, b.y0, b.z1), P(b.x1, b.y1, b.z1), P(b.x1, b.y1, b.z0), P(b.x0, b.y1, b.z0), P(b.x0, b.y0, b.z0)];
+  // La parte del segmento p-q che sta dentro il poligono convesso (almeno 0,5 oltre il bordo), o null.
+  function dentro(p, q, poli) {
+    let t0 = 0, t1 = 1;
+    for (let i = 0; i < poli.length; i++) {
+      const a = poli[i], c = poli[(i + 1) % poli.length], ex = c[0] - a[0], ey = c[1] - a[1], len = Math.hypot(ex, ey);
+      if (len < 1e-6) continue;
+      const dist = r => (ex * (r[1] - a[1]) - ey * (r[0] - a[0])) / len - 0.5, d0 = dist(p), d1 = dist(q);
+      if (d0 < 0 && d1 < 0) return null;
+      if (d0 < 0) t0 = Math.max(t0, d0 / (d0 - d1)); else if (d1 < 0) t1 = Math.min(t1, d0 / (d0 - d1));
+    }
+    const punto = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    return t0 < t1 ? [punto(t0), punto(t1)] : null;
+  }
+  // Due cubetti dello stesso colore che si toccano sembrerebbero un pezzo solo: lungo il confine, sopra il bordo
+  // scuro, va una linea chiara. "sotto" sono i blocchi dello stesso colore già disegnati.
+  function confini(b, sotto) {
+    const p = contorno(b);
+    let out = '';
+    sotto.forEach(a => {
+      const q = contorno(a);
+      p.forEach((da, i) => {
+        const s = dentro(da, p[(i + 1) % p.length], q);
+        if (!s || Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) < 10) return; // un angolo che si sfiora non conta
+        const l = `<line x1="${s[0][0].toFixed(1)}" y1="${s[0][1].toFixed(1)}" x2="${s[1][0].toFixed(1)}" y2="${s[1][1].toFixed(1)}"`;
+        out += l + ' stroke="#26356b" stroke-width="4.6"/>' + l + ' stroke="#fff" stroke-width="2.2"/>';
+      });
+    });
+    return out;
+  }
+
   // gioco (facoltativo): { parole, scelti: posti toccati in ordine, esito: null | true | false, frase, libere }
   function barsSvg(boxes, gioco, seme) {
     let g = '';
     const testo = assegna(boxes, gioco ? gioco.parole : []);
-    boxes.forEach(b => {
+    boxes.forEach((b, i) => {
       const base = COL[b.c] || b.c;
       const sideC = b.c === 'W' ? '#eceffa' : mix(base, 0.28);
       const botC = b.c === 'W' ? '#f0f2fc' : mix(base, 0.36);
@@ -145,8 +177,9 @@
             `<text x="${(x + 3).toFixed(1)}" y="${(y + 7.5).toFixed(1)}" text-anchor="middle" font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="13" stroke="none" fill="#14204a">${n + 1}</text>`;
         }
       }
-      g += `<g stroke="${gioco && SCURI.includes(b.c) ? '#fff' : '#26356b'}" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
+      g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
         `<polygon points="${d}" fill="${botC}"/><polygon points="${s}" fill="${sideC}"/><polygon points="${f}" fill="${base}"/>` +
+        (gioco ? confini(b, boxes.slice(0, i).filter(a => a.c === b.c)) : '') +
         (p === undefined ? '' : scritta(b, gioco.parole[p], seme, gioco.libere)) + segno + `</g>`;
     });
     return g;
