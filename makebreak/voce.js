@@ -64,26 +64,32 @@
     return [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
   }
   // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
+  function linea(classe, segno, detto, barrato) {
+    const p = document.createElement('p'), i = document.createElement('i'), t = document.createElement(barrato ? 's' : 'span');
+    p.className = classe; i.textContent = segno; t.textContent = detto; p.append(i, t);
+    return p;
+  }
   function verdetto(g, r) {
-    const linea = (classe, segno, detto, barrato) => {
-      const p = document.createElement('p'), i = document.createElement('i'), t = document.createElement(barrato ? 's' : 'span');
-      p.className = classe; i.textContent = segno; t.textContent = detto; p.append(i, t);
-      return p;
-    };
     const tua = g.scelti.map(i => g.parole[i]).join(' ');
     const righe = g.esito ? [linea('si', '\u2713', tua)] : [linea('no', '\u2717', tua, true), linea('si', '\u2713', g.frase)];
     if (!r.giusto) righe.push(linea(r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo, !r.vicino));
     righe.push(linea('si', '\u2713', r.significato));
     return righe;
   }
+  // Nella spiegazione, sotto la linea: il modo di dire con la sua emoji e il significato.
+  function inBreve(frase) {
+    const prima = linea('si', '\u2713', frase), o = (window.ORIGINI || {})[frase];
+    if (o) { // l'emoji sta fuori dal testo che Readlang o la selezione prendono
+      const e = document.createElement('i'); e.className = 'emoji'; e.textContent = o.emoji; e.setAttribute('aria-hidden', 'true'); prima.appendChild(e);
+    }
+    return [prima, linea('si', '\u2713', SPIEGAZIONI[frase].testo)];
+  }
+  // Sopra la linea: come si usa, perché si dice così, esempi.
   function spiegazione(frase) {
-    const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase];
-    const titolo = document.createElement('h2'), esempi = document.createElement('ul');
-    titolo.textContent = frase;
+    const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase], esempi = document.createElement('ul');
     s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
-    // l'emoji sta in un elemento a parte, fuori dal testo che Readlang o la selezione prendono
     const segno = (el, e) => { const i = document.createElement('i'); i.textContent = e; i.setAttribute('aria-hidden', 'true'); el.prepend(i); return el; };
-    const righe = [o ? segno(titolo, o.emoji) : titolo, riga('', s.testo)];
+    const righe = [];
     if (o) righe.push(segno(riga('titoletto', 'Come si usa'), '\uD83D\uDDE3\uFE0F'), riga('', o.uso), segno(riga('titoletto', 'Perch\u00E9 si dice cos\u00EC'), '\uD83C\uDFDB\uFE0F'), riga('', o.origine));
     righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
     return righe;
@@ -112,10 +118,10 @@
     });
     if (!diviso) return;
     sotto.style.minHeight = (GIALLO.y + GIALLO.h - 318) * k + 'px';
-    // con una frase lunga si rimpiccioliscono tutte insieme; sotto gli 11 px si scorre
+    // con righe lunghe si rimpiccioliscono tutte insieme (di più nella spiegazione, che va letta sopra); sotto gli 11 px si scorre
     let corpo = Math.min(34, 28 * k);
     sotto.style.fontSize = corpo + 'px';
-    while (corpo > 11 && sotto.scrollHeight > h * 0.68) sotto.style.fontSize = (corpo -= 1) + 'px';
+    while (corpo > 11 && sotto.scrollHeight > h * (carta && carta.voce.spiega ? 0.45 : 0.68)) sotto.style.fontSize = (corpo -= 1) + 'px';
   }
   // La carta si sposta quanto basta perché i pulsanti non la coprano: in su (verticale) o a sinistra.
   function spazio() {
@@ -148,7 +154,7 @@
     pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
       : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.errore ? 'Riprova' : 'Spiega');
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
-    pulsante.hidden = !microfono || !!v.r;
+    pulsante.hidden = !microfono || !!v.r || !!v.spiega; // letta la spiegazione, non si risponde più
     // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
     libro.hidden = !spiegabile || !!v.spiega || v.fase === 'controllo';
     libro.textContent = '\uD83D\uDCD6 Spiegazione';
@@ -159,7 +165,7 @@
       mostrato = chiave; testo.carta = carta;
       testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? esito(v) : []));
       testo.scrollTop = 0;
-      sotto.replaceChildren(...(vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
+      sotto.replaceChildren(...(vista === 'spiega' ? inBreve(carta.frase) : vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
