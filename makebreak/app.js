@@ -48,7 +48,7 @@
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
     try { localStorage.setItem(chiave, JSON.stringify(archivio[chiave])); } catch (e) {}
   }
-  const CARTE_CL = 30, MIN_CL = 210; // classifica: prime 30 carte, almeno 3 minuti e mezzo
+  const CARTE_CL = 30, MIN_CL = 180; // classifica: prime 30 carte, almeno 3 minuti
   function segnaCarta() { // the card on screen is done: note how long it took and save
     const ora = Date.now();
     run.c.push([cur + 1, Math.round((ora - tCard) / 100) / 10]);
@@ -395,7 +395,7 @@
   if (!mioId) { mioId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); salvaTesto('mb-id', mioId); }
   const manda = corpo => fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: mioId, nome }, corpo)) })
     .then(r => { if (!r.ok) throw new Error(r.status); });
-  // In classifica vale il tempo delle prime 30 carte, mai sotto i 3 minuti e mezzo (lo ricontrolla il server).
+  // In classifica vale il tempo delle prime 30 carte, mai sotto i 3 minuti (lo ricontrolla il server).
   // Si rimandano ogni volta tutti: un invio perso (senza rete) parte la volta dopo, il server scarta i doppioni.
   function invia() {
     if (!nome) return Promise.resolve();
@@ -423,7 +423,7 @@
         if (mia !== richiesta) return;
         dove.replaceChildren(...righe.map(r => riga(r, r.posto + '.')));
         storia.replaceChildren(...storico.map(r => riga(r, giorno(r.d))));
-        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta il tempo delle prime 30 carte, di almeno 3 minuti e mezzo.';
+        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta il tempo delle prime 30 carte, di almeno 3 minuti.';
       })
       .catch(() => { if (mia === richiesta) dove.textContent = 'Classifica non disponibile. Controlla la rete.'; });
   }
