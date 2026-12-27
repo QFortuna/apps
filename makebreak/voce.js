@@ -72,7 +72,8 @@
     scheda.replaceChildren(foglio);
     scheda.hidden = false;
   }
-  scheda.addEventListener('click', e => { e.stopPropagation(); if (e.target === scheda) chiudiScheda(); });
+  // niente stopPropagation: i traduttori (Readlang) ascoltano i tocchi sulle parole a livello di documento
+  scheda.addEventListener('click', e => { if (e.target === scheda) chiudiScheda(); });
   libro.addEventListener('click', e => { e.stopPropagation(); libro.blur(); if (carta) apriScheda(carta); });
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
