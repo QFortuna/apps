@@ -84,21 +84,24 @@
   const [su, giu] = [['\uD83D\uDC4D', 'Mi aiuta a ricordare'], ['\uD83D\uDC4E', 'Non mostrarla più']].map(([segno, nome]) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = segno; b.setAttribute('aria-label', nome); return b;
   });
-  voti.append(su, giu); figura.append(foto, voti); alto.appendChild(figura); document.body.appendChild(grande);
+  const nota = document.createElement('figcaption'); nota.hidden = true;
+  voti.append(su, giu); figura.append(foto, voti, nota); alto.appendChild(figura); document.body.appendChild(grande);
   foto.addEventListener('click', () => { fotoGrande.src = foto.src; grande.showModal(); });
   grande.addEventListener('click', () => grande.close());
   const scartate = () => { try { return JSON.parse(localStorage.getItem('mb-no-immagini')) || []; } catch (e) { return []; } };
   const spedisci = (via, dati) => fetch(URL_IMMAGINI + via, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dati) }).then(r => r.ok ? r.json() : {});
-  async function chiedi(g) {
+  // nuova = dopo un 👎: il server disegna sul momento, intanto nella carta si vede che sta disegnando
+  async function chiedi(g, nuova) {
     try {
-      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60) });
-      if (!d.id) return;
+      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60), nuova });
+      if (!d.id) return nuova ? messaggio(g, 'Per oggi niente disegni nuovi.') : undefined;
       const img = new Image(); img.src = URL_IMMAGINI + '/i/' + d.id; // scaricata subito
       await img.decode();
-      g.immagine = { id: d.id, src: img.src, voto: 0 };
+      g.immagine = { id: d.id, src: img.src, voto: 0, nota: nuova && d.finite ? 'Disegni nuovi finiti per oggi' : '' };
       if (g === carta) disegna();
-    } catch (e) {} // senza immagine si gioca lo stesso
+    } catch (e) { if (nuova) messaggio(g, 'Il disegno non \u00e8 riuscito.'); } // senza immagine si gioca lo stesso
   }
+  function messaggio(g, testo) { g.immagine = { avviso: testo }; if (g === carta) disegna(); }
   su.addEventListener('click', () => {
     su.blur();
     const i = carta && carta.immagine;
@@ -108,10 +111,11 @@
   giu.addEventListener('click', () => {
     giu.blur();
     const g = carta, i = g && g.immagine;
-    if (!i) return;
+    if (!i || !i.id) return;
     try { localStorage.setItem('mb-no-immagini', JSON.stringify(scartate().concat(i.id).slice(-500))); } catch (e) {}
-    g.immagine = null; disegna();
-    spedisci('/voto', { id: i.id, v: -1 }).catch(() => {}).then(() => chiedi(g)); // al suo posto un'altra
+    messaggio(g, 'Disegno un\u2019immagine nuova\u2026');
+    spedisci('/voto', { id: i.id, v: -1 }).catch(() => {});
+    chiedi(g, true); // al suo posto una nuova, subito
   });
   // La frase a voce: avviso quando non si è capito. g.frase_voce = { fase, avviso, giro }.
   const avviso = document.createElement('section');
@@ -309,7 +313,12 @@
     const i = vista === 'esito' && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
     figura.hidden = !i;
     alto.classList.toggle('con-figura', !!i);
-    if (i) { if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
+    if (i) {
+      foto.hidden = voti.hidden = !i.id;
+      nota.textContent = i.avviso || i.nota || ''; nota.hidden = !nota.textContent;
+      figura.classList.toggle('attesa', !i.id);
+      if (i.id) { if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
+    }
     onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }

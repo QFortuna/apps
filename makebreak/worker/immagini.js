@@ -3,6 +3,7 @@
 // Il telefono manda solo il modo di dire: scena e stile si decidono qui, nessuno può far disegnare altro.
 // Ogni volta la scena la inventa Gemini (Worker "makebreak", collegamento SCENA); quella di scene.js è la riserva.
 //   POST /scegli { modo, no: [id scartati] } -> { id } (o {})   e intanto ne prepara una nuova
+//   con nuova: true (dopo un 👎) ne disegna una sul momento; finiti i disegni di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
@@ -12,6 +13,7 @@
 const ORIGINE = 'https://qfortuna.github.io';
 const AL_GIORNO = 80;   // immagini nuove al giorno: circa 8300 dei 10000 "neuroni" gratis
 const PER_MODO = 10;    // immagini tenute per ogni modo di dire
+const A_PERSONA = 20;   // ridisegni dopo un 👎, al giorno e per indirizzo
 const A_CASO = a => a[Math.floor(Math.random() * a.length)];
 
 let elenchi = null, letto = 0; // scene e stili, tenuti in memoria per 10 minuti
@@ -65,6 +67,29 @@ async function disegna(env, modo) {
   return null;
 }
 
+// dell'indirizzo resta solo un'impronta
+async function impronta(testo) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo));
+  return [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function cancella(env, id) {
+  await env.DB.batch([env.DB.prepare('DELETE FROM immagini WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM voti WHERE id = ?1').bind(id)]);
+  await env.KV.delete(id);
+}
+
+// Dopo un 👎: un disegno nuovo sul momento. Se la raccolta è piena esce la peggiore.
+async function ridisegna(req, env, modo) {
+  const oggi = new Date().toISOString().slice(0, 10);
+  const chi = await impronta(oggi + (req.headers.get('cf-connecting-ip') || ''));
+  if (await conta(env.DB, oggi + '|img|ip|' + chi) > A_PERSONA) return null;
+  const id = await disegna(env, modo);
+  if (!id) return null;
+  const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 ORDER BY su - giu, viste DESC, quando').bind(modo, id).all()).results;
+  for (const r of altre.slice(0, Math.max(0, altre.length + 1 - PER_MODO))) await cancella(env, r.id);
+  return id;
+}
+
 // Prima quelle mai uscite; poi a sorte, più spesso quelle con più voti.
 export function scegli(righe, caso = Math.random) {
   if (!righe.length) return null;
@@ -95,27 +120,32 @@ export default {
       if (via === '/scegli') {
         const modo = String(dati.modo || '');
         if (!(await leggi(env.BASE)).scene.has(modo)) return rispondi({ errore: 'richiesta non valida' }, 400);
+        let finite = false;
+        if (dati.nuova === true) {
+          const id = await ridisegna(req, env, modo);
+          if (id) {
+            await env.DB.prepare('UPDATE immagini SET viste = viste + 1 WHERE id = ?1').bind(id).run();
+            return rispondi({ id });
+          }
+          finite = true; // si ripiega su una già pronta
+        }
         const tutte = (await env.DB.prepare('SELECT id, su, giu, viste FROM immagini WHERE modo = ?1 ORDER BY quando').bind(modo).all()).results;
         const no = new Set(Array.isArray(dati.no) ? dati.no : []);
         let id = scegli(tutte.filter(r => !no.has(r.id)));
-        if (!id) id = tutte.length < PER_MODO * 2 ? await disegna(env, modo) : null;
-        else if (tutte.length < PER_MODO) ctx.waitUntil(disegna(env, modo));
-        if (!id) return rispondi({});
+        if (!id && !finite) id = tutte.length < PER_MODO * 2 ? await disegna(env, modo) : null;
+        else if (id && !finite && tutte.length < PER_MODO) ctx.waitUntil(disegna(env, modo));
+        if (!id) return rispondi({ finite });
         await env.DB.prepare('UPDATE immagini SET viste = viste + 1 WHERE id = ?1').bind(id).run();
-        return rispondi({ id });
+        return rispondi({ id, finite });
       }
       if (via === '/voto') {
         const id = String(dati.id || ''), v = dati.v === 1 ? 1 : dati.v === -1 ? -1 : 0;
         if (!v || !(await env.DB.prepare('SELECT 1 FROM immagini WHERE id = ?1').bind(id).first())) return rispondi({ errore: 'richiesta non valida' }, 400);
-        // un voto per indirizzo e immagine; dell'indirizzo resta solo un'impronta
-        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + (req.headers.get('cf-connecting-ip') || '')));
-        const chi = [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+        // un voto per indirizzo e immagine
+        const chi = await impronta(id + (req.headers.get('cf-connecting-ip') || ''));
         await env.DB.prepare('INSERT INTO voti (id, chi, v) VALUES (?1, ?2, ?3) ON CONFLICT(id, chi) DO UPDATE SET v = ?3').bind(id, chi, v).run();
         const r = await env.DB.prepare('UPDATE immagini SET su = (SELECT COUNT(*) FROM voti WHERE id = ?1 AND v = 1), giu = (SELECT COUNT(*) FROM voti WHERE id = ?1 AND v = -1) WHERE id = ?1 RETURNING su, giu').bind(id).first();
-        if (r.giu - r.su >= 2) {
-          await env.DB.batch([env.DB.prepare('DELETE FROM immagini WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM voti WHERE id = ?1').bind(id)]);
-          await env.KV.delete(id);
-        }
+        if (r.giu - r.su >= 2) await cancella(env, id);
         return rispondi({ ok: true });
       }
       return rispondi({ errore: 'non ammesso' }, 404);

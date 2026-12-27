@@ -144,6 +144,11 @@
   #lettura figure p { position: absolute; left: 0; right: 0; bottom: 4px; margin: 0; display: flex; justify-content: space-between; padding: 0 4px; }
   #lettura figure button { width: 36px; height: 32px; padding: 0; font-size: 17px; border: 0; border-radius: 9px; background: rgba(255,255,255,.82); cursor: pointer; }
   #lettura figure button[aria-pressed="true"] { background: #8dc63f; }
+  #lettura figure img[hidden], #lettura figure p[hidden], #lettura figure figcaption[hidden] { display: none; }
+  #lettura figure figcaption { position: absolute; left: 4px; right: 4px; top: 4px; padding: 3px 6px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b1a08; font-size: 13px; line-height: 1.25; text-align: center; }
+  #lettura figure.attesa { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255,255,255,.45); }
+  #lettura figure.attesa figcaption { position: static; background: none; font-size: .9em; animation: disegna 1.2s ease-in-out infinite alternate; }
+  @keyframes disegna { to { opacity: .35; } }
   #grande { padding: 0; border: 0; background: transparent; max-width: 94vw; max-height: 94vh; }
   #grande::backdrop { background: rgba(0,0,0,.85); }
   #grande img { display: block; width: min(94vw, 94vh, 640px); height: auto; border-radius: 14px; }
@@ -232,19 +237,19 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=153"></script>
-  <script src="cards.js?v=153"></script>
-  <script src="render.js?v=153"></script>
-  <script src="gen.js?v=153"></script>
-  <script src="modi.js?v=153"></script>
-  <script src="grammatica.js?v=153"></script>
-  <script src="ripasso.js?v=153"></script>
-  <script src="spiegazioni.js?v=153"></script>
-  <script src="origini.js?v=153"></script>
-  <script src="libri.js?v=153"></script>
-  <script src="voce.js?v=153"></script>
-  <script src="unisci.js?v=153"></script>
-  <script src="conto.js?v=153"></script>
-  <script src="app.js?v=153"></script>
+  <script src="catalogo.js?v=154"></script>
+  <script src="cards.js?v=154"></script>
+  <script src="render.js?v=154"></script>
+  <script src="gen.js?v=154"></script>
+  <script src="modi.js?v=154"></script>
+  <script src="grammatica.js?v=154"></script>
+  <script src="ripasso.js?v=154"></script>
+  <script src="spiegazioni.js?v=154"></script>
+  <script src="origini.js?v=154"></script>
+  <script src="libri.js?v=154"></script>
+  <script src="voce.js?v=154"></script>
+  <script src="unisci.js?v=154"></script>
+  <script src="conto.js?v=154"></script>
+  <script src="app.js?v=154"></script>
 </body>
 </html>
