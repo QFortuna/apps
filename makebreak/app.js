@@ -36,12 +36,20 @@
   function aggiornaTempo() {
     orologio.textContent = fmt(piuVeloce(ultimePartite()));
   }
-  // Progresso nei modi di dire: risposte giuste di fila per ciascuno, contate da sempre (non solo gli ultimi 7 giri).
-  const KEY_PADR = 'mb-padronanza', PADRONE = 3;
-  const padronanza = (() => { try { return JSON.parse(localStorage.getItem(KEY_PADR)) || {}; } catch (e) { return {}; } })();
-  function impara(frase, giusto) {
-    padronanza[frase] = giusto ? (padronanza[frase] || 0) + 1 : 0;
-    try { localStorage.setItem(KEY_PADR, JSON.stringify(padronanza)); } catch (e) {}
+  // Progresso e ripasso dei modi di dire: per ognuno lo stato FSRS (vedi ripasso.js), tenuto su questo apparecchio.
+  const KEY_STATI = 'mb-fsrs';
+  const stati = (() => {
+    try {
+      const salvati = JSON.parse(localStorage.getItem(KEY_STATI));
+      // la prima volta: si parte dal vecchio conteggio delle risposte giuste di fila
+      return salvati || RIPASSO.daSerie(JSON.parse(localStorage.getItem('mb-padronanza')) || {}, RIPASSO.data(Date.now()));
+    } catch (e) { return {}; }
+  })();
+  // Il voto di una carta si calcola sempre dallo stato di prima (g.prima): il giudizio sul significato, che arriva
+  // dopo l'ordine delle parole, lo sostituisce invece di contare come una seconda risposta.
+  function vota(g, giusto) {
+    stati[g.frase] = RIPASSO.rispondi(g.prima, giusto, RIPASSO.data(Date.now()));
+    try { localStorage.setItem(KEY_STATI, JSON.stringify(stati)); } catch (e) {}
   }
   function salva() {
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
@@ -110,14 +118,16 @@
     pronto = inCorso = null;
     return m.map(variante); // random mirror
   }
-  // Gioco dei modi di dire: 60 a caso dei 200, ognuno con la sua figura fissa (catalogo.js).
+  // Gioco dei modi di dire: 60 dei 200 (prima quelli da ripassare oggi, poi i mai usciti), ognuno con la sua figura fissa (catalogo.js).
   // Cambiano solo colori, specchio e il blocco su cui cade ogni parola.
   function mescola(a) {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
   function mazzoModi() {
-    const scelti = mescola(MODI.MODI.slice()).slice(0, CARDS.length);
+    const perFrase = new Map(MODI.MODI.map(m => [m.join(' '), m]));
+    const { scadute, resto } = RIPASSO.scegli([...perFrase.keys()], stati, CARDS.length, RIPASSO.data(Date.now()), mescola);
+    const scelti = scadute.concat(resto).map(f => perFrase.get(f));
     giochi = [];
     return scelti.map((modo, i) => {
       const bars = CATALOGO[modo.join(' ')].split('; '), colori = mescola(PAL.slice()), bianca = Math.random() < .3;
@@ -281,7 +291,8 @@
     aggiornaTempo();
     giochi = null;
     R = modi ? mazzoModi() : nuovoMazzo();
-    ordine = shuffle(); // new random order every time, for the thumbnails and for the round
+    // new random order every time; the idioms deck comes already in order (the ones to review first)
+    ordine = giochi ? CARDS.map((_, i) => i) : shuffle();
     giro++; const mio = giro;
     home.innerHTML = '<h1>Make \u2019n\u2019 Break</h1><div class="invito">Tap to start</div><div class="griglia">' +
       ordine.map((id, i) => MB.cardSvg(R[id], CARDS).replace('<svg ', '<svg style="--i:' + i + '" ')).join('') + '</div>' +
@@ -329,7 +340,9 @@
     if (k >= 0) g.scelti.splice(k, 1); else g.scelti.push(p);
     if (g.scelti.length === g.modo.length) {
       g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
-      impara(g.frase, g.esito);
+      g.prima = stati[g.frase];
+      g.verdetto = giusto => vota(g, g.esito && giusto);
+      vota(g, g.esito);
     }
     stage.classList.remove('nuova');
     draw();
@@ -357,12 +370,13 @@
   function progresso() {
     document.getElementById('padr').hidden = !modi;
     if (!modi) return;
-    const tutti = MODI.MODI, serie = m => padronanza[m.join(' ')], parole = a => new Set([].concat(...a)).size;
-    const imparati = tutti.filter(m => serie(m) >= PADRONE);
+    const tutti = MODI.MODI, stato = m => stati[m.join(' ')], oggi = RIPASSO.data(Date.now()), parole = a => new Set([].concat(...a)).size;
+    const imparato = m => !!stato(m) && stato(m).s >= RIPASSO.IMPARATO;
+    const imparati = tutti.filter(imparato);
     riquadri(document.getElementById('pNumeri'), [['modi di dire su ' + tutti.length, String(imparati.length)],
       ['parole su ' + parole(tutti), String(parole(imparati))],
-      ['in corso', String(tutti.filter(m => serie(m) > 0 && serie(m) < PADRONE).length)],
-      ['da ripassare', String(tutti.filter(m => serie(m) === 0).length)]]);
+      ['in corso', String(tutti.filter(m => stato(m) && !imparato(m)).length)],
+      ['da ripassare oggi', String(tutti.filter(m => stato(m) && stato(m).scade <= oggi).length)]]);
     document.getElementById('pBarra').style.width = 100 * imparati.length / tutti.length + '%';
     document.getElementById('pBarra').style.background = MB.COL.B;
   }
@@ -510,7 +524,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'gen.js', 'modi.js', 'catalogo.js', 'cards.js', 'render.js', 'voce.js', 'app.js'];
+    const FILES = ['index.html', 'gen.js', 'modi.js', 'ripasso.js', 'catalogo.js', 'cards.js', 'render.js', 'voce.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
