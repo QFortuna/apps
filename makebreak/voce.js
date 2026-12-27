@@ -34,7 +34,7 @@
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
     try {
       const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
-        body: JSON.stringify({ modo: g.frase, audio: await base64(blob) }) });
+        body: JSON.stringify({ modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
       if (r.ok) aggiorna(g, { fase: 'pronto', r: d });
       else aggiorna(g, { fase: 'pronto', errore: d.errore ? d.errore[0].toUpperCase() + d.errore.slice(1) + '.' : 'Errore.' });
