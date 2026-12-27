@@ -690,7 +690,7 @@
     }
 
     // Aggiornamenti automatici: confronta i file con quelli caricati all'avvio.
-    const FILES = ['index.html', 'unisci.js', 'conto.js', 'gen.js', 'modi.js', 'ripasso.js', 'catalogo.js', 'cards.js', 'render.js', 'spiegazioni.js', 'origini.js', 'voce.js', 'app.js'];
+    const FILES = ['index.html', 'unisci.js', 'conto.js', 'gen.js', 'modi.js', 'ripasso.js', 'catalogo.js', 'cards.js', 'render.js', 'spiegazioni.js', 'origini.js', 'libri.js', 'voce.js', 'app.js'];
     const impronta = () => Promise.all(FILES.map(f =>
       fetch(f, { cache: 'no-cache' }).then(r => r.text()))).then(t => t.join('\u0000'));
     let base = null, mostrato = false;
