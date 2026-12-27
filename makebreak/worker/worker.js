@@ -10,6 +10,7 @@ import { conto } from './conto.js';
 
 const ORIGINE = 'https://qfortuna.github.io';
 const GIUDICE = 'gemini-3.5-flash-lite';
+const ORECCHIO = 'gemini-3.1-flash-lite'; // trascrive solo se ElevenLabs non risponde
 const RISERVA = '@cf/mistralai/mistral-small-3.1-24b-instruct'; // se Gemini non risponde
 const AL_GIORNO = 500;          // richieste al giorno in tutto
 const A_INDIRIZZO = 200;        // per indirizzo IP (chi gioca sulla stessa rete lo condivide): tre giri da 60 carte
@@ -35,23 +36,41 @@ async function leggiElenco(base) {
   return (elenco = new Map(modi.map((m, i) => [m, significati[i] + (lunghe.has(m) ? '\nSpiegazione: ' + lunghe.get(m) : '')])));
 }
 
-// Voce -> testo: ElevenLabs Scribe, come nel quiz; se manca la chiave o non risponde, Whisper di Cloudflare.
+// Voce -> testo, nell'ordine scelto da Myroslav: Scribe v3, poi Scribe v2, poi Gemini 3.1 Flash-Lite.
+async function scribe(env, modello, audio, mime) {
+  const fd = new FormData();
+  fd.append('file', new Blob([Uint8Array.from(atob(audio), c => c.charCodeAt(0))], { type: mime }), 'voce');
+  fd.append('model_id', modello);
+  fd.append('language_code', 'ita');
+  fd.append('tag_audio_events', 'false');
+  fd.append('diarize', 'false');
+  const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': env.ELEVEN_KEY }, body: fd, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+  return (await r.json()).text || '';
+}
+
+async function ascoltaGemini(chiave, audio, mime) {
+  const tipo = mime.split(';')[0];
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + ORECCHIO + ':generateContent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chiave }, signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [
+      { text: 'Trascrivi parola per parola questo audio in italiano (chi parla può essere straniero). Non correggere niente, non tradurre. Rispondi solo con la trascrizione; se non c\u2019è parlato, non scrivere niente.' },
+      { inline_data: { mime_type: tipo === 'audio/mp4' ? 'audio/m4a' : tipo, data: audio } }] }], generationConfig: { temperature: 0 } }) });
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+  const c = (await r.json()).candidates;
+  if (!c || !c[0]) throw new Error('risposta vuota');
+  return (c[0].content && c[0].content.parts || []).map(p => p.text || '').join('').trim();
+}
+
 async function trascrivi(env, audio, mime) {
-  if (env.ELEVEN_KEY) {
-    try {
-      const fd = new FormData();
-      fd.append('file', new Blob([Uint8Array.from(atob(audio), c => c.charCodeAt(0))], { type: mime }), 'voce');
-      fd.append('model_id', 'scribe_v3');
-      fd.append('language_code', 'ita');
-      fd.append('tag_audio_events', 'false');
-      fd.append('diarize', 'false');
-      const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': env.ELEVEN_KEY }, body: fd });
-      if (!r.ok) throw new Error('ElevenLabs ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      return { motore: 'elevenlabs', testo: (await r.json()).text };
-    } catch (e) { console.error(e && e.message || e); }
+  const vie = [];
+  if (env.ELEVEN_KEY) for (const m of ['scribe_v3', 'scribe_v2']) vie.push([m, () => scribe(env, m, audio, mime)]);
+  for (const k of [env.GEMINI_KEY_FREE1, env.GEMINI_KEY_FREE2].filter(Boolean)) vie.push([ORECCHIO, () => ascoltaGemini(k, audio, mime)]);
+  for (const [motore, prova] of vie) {
+    try { return { motore, testo: await prova() }; }
+    catch (e) { console.error(motore, e && e.message || e); }
   }
-  const t = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, language: 'it', vad_filter: true });
-  return { motore: 'whisper', testo: t.text };
+  throw new Error('nessuna trascrizione disponibile');
 }
 
 const rispondi = (dati, status = 200) => new Response(JSON.stringify(dati), { status, headers: {
