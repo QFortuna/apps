@@ -29,6 +29,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select: none; -webkit-user-select: none; overscroll-behavior: none; text-transform: lowercase;
   }
+  button, input { font-family: inherit; }
   button { text-transform: inherit; font-weight: inherit; }
   #home h1 { text-transform: none; font-weight: 700; }
   #stage { flex: 1; min-height: 0; padding: 10px; cursor: pointer; }
@@ -106,12 +107,6 @@
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
   #voce { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 56px); transform: translateX(-50%); width: min(560px, 94vw); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5; text-transform: none; pointer-events: none; }
   #voce[hidden] { display: none; }
-  #voce > div { background: #f3e2c4; color: #3a2510; border-radius: 12px; padding: 8px 14px; font-size: 15px; line-height: 1.35; text-align: center; max-height: 40vh; overflow: auto; pointer-events: auto; box-shadow: 0 4px 14px #0006; }
-  #voce > div:empty { display: none; }
-  #voce p { margin: 3px 0; }
-  #voce .si { color: #0f7a3d; font-weight: 700; }
-  #voce .no { color: #c0182f; font-weight: 700; }
-  #voce .detto { opacity: .7; }
   #voce section { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 190px; padding: 8px 12px; border-radius: 14px; background: #f3e2c4; color: #3a2510; box-shadow: 0 4px 14px #0006; }
   #voce section[hidden] { display: none; }
   #voce section p { display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; margin: 0; }
@@ -119,24 +114,27 @@
   #voce section i { align-self: flex-start; height: 5px; width: 100%; border-radius: 3px; background: #26356b; }
   #voce section b { font: 700 14px "Google Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
-  #voce > div { user-select: text; -webkit-user-select: text; } /* parole evidenziabili (Readlang) */
   #voce nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   #voce button[hidden] { display: none; }
-  #voce .quasi { color: #a45a00; font-weight: 700; }
-  #scheda { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); text-transform: none; }
-  #scheda[hidden] { display: none; }
-  #scheda > div { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #f3e2c4; color: #3a2510; border-radius: 16px; padding: 20px; font-size: 17px; line-height: 1.45; user-select: text; -webkit-user-select: text; }
-  #scheda h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #14204a; }
-  #scheda .titoletto { margin: 14px 0 0; font-weight: 700; }
-  #scheda i { font-style: normal; margin-right: 8px; user-select: none; -webkit-user-select: none; }
-  #scheda h2 i { display: block; font-size: 44px; line-height: 1.2; margin: 0; }
-  #scheda ul { margin: 6px 0 16px; padding-left: 20px; }
-  #scheda li { margin-bottom: 6px; }
-  #scheda button { display: block; margin: 0 auto; border: 2px solid #26356b; border-radius: 24px; padding: 8px 26px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; }
+  /* esito e spiegazione: la stessa carta gialla, al posto dei cubetti, con testo grande */
+  #lettura { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px; display: flex; align-items: center; justify-content: center; z-index: 4; pointer-events: none; text-transform: none; }
+  #lettura[hidden] { display: none; }
+  #lettura > div { width: min(720px, 100%); min-height: min(260px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; pointer-events: auto; border: 12px solid #f4a24f; border-radius: 24px; background: radial-gradient(ellipse at 50% 40%, #fff3a6, #fbd65e 60%, #f2ae3f); color: #2b1a08; padding: 18px; font-size: 22px; font-weight: 400; line-height: 1.45; user-select: text; -webkit-user-select: text; box-shadow: 0 8px 14px #0007; }
+  #lettura p { margin: 0 0 12px; }
+  #lettura .si, #lettura .no, #lettura .quasi { font-size: 26px; font-weight: 700; }
+  #lettura .si { color: #0b6b33; }
+  #lettura .no { color: #b0102a; }
+  #lettura .quasi { color: #8a4600; }
+  #lettura .detto { opacity: .75; }
+  #lettura h2 { margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #14204a; }
+  #lettura .titoletto { margin: 20px 0 8px; font-weight: 700; }
+  #lettura i { font-style: normal; margin-right: 8px; user-select: none; -webkit-user-select: none; }
+  #lettura h2 i { display: block; font-size: 48px; line-height: 1.2; margin: 0; }
+  #lettura ul { margin: 0; padding-left: 22px; }
+  #lettura li { margin-bottom: 8px; }
   #voce button.registra { background: #e0262f; color: #fff; }
-  /* in verticale l'esito sta tra la carta e il pulsante (la carta si alza quanto serve); in orizzontale tutto va di lato */
-  @media (orientation: portrait) { #voce > div { max-height: 34vh; } }
-  @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } #voce > div { max-height: 65vh; } }
+  /* in orizzontale i pulsanti vanno di lato */
+  @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
   .nome { display: block; font-weight: 700; margin-bottom: 4px; }
@@ -190,17 +188,17 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=133"></script>
-  <script src="cards.js?v=133"></script>
-  <script src="render.js?v=133"></script>
-  <script src="gen.js?v=133"></script>
-  <script src="modi.js?v=133"></script>
-  <script src="ripasso.js?v=133"></script>
-  <script src="spiegazioni.js?v=133"></script>
-  <script src="origini.js?v=133"></script>
-  <script src="voce.js?v=133"></script>
-  <script src="unisci.js?v=133"></script>
-  <script src="conto.js?v=133"></script>
-  <script src="app.js?v=133"></script>
+  <script src="catalogo.js?v=134"></script>
+  <script src="cards.js?v=134"></script>
+  <script src="render.js?v=134"></script>
+  <script src="gen.js?v=134"></script>
+  <script src="modi.js?v=134"></script>
+  <script src="ripasso.js?v=134"></script>
+  <script src="spiegazioni.js?v=134"></script>
+  <script src="origini.js?v=134"></script>
+  <script src="voce.js?v=134"></script>
+  <script src="unisci.js?v=134"></script>
+  <script src="conto.js?v=134"></script>
+  <script src="app.js?v=134"></script>
 </body>
 </html>

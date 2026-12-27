@@ -44,69 +44,95 @@
     })();
   }
 
-  // Pulsante «Spiegazione» accanto al microfono, e la scheda con spiegazione ed esempi.
-  const fila = document.createElement('nav'), libro = document.createElement('button'), scheda = document.createElement('aside');
-  libro.type = 'button'; libro.textContent = '\uD83D\uDCD6 Spiegazione';
-  fila.append(pulsante, libro); box.appendChild(fila);
-  scheda.id = 'scheda'; scheda.hidden = true;
-  document.body.appendChild(scheda);
-  function chiudiScheda() {
-    if (scheda.hidden) return;
-    scheda.hidden = true;
-    // se il controllo è ancora in corso la pausa del cronometro la chiude lui
-    if (carta && carta.voce && carta.voce.fase !== 'controllo') finePausa();
-  }
-  function apriScheda(g) {
-    const s = window.SPIEGAZIONI && SPIEGAZIONI[g.frase];
-    if (!s) return;
-    if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
-    if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa };
-    const foglio = document.createElement('div'), titolo = document.createElement('h2'), chiudi = document.createElement('button'), esempi = document.createElement('ul');
-    titolo.textContent = g.frase;
-    s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
-    chiudi.type = 'button'; chiudi.textContent = 'Chiudi'; chiudi.addEventListener('click', chiudiScheda);
-    const o = (window.ORIGINI || {})[g.frase];
-    // l'emoji sta in un elemento a parte, fuori dal testo che Readlang o la selezione prendono
-    const segno = (el, e) => { const i = document.createElement('i'); i.textContent = e; i.setAttribute('aria-hidden', 'true'); el.prepend(i); return el; };
-    if (o) segno(titolo, o.emoji);
-    foglio.append(titolo, riga('', s.testo));
-    if (o) foglio.append(segno(riga('titoletto', 'Come si usa'), '🗣️'), riga('', o.uso), segno(riga('titoletto', 'Perché si dice così'), '🏛️'), riga('', o.origine));
-    foglio.append(segno(riga('titoletto', 'Esempi'), '✏️'), esempi, chiudi);
-    scheda.replaceChildren(foglio);
-    scheda.hidden = false;
-  }
-  // niente stopPropagation: i traduttori (Readlang) ascoltano i tocchi sulle parole a livello di documento
-  scheda.addEventListener('click', e => { if (e.target === scheda) chiudiScheda(); });
-  libro.addEventListener('click', e => { e.stopPropagation(); libro.blur(); if (carta) apriScheda(carta); });
+  // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
+  const fila = document.createElement('nav'), libro = document.createElement('button'), avanti = document.createElement('button');
+  libro.type = avanti.type = 'button'; avanti.textContent = 'Avanti \u25B6';
+  fila.append(pulsante, libro, avanti); box.appendChild(fila);
+  const lettura = document.createElement('aside');
+  lettura.id = 'lettura'; lettura.hidden = true;
+  lettura.appendChild(testo);
+  document.body.appendChild(lettura);
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
-  // In verticale la carta si alza quanto basta perché esito e pulsante non la coprano.
+  const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
+  function esito(v) {
+    if (v.errore) return [riga('no', v.errore)];
+    return [
+      riga(v.r.giusto ? 'si' : v.r.vicino ? 'quasi' : 'no', (v.r.giusto ? '\u2713 ' : v.r.vicino ? '\u2248 Quasi. ' : '\u2717 ') + v.r.motivo),
+      riga('', 'Significato: ' + v.r.significato),
+      riga('detto', 'Ho sentito: \u00AB' + v.r.testo + '\u00BB')];
+  }
+  function spiegazione(frase) {
+    const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase];
+    const titolo = document.createElement('h2'), esempi = document.createElement('ul');
+    titolo.textContent = frase;
+    s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
+    // l'emoji sta in un elemento a parte, fuori dal testo che Readlang o la selezione prendono
+    const segno = (el, e) => { const i = document.createElement('i'); i.textContent = e; i.setAttribute('aria-hidden', 'true'); el.prepend(i); return el; };
+    const righe = [o ? segno(titolo, o.emoji) : titolo, riga('', s.testo)];
+    if (o) righe.push(segno(riga('titoletto', 'Come si usa'), '\uD83D\uDDE3\uFE0F'), riga('', o.uso), segno(riga('titoletto', 'Perch\u00E9 si dice cos\u00EC'), '\uD83C\uDFDB\uFE0F'), riga('', o.origine));
+    righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
+    return righe;
+  }
+  // La carta che si legge: larga come il gioco, alta quanto serve, fin sopra i pulsanti (in orizzontale, accanto).
+  function misura() {
+    if (lettura.hidden) return;
+    const v = box.getBoundingClientRect(), piede = document.querySelector('footer').getBoundingClientRect();
+    const lato = innerWidth > innerHeight;
+    Object.assign(lettura.style, {
+      right: (lato ? innerWidth - v.left + 8 : 8) + 'px',
+      bottom: innerHeight - (lato ? piede.top : v.top) + 8 + 'px'
+    });
+  }
+  // In verticale la carta si alza quanto basta perché i pulsanti non la coprano.
   function spazio() {
+    misura();
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
     svg.style.translate = '';
+    svg.style.visibility = lettura.hidden ? '' : 'hidden'; // il testo sta al posto dei cubetti
     if (box.hidden || innerWidth > innerHeight || svg.style.rotate === '90deg') return;
     const c = svg.getBoundingClientRect(), v = box.getBoundingClientRect();
     const su = Math.min(c.bottom + 8 - v.top, c.top - 8);
     if (su > 0) svg.style.translate = '0 ' + -su + 'px';
   }
+  let mostrato = '';
   function disegna() {
     if (!carta) return;
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
+    const spiegabile = !!(window.SPIEGAZIONI && SPIEGAZIONI[carta.frase]);
     pulsante.disabled = v.fase === 'controllo' || v.fase === 'attesa';
     pulsante.classList.toggle('registra', v.fase === 'registra');
     pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
-      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.r ? 'Riprova' : 'Spiega il significato');
-    const righe = [];
-    if (v.errore) righe.push(riga('no', v.errore));
-    else if (v.r && v.fase === 'pronto') righe.push(
-      riga(v.r.giusto ? 'si' : v.r.vicino ? 'quasi' : 'no', (v.r.giusto ? '\u2713 ' : v.r.vicino ? '\u2248 Quasi. ' : '\u2717 ') + v.r.motivo),
-      riga('detto', 'Ho sentito: \u00AB' + v.r.testo + '\u00BB'),
-      riga('', 'Significato: ' + v.r.significato));
-    testo.replaceChildren(...righe);
+      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.r ? 'Riprova' : 'Spiega');
+    libro.hidden = !spiegabile;
+    libro.textContent = v.spiega ? '\u21A9 Indietro' : '\uD83D\uDCD6 Spiegazione';
+    // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
+    const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
+    const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo].join('|');
+    if (chiave !== mostrato || testo.carta !== carta) {
+      mostrato = chiave; testo.carta = carta;
+      testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? esito(v) : []));
+      testo.scrollTop = 0;
+    }
+    lettura.hidden = !vista;
     onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }
+  libro.addEventListener('click', e => {
+    e.stopPropagation(); libro.blur();
+    if (!carta) return;
+    const v = carta.voce;
+    if (v.spiega) { v.spiega = false; if (v.fase !== 'controllo') finePausa(); } // se il controllo è in corso la pausa la chiude lui
+    else {
+      if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
+      v.spiega = true;
+      if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; // il cronometro non conta la lettura
+    }
+    disegna();
+  });
+  // il tocco sul pulsante vale come un tocco sulla carta: si passa alla prossima
+  avanti.addEventListener('click', e => { e.stopPropagation(); avanti.blur(); document.getElementById('stage').click(); });
   function aggiorna(g, dati) {
     Object.assign(g.voce, { errore: '' }, dati);
     if (g === carta) disegna();
@@ -136,7 +162,7 @@
     let ctx = null;
     try { ctx = new Audio(); ctx.resume().catch(() => {}); } catch (e) {}
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
-    aggiorna(g, { fase: 'attesa', r: null });
+    aggiorna(g, { fase: 'attesa', r: null, spiega: false });
     let flusso;
     try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
@@ -182,6 +208,6 @@
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
       if (nuova) registra(g);
     },
-    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; scheda.hidden = true; }
+    nascondi() { ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; }
   };
 })();

@@ -139,7 +139,7 @@
         if (n >= 0) { // il numero del tocco, nell'angolo in alto a sinistra
           const [x, y] = P(b.x0, b.y0, b.z1);
           segno += `<circle cx="${(x + 3).toFixed(1)}" cy="${(y + 3).toFixed(1)}" r="10" fill="#fff" stroke="#14204a" stroke-width="1.5"/>` +
-            `<text x="${(x + 3).toFixed(1)}" y="${(y + 7.5).toFixed(1)}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" stroke="none" fill="#14204a">${n + 1}</text>`;
+            `<text x="${(x + 3).toFixed(1)}" y="${(y + 7.5).toFixed(1)}" text-anchor="middle" font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="13" stroke="none" fill="#14204a">${n + 1}</text>`;
         }
       }
       g += `<g stroke="#26356b" stroke-width="1.3" stroke-linejoin="round"${p === undefined ? '' : ` data-p="${p}"`}>` +
@@ -183,7 +183,7 @@
       <rect x="22" y="20" width="${W - 44}" height="${H - 40}" rx="8" fill="url(#${id})"/>
       <rect x="22" y="${GY}" width="${W - 44}" height="${H - 20 - GY}" fill="#f0b25f" opacity=".75"/>
       <line x1="22" y1="${GY}" x2="${W - 22}" y2="${GY}" stroke="#222" stroke-width="2"/>
-      <g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="#1f6fd6">
+      <g font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="30" fill="#1f6fd6">
         <text x="52" y="66">${card.d}</text><text x="${W - 70}" y="66">${card.d}</text></g>
       <clipPath id="${id}c"><rect x="0" y="0" width="${W}" height="${GY + 1}"/></clipPath>
       <g clip-path="url(#${id}c)">${barsSvg(boxes, gioco, card.r)}</g>${gioco ? sotto(gioco) : ''}</svg>`;
