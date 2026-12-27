@@ -57,10 +57,14 @@
   const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
   function esito(v) {
     if (v.errore) return [riga('no', v.errore)];
-    return [
-      riga(v.r.giusto ? 'si' : v.r.vicino ? 'quasi' : 'no', (v.r.giusto ? '\u2713 ' : v.r.vicino ? '\u2248 Quasi. ' : '\u2717 ') + v.r.motivo),
-      riga('', 'Significato: ' + v.r.significato),
-      riga('detto', 'Ho sentito: \u00AB' + v.r.testo + '\u00BB')];
+    // il significato fa da titolo (colore e segno dicono l'esito), poi quello che ho sentito, poi il perché
+    const r = v.r, titolo = document.createElement('h2'), segno = document.createElement('i');
+    titolo.className = r.giusto ? 'si' : r.vicino ? 'quasi' : 'no';
+    segno.textContent = r.giusto ? '\u2713' : r.vicino ? '\u2248' : '\u2717';
+    titolo.append(segno, r.significato.charAt(0).toUpperCase() + r.significato.slice(1));
+    return [riga('etichetta', 'significato'), titolo,
+      riga('detto', 'Ho sentito: \u00AB' + r.testo + '\u00BB'),
+      riga('', (r.vicino && !r.giusto ? 'Quasi. ' : '') + r.motivo)];
   }
   function spiegazione(frase) {
     const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase];
