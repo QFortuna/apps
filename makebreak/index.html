@@ -98,6 +98,8 @@
   .giro span:last-child { text-align: right; }
   .giro { display: grid; grid-template-columns: 76px 1fr 84px; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
+  #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  #padr .pista i { border: 0; }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
 #installa,#ios{bottom:70px}
 .flottante{position:fixed;left:50%;bottom:16px;max-width:92vw;transform:translateX(-50%);z-index:99;padding:12px 18px;border:0;border-radius:24px;background:#222;color:#fff;font:700 15px "Google Sans",system-ui,sans-serif;box-shadow:0 4px 14px #0006}
@@ -114,6 +116,12 @@
       <div class="dim">Tocca i cubetti nell'ordine delle parole.</div>
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
+      <div id="padr">
+        <h2>Il tuo progresso</h2>
+        <div class="numeri" id="pNumeri"></div>
+        <div class="pista"><i id="pBarra"></i></div>
+        <div class="dim">Imparato: giusto 3 volte di fila.</div>
+      </div>
       <h2 id="tTitolo"></h2>
       <div class="numeri" id="tNumeri"></div>
       <div class="dim" id="tNota"></div>
@@ -126,11 +134,11 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=116"></script>
-  <script src="cards.js?v=116"></script>
-  <script src="render.js?v=116"></script>
-  <script src="gen.js?v=116"></script>
-  <script src="modi.js?v=116"></script>
-  <script src="app.js?v=116"></script>
+  <script src="catalogo.js?v=117"></script>
+  <script src="cards.js?v=117"></script>
+  <script src="render.js?v=117"></script>
+  <script src="gen.js?v=117"></script>
+  <script src="modi.js?v=117"></script>
+  <script src="app.js?v=117"></script>
 </body>
 </html>
