@@ -1,6 +1,7 @@
 // Worker "makebreak-immagini": un'immagine mnemonica per i modi di dire, in uno stile a caso, con il voto.
-// Binding: AI (Workers AI), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql).
-// Il telefono manda solo il modo di dire: scena e stile stanno qui, nessuno può far disegnare altro.
+// Binding: AI (Workers AI), KV (le immagini), DB (D1 "makebreak"; tabelle in schema.sql), SCENA (servizio "makebreak", classe Scene).
+// Il telefono manda solo il modo di dire: scena e stile si decidono qui, nessuno può far disegnare altro.
+// Ogni volta la scena la inventa Gemini (Worker "makebreak", collegamento SCENA); quella di scene.js è la riserva.
 //   POST /scegli { modo, no: [id scartati] } -> { id } (o {})   e intanto ne prepara una nuova
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
@@ -38,19 +39,26 @@ async function conta(db, voce) {
 
 async function disegna(env, modo) {
   const { scene, stili } = await leggi(env.BASE);
-  // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile
+  const usate = (await env.DB.prepare('SELECT scena FROM immagini WHERE modo = ?1 AND scena IS NOT NULL ORDER BY quando DESC LIMIT 9').bind(modo).all()).results.map(r => r.scena);
+  // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile e la scena di riserva
   for (let giro = 0; giro < 2; giro++) {
     if (await conta(env.DB, new Date().toISOString().slice(0, 10) + '|img') > AL_GIORNO) return null;
     const stile = A_CASO(stili);
+    let scena = '';
+    if (!giro) {
+      try { scena = await env.SCENA.scena(modo, stile, [scene.get(modo), ...usate]); }
+      catch (e) { console.error(modo, e && e.message || e); }
+    }
+    scena = scena || scene.get(modo);
     try {
       const f = new FormData();
-      f.append('prompt', scene.get(modo) + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.');
+      f.append('prompt', scena.replace(/\.$/, '') + '. Rendered in this style: ' + stile + '. One clear focal action, bold readable composition. No text, no letters, no words, no captions, no logos.');
       f.append('width', '512'); f.append('height', '512');
       const q = new Response(f);
       const r = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: q.body, contentType: q.headers.get('content-type') } });
       const id = crypto.randomUUID();
       await env.KV.put(id, Uint8Array.from(atob(r.image), c => c.charCodeAt(0)));
-      await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, stile, new Date().toISOString()).run();
+      await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando, scena) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, modo, stile, new Date().toISOString(), scena).run();
       return id;
     } catch (e) { console.error(modo, stile, e && e.message || e); }
   }
