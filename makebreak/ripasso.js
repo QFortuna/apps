@@ -1,6 +1,7 @@
 // Ripasso a intervalli dei modi di dire, come in Anki: FSRS-5 con gli stessi pesi e la stessa memoria desiderata
-// (90%) dell'app Fortuna. Un voto per carta: giusto (3) o sbagliato (1). Lo stato di un modo di dire è
-// { s: stabilità in giorni, d: difficoltà, ultimo: 'AAAA-MM-GG', scade: 'AAAA-MM-GG' }; chi non è mai uscito non ha stato.
+// (90%) dell'app Fortuna. Un voto per carta, come i quattro tasti di Anki: 1 Ancora, 2 Difficile, 3 Normale, 4 Facile.
+// Lo stato di un modo di dire è { s: stabilità in giorni, d: difficoltà, ultimo: 'AAAA-MM-GG', scade: 'AAAA-MM-GG',
+// q: quando è stato dato il voto (ms) }; chi non è mai uscito non ha stato.
 (function (root) {
   const W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11,
     0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
@@ -17,18 +18,26 @@
   const tra = (da, a) => Math.round((Date.parse(a) - Date.parse(da)) / 86400e3);
   const piu = (giorno, n) => new Date(Date.parse(giorno) + n * 86400e3).toISOString().slice(0, 10);
 
-  // Una risposta: restituisce lo stato nuovo. Come in Fortuna (e in Anki), una risposta giusta data prima
-  // della scadenza non sposta niente; uno sbaglio conta sempre.
-  function rispondi(prima, giusto, oggi) {
-    const g = giusto ? 3 : 1;
-    if (prima && giusto && prima.scade > oggi) return prima;
+  // Il voto, da ordine delle parole (vero o falso) e giudizio sul significato detto a voce: { giusto, vicino },
+  // oppure niente se non si è risposto o il controllo non è riuscito (allora decide solo l'ordine).
+  // Il significato pesa di più: le parole sono già scritte sui cubetti.
+  function voto(ordine, detto, veloce) {
+    if (!detto) return ordine ? 3 : 1;
+    if (detto.giusto) return !ordine ? 2 : veloce ? 4 : 3;
+    return detto.vicino && ordine ? 2 : 1;
+  }
+
+  // Una risposta col voto g: restituisce lo stato nuovo. Come in Fortuna, prima della scadenza non sposta niente;
+  // «Ancora» conta sempre.
+  function rispondi(prima, g, oggi) {
+    if (prima && g > 1 && prima.scade > oggi) return prima;
     let s, d;
     if (!prima) { s = W[g - 1]; d = d0(g); }
     else {
       const t = Math.max(0, tra(prima.ultimo, oggi)), r = Math.pow(1 + FACTOR * t / prima.s, DECAY);
       if (g === 1) s = Math.min(prima.s, W[11] * Math.pow(prima.d, -W[12]) * (Math.pow(prima.s + 1, W[13]) - 1) * Math.exp(W[14] * (1 - r)));
       else if (t === 0) s = prima.s * Math.exp(W[17] * (g - 3 + W[18]));
-      else s = prima.s * (1 + Math.exp(W[8]) * (11 - prima.d) * Math.pow(prima.s, -W[9]) * (Math.exp(W[10] * (1 - r)) - 1));
+      else s = prima.s * (1 + Math.exp(W[8]) * (11 - prima.d) * Math.pow(prima.s, -W[9]) * (Math.exp(W[10] * (1 - r)) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1));
       d = limita(W[7] * d0(4) + (1 - W[7]) * (prima.d - W[6] * (g - 3) * (10 - prima.d) / 9), 1, 10);
     }
     s = Math.max(0.1, s);
@@ -56,6 +65,6 @@
     return stati;
   }
 
-  const api = { IMPARATO, data, rispondi, scegli, daSerie };
+  const api = { IMPARATO, data, voto, rispondi, scegli, daSerie };
   if (typeof module !== 'undefined') module.exports = api; else root.RIPASSO = api;
 })(typeof window !== 'undefined' ? window : globalThis);

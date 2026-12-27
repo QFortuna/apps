@@ -47,8 +47,12 @@
   })();
   // Il voto di una carta si calcola sempre dallo stato di prima (g.prima): il giudizio sul significato, che arriva
   // dopo l'ordine delle parole, lo sostituisce invece di contare come una seconda risposta.
-  function vota(g, giusto) {
-    stati[g.frase] = RIPASSO.rispondi(g.prima, giusto, RIPASSO.data(Date.now()));
+  // q (l'ora del voto) serve a unisci.js: il voto finale vale anche se è più generoso di quello provvisorio.
+  const VELOCE = 15000; // ms per comporre la frase e dire il significato, senza le attese del controllo: «Facile»
+  function vota(g, voto) {
+    const nuovo = RIPASSO.rispondi(g.prima, voto, RIPASSO.data(Date.now()));
+    if (nuovo === stati[g.frase]) return;
+    stati[g.frase] = Object.assign({}, nuovo, { q: Date.now() });
     try { localStorage.setItem(KEY_STATI, JSON.stringify(stati)); } catch (e) {}
     conto.salva();
   }
@@ -154,11 +158,12 @@
   function voce() {
     const g = giochi && giochi[cur];
     if (!g) return VOCE.nascondi();
-    if (g.esito === null) return VOCE.ordine(g, testo => {
+    if (g.esito === null) g.visto = g.visto || Date.now();
+    if (g.esito === null) return VOCE.ordine(g, (testo, quando) => {
       const posti = giochi && giochi[cur] === g && g.esito === null && MODI.ordine(g.modo, g.parole, testo);
       if (!posti) return false;
       g.scelti = posti; g.aiuto = false;
-      composta(g);
+      composta(g, quando);
       stage.classList.remove('nuova'); draw();
       return true;
     });
@@ -444,11 +449,14 @@
   // Gioco dei modi di dire: si toccano i cubetti nell'ordine delle parole. Un secondo tocco toglie la parola.
   // Detta l'ultima, si vede se è giusto; il tocco dopo porta alla carta seguente.
   // Frase composta, con i tocchi o a voce.
-  function composta(g) {
+  // quando = l'istante in cui si è finito di dire la frase (senza l'attesa della trascrizione).
+  function composta(g, quando) {
+    const tempo = (quando || Date.now()) - g.visto;
     g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
     g.prima = stati[g.frase];
-    g.verdetto = giusto => vota(g, g.esito && giusto);
-    vota(g, g.esito);
+    // ms = quanto è durata la spiegazione detta
+    g.verdetto = (detto, ms) => vota(g, RIPASSO.voto(g.esito, detto, tempo + ms <= VELOCE));
+    vota(g, RIPASSO.voto(g.esito));
   }
   function tocco(el) {
     const g = giochi[cur];

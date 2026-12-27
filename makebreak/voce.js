@@ -149,7 +149,7 @@
     Object.assign(g.frase_voce, { fase, avviso: testo || '' });
     if (g === carta && inOrdine()) disegnaOrdine();
   }
-  async function mandaFrase(g, blob, giro) {
+  async function mandaFrase(g, blob, giro, finito) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
     let testo = 'Non ho capito: riprova o tocca i cubetti.';
     try {
@@ -157,7 +157,7 @@
         body: JSON.stringify({ solo: 'frase', modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
       if (giro !== g.frase_voce.giro) return; // intanto si è toccato un cubetto
-      if (r.ok && g === carta && prova(d.testo)) return;
+      if (r.ok && g === carta && prova(d.testo, finito)) return;
       if (!r.ok && r.status !== 422) testo = 'La voce ora non funziona: tocca i cubetti.';
     } catch (e) { testo = 'La voce ora non funziona: tocca i cubetti.'; }
     finally { clearTimeout(timer); }
@@ -182,7 +182,7 @@
       chiudi();
       // tocco arrivato prima, oppure silenzio: non si manda niente
       if (r.annullata || (r.misurato && r.picco < 0.03)) return stato(g, 'pronto');
-      mandaFrase(g, new Blob(pezzi, { type: rec.mimeType }), giro);
+      mandaFrase(g, new Blob(pezzi, { type: rec.mimeType }), giro, r.parlato || Date.now());
     };
     rec.start();
     stato(g, 'registra');
@@ -358,13 +358,13 @@
   const base64 = blob => new Promise((si, no) => {
     const f = new FileReader(); f.onload = () => si(String(f.result).split(',')[1] || ''); f.onerror = no; f.readAsDataURL(blob);
   });
-  async function manda(g, blob) {
+  async function manda(g, blob, durata) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
     try {
       const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
         body: JSON.stringify({ modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
-      if (r.ok) { if (g.verdetto) g.verdetto(!!d.giusto); aggiorna(g, { fase: 'pronto', r: d }); } // il giudizio conta per il ripasso, «quasi» come sbaglio
+      if (r.ok) { if (g.verdetto) g.verdetto(d, durata); aggiorna(g, { fase: 'pronto', r: d }); } // il giudizio conta per il ripasso
       else aggiorna(g, { fase: 'pronto', errore: d.errore ? d.errore[0].toUpperCase() + d.errore.slice(1) + '.' : 'Errore.' });
     } catch (e) {
       aggiorna(g, { fase: 'pronto', errore: navigator.onLine ? 'Il controllo non risponde, riprova.' : 'Serve internet.' });
@@ -395,7 +395,7 @@
       if (r.annullata) aggiorna(g, { fase: 'pronto' });
       // nessun suono: inutile mandarlo (e pagare la trascrizione)
       else if (r.misurato && r.picco < 0.01) aggiorna(g, { fase: 'pronto', errore: 'Non ho sentito niente.' });
-      else await manda(g, new Blob(pezzi, { type: rec.mimeType }));
+      else await manda(g, new Blob(pezzi, { type: rec.mimeType }), (r.parlato || Date.now()) - r.inizio);
       fine();
     };
     rec.start();
