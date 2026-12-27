@@ -17,7 +17,7 @@
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
   // The button opens the settings. With the idioms game on it shows the best finished idioms run, otherwise
   // the last finished run of the figures game of at least MIN_RUN seconds.
-  const SOGLIA = 10; // the statistics count runs of at least 10 cards, in steps of 10
+  const SOGLIA = 20; // the statistics count runs of at least 20 cards, in steps of 20
   const MIN_RUN = 300, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
@@ -336,7 +336,9 @@
     const tutte = archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= SOGLIA), buoni = modi ? tutte.filter(finita) : piene();
     document.getElementById('tTitolo').textContent = (modi ? 'Con i' : 'Senza') + ' modi di dire, tutte le ' + CARDS.length + ' carte';
     document.getElementById('tNota').textContent = modi ? 'Ultimo e migliore: giri completi, anche con errori.' : 'Ultimo e migliore: solo giri completi di almeno 5 minuti.';
-    const carte = tutte.reduce((n, r) => n + r.c.length, 0), secondi = tutte.reduce((n, r) => n + r.c.reduce((s, c) => s + c[1], 0), 0);
+    // i secondi a carta si contano solo sui blocchi interi di 20 carte (di un giro di 34 le prime 20)
+    const contate = [].concat(...tutte.map(r => r.c.slice(0, r.c.length - r.c.length % SOGLIA)));
+    const carte = contate.length, secondi = contate.reduce((s, c) => s + c[1], 0);
     riquadri(document.getElementById('tNumeri'), [['ultimo', buoni.length ? fmt(buoni[buoni.length - 1].t) : '\u2014'],
       ['migliore', buoni.length ? fmt(piuVeloce(buoni)) : '\u2014'], ['giri finiti', String(tutte.filter(finita).length)],
       ['secondi a carta', carte ? (secondi / carte).toFixed(1) : '\u2014']]);
@@ -349,7 +351,7 @@
       return riga;
     }));
     if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro di almeno ' + SOGLIA + ' carte.';
-    // il tempo dell'ultimo giro a 10, 20, 30... carte
+    // il tempo dell'ultimo giro a 20, 40, 60 carte
     const ultimo = tutte[tutte.length - 1], passi = [];
     let somma = 0;
     if (ultimo) ultimo.c.forEach(([, s], i) => { somma += s; if ((i + 1) % SOGLIA === 0) passi.push([(i + 1) + ' carte', fmt(somma)]); });
