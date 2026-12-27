@@ -31,11 +31,13 @@
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
-  const piene = () => archivio[KEY].filter(x => finita(x) && x.t >= MIN_RUN);
+  // Le statistiche guardano solo gli ultimi 7 giri (di almeno SOGLIA carte) del gioco acceso.
+  const ultimiGiri = () => archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= SOGLIA).slice(-7);
+  const completi = a => a.filter(r => finita(r) && (modi || r.t >= MIN_RUN));
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
-    const r = piene().pop();
-    orologio.textContent = fmt(modi ? piuVeloce(archivio[KEY_MODI].filter(finita)) : r ? r.t : 0);
+    const r = completi(ultimiGiri());
+    orologio.textContent = fmt(modi ? piuVeloce(r) : r.length ? r[r.length - 1].t : 0);
   }
   function salva() {
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
@@ -326,10 +328,21 @@
   document.getElementById('sLibere').addEventListener('click', () => { libere = !libere; scrivi('mb-libere', libere); interruttori(); });
 
   const nodo = (tag, classe, testo) => { const e = document.createElement(tag); e.className = classe; if (testo !== undefined) e.textContent = testo; return e; };
-  // Gli ultimi 7 giri del gioco acceso (quelli di almeno SOGLIA carte): quando, quanto, e una barra per confrontarli.
+  function riquadri(dove, coppie) {
+    dove.replaceChildren(...coppie.map(([nome, valore]) => {
+      const q = nodo('div', 'numero'); q.append(nodo('strong', '', valore), nodo('span', '', nome)); return q;
+    }));
+  }
+  // I numeri e l'elenco vengono dagli stessi 7 giri: quando, quanto, e una barra per confrontarli.
   function statistiche() {
     document.getElementById('tTitolo').textContent = 'Ultimi 7 giri, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
-    const ultimi = archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= SOGLIA).slice(-7).reverse();
+    const sette = ultimiGiri(), buoni = completi(sette), ultimi = sette.slice().reverse();
+    // i secondi a carta si contano solo sui blocchi interi di 20 carte (di un giro di 34 le prime 20)
+    const contate = [].concat(...sette.map(r => r.c.slice(0, r.c.length - r.c.length % SOGLIA)));
+    riquadri(document.getElementById('tNumeri'), [['media', buoni.length ? fmt(Math.round(buoni.reduce((s, r) => s + r.t, 0) / buoni.length)) : '\u2014'],
+      ['ultimo', buoni.length ? fmt(buoni[buoni.length - 1].t) : '\u2014'], ['migliore', buoni.length ? fmt(piuVeloce(buoni)) : '\u2014'],
+      ['secondi a carta', contate.length ? (contate.reduce((s, c) => s + c[1], 0) / contate.length).toFixed(1) : '\u2014']]);
+    document.getElementById('tNota').textContent = modi ? 'Media, ultimo e migliore: giri completi, anche con errori.' : 'Media, ultimo e migliore: solo giri completi di almeno 5 minuti.';
     const lungo = Math.max(1, ...ultimi.map(r => r.t));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');

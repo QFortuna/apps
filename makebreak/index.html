@@ -91,6 +91,10 @@
   .cubetto { display: flex; justify-content: space-between; align-items: center; width: calc(100% - 12px); padding: 12px 16px; margin: 0 0 12px; border: 2px solid #26356b; font: inherit; font-weight: 700; text-transform: none; cursor: pointer; background: #e6e9f6; color: #14204a; box-shadow: 1px 1px 0 #f4f5fc, 2px 2px 0 #f4f5fc, 3px 3px 0 #f4f5fc, 4px 4px 0 #f4f5fc, 5px 5px 0 #f4f5fc, 6px 6px 0 #f4f5fc, 7px 7px 0 #f4f5fc, 8px 8px 0 #26356b; }
   .cubetto[aria-pressed="true"] { background: #8dc63f; box-shadow: 1px 1px 0 #add577, 2px 2px 0 #add577, 3px 3px 0 #add577, 4px 4px 0 #add577, 5px 5px 0 #add577, 6px 6px 0 #add577, 7px 7px 0 #add577, 8px 8px 0 #26356b; }
   .cubetto:active { transform: translate(3px, 3px); }
+  .numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .numero { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .numero strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .numero span { color: var(--dim); font-size: 13px; }
   .giro { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
   body.impostazioni #home, body.impostazioni #stage { display: none; }
@@ -110,6 +114,8 @@
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
       <h2 id="tTitolo"></h2>
+      <div class="numeri" id="tNumeri"></div>
+      <div class="dim" id="tNota"></div>
       <div id="giri"></div>
     </div>
   </section>
@@ -119,11 +125,11 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=114"></script>
-  <script src="cards.js?v=114"></script>
-  <script src="render.js?v=114"></script>
-  <script src="gen.js?v=114"></script>
-  <script src="modi.js?v=114"></script>
-  <script src="app.js?v=114"></script>
+  <script src="catalogo.js?v=115"></script>
+  <script src="cards.js?v=115"></script>
+  <script src="render.js?v=115"></script>
+  <script src="gen.js?v=115"></script>
+  <script src="modi.js?v=115"></script>
+  <script src="app.js?v=115"></script>
 </body>
 </html>
