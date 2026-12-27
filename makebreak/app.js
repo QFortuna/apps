@@ -15,7 +15,8 @@
   // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
-  // The button shows the last finished run of the figures game of at least MIN_RUN seconds; it opens the settings.
+  // The button opens the settings. With the idioms game on it shows the best finished idioms run, otherwise
+  // the last finished run of the figures game of at least MIN_RUN seconds.
   const MIN_RUN = 300, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
@@ -24,14 +25,16 @@
   const finita = r => r.c.length >= CARDS.length;
   const due = n => String(n).padStart(2, '0');
   const fmt = sec => { const t = Math.round(sec); return due(Math.floor(t / 60)) + ':' + due(t % 60); }; // minutes:seconds
-  const dataOra = iso => { const d = new Date(iso); return due(d.getDate()) + '.' + due(d.getMonth() + 1) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
+  const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+  const dataOra = iso => { const d = new Date(iso); return GIORNI[d.getDay()] + ' ' + due(d.getDate()) + '.' + due(d.getMonth() + 1) + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()); };
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
   const piene = () => archivio[KEY].filter(x => finita(x) && x.t >= MIN_RUN);
+  const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
     const r = piene().pop();
-    orologio.textContent = fmt(r ? r.t : 0);
+    orologio.textContent = fmt(modi ? piuVeloce(archivio[KEY_MODI].filter(finita)) : r ? r.t : 0);
   }
   function salva() {
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
@@ -318,7 +321,7 @@
   }
   function interruttori() { cubetto('sModi', modi, 'acceso', 'spento'); cubetto('sLibere', libere, 'accesa', 'spenta'); }
   const scrivi = (k, v) => { try { localStorage.setItem(k, v ? 'si' : 'no'); } catch (e) {} };
-  document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); interruttori(); });
+  document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); interruttori(); statistiche(); aggiornaTempo(); });
   document.getElementById('sLibere').addEventListener('click', () => { libere = !libere; scrivi('mb-libere', libere); interruttori(); });
 
   const nodo = (tag, classe, testo) => { const e = document.createElement(tag); e.className = classe; if (testo !== undefined) e.textContent = testo; return e; };
@@ -327,13 +330,14 @@
       const q = nodo('div', 'numero'); q.append(nodo('strong', '', valore), nodo('span', '', nome)); return q;
     }));
   }
+  // Solo il gioco acceso: con i modi di dire i suoi giri, altrimenti quelli delle figure.
   function statistiche() {
-    const ultimo = a => a.length ? fmt(a[a.length - 1].t) : '\u2014';
-    const migliore = a => a.length ? fmt(Math.min(...a.map(r => r.t))) : '\u2014';
-    const m = archivio[KEY_MODI].filter(finita), f = piene(), tutte = archivio[KEY];
-    riquadri(document.getElementById('tModi'), [['ultimo', ultimo(m)], ['migliore', migliore(m)]]);
+    const tutte = archivio[modi ? KEY_MODI : KEY], buoni = modi ? tutte.filter(finita) : piene();
+    document.getElementById('tTitolo').textContent = (modi ? 'Con i' : 'Senza') + ' modi di dire, tutte le ' + CARDS.length + ' carte';
+    document.getElementById('tNota').textContent = modi ? 'Ultimo e migliore: giri completi, anche con errori.' : 'Ultimo e migliore: solo giri completi di almeno 5 minuti.';
     const carte = tutte.reduce((n, r) => n + r.c.length, 0), secondi = tutte.reduce((n, r) => n + r.c.reduce((s, c) => s + c[1], 0), 0);
-    riquadri(document.getElementById('tFigure'), [['ultimo', ultimo(f)], ['migliore', migliore(f)], ['giri finiti', String(tutte.filter(finita).length)],
+    riquadri(document.getElementById('tNumeri'), [['ultimo', buoni.length ? fmt(buoni[buoni.length - 1].t) : '\u2014'],
+      ['migliore', buoni.length ? fmt(piuVeloce(buoni)) : '\u2014'], ['giri finiti', String(tutte.filter(finita).length)],
       ['secondi a carta', carte ? (secondi / carte).toFixed(1) : '\u2014']]);
     const ultimi = tutte.slice(-10).reverse(), lungo = Math.max(1, ...ultimi.map(r => r.t)), colori = ['R', 'O', 'Y', 'G', 'B', 'V', 'N'];
     document.getElementById('giri').replaceChildren(...ultimi.map((r, i) => {
