@@ -66,9 +66,12 @@
     s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
     chiudi.type = 'button'; chiudi.textContent = 'Chiudi'; chiudi.addEventListener('click', chiudiScheda);
     const o = (window.ORIGINI || {})[g.frase];
+    // l'emoji sta in un elemento a parte, fuori dal testo che Readlang o la selezione prendono
+    const segno = (el, e) => { const i = document.createElement('i'); i.textContent = e; i.setAttribute('aria-hidden', 'true'); el.prepend(i); return el; };
+    if (o) segno(titolo, o.emoji);
     foglio.append(titolo, riga('', s.testo));
-    if (o) foglio.append(riga('titoletto', 'Come si usa'), riga('', o.uso), riga('titoletto', 'Perché si dice così'), riga('', o.origine));
-    foglio.append(riga('titoletto', 'Esempi'), esempi, chiudi);
+    if (o) foglio.append(segno(riga('titoletto', 'Come si usa'), '🗣️'), riga('', o.uso), segno(riga('titoletto', 'Perché si dice così'), '🏛️'), riga('', o.origine));
+    foglio.append(segno(riga('titoletto', 'Esempi'), '✏️'), esempi, chiudi);
     scheda.replaceChildren(foglio);
     scheda.hidden = false;
   }
