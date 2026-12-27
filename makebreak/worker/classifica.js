@@ -1,7 +1,10 @@
 // Classifica: /classifica sullo stesso Worker "makebreak". Tabelle in schema.sql (binding DB).
 // GET  ?gioco=figure|modi&id=...  -> { righe: i 10 migliori (uno per telefono), storico: chi ha battuto il record }
-// POST { id, nome, gioco, giri: [{ d, t, giuste }] }; nome vuoto = togliti dalla classifica.
-// Il codice "id" del telefono non viene mai restituito. I tempi li dichiara il telefono: non sono verificabili.
+// POST { sessione, nome, gioco, giri: [{ d, t, giuste }] }; nome vuoto = togliti dalla classifica.
+// Compare solo chi è entrato con Google (vedi conto.js); le righe più vecchie, senza account, restano ma non si vedono.
+// Il codice "id" dell'account non viene mai restituito. I tempi li dichiara il telefono: non sono verificabili.
+
+import { idDiSessione } from './conto.js';
 
 const GIOCHI = ['figure', 'modi'], MIN_T = 180; // contano le prime 30 carte, mai sotto i 3 minuti
 const MAX_GIRI = 200, MAX_GIOCATORI = 1000, CARTE = 30;
@@ -26,7 +29,7 @@ export async function classifica(req, env, rispondi) {
   if (req.method === 'GET') {
     const q = new URL(req.url).searchParams, gioco = q.get('gioco');
     if (!GIOCHI.includes(gioco)) return rispondi({ errore: 'richiesta non valida' }, 400);
-    const { results } = await env.DB.prepare('SELECT g.id, p.nome, g.d, g.t, g.giuste FROM giri g JOIN giocatori p ON p.id = g.id WHERE g.gioco = ?1 ORDER BY g.d').bind(gioco).all();
+    const { results } = await env.DB.prepare('SELECT g.id, p.nome, g.d, g.t, g.giuste FROM giri g JOIN giocatori p ON p.id = g.id JOIN conti c ON c.id = g.id WHERE g.gioco = ?1 ORDER BY g.d').bind(gioco).all();
     return rispondi(classificaDa(results, q.get('id')));
   }
   let dati;
@@ -35,14 +38,14 @@ export async function classifica(req, env, rispondi) {
     if (corpo.length > 30000) return rispondi({ errore: 'troppi dati' }, 413);
     dati = JSON.parse(corpo);
   } catch (e) { return rispondi({ errore: 'richiesta non valida' }, 400); }
-  const id = String(dati?.id || '');
   const nome = String(dati?.nome ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 16);
-  if (!/^[0-9a-f]{32}$/.test(id)) return rispondi({ errore: 'richiesta non valida' }, 400);
+  const id = await idDiSessione(env.DB, dati?.sessione);
+  if (!id) return rispondi({ errore: 'entra con Google' }, 401);
   if (!nome) {
     await env.DB.batch([env.DB.prepare('DELETE FROM giri WHERE id = ?1').bind(id), env.DB.prepare('DELETE FROM giocatori WHERE id = ?1').bind(id)]);
     return rispondi({ ok: true });
   }
-  const c = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(id = ?1) AS io FROM giocatori').bind(id).first();
+  const c = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(id = ?1) AS io FROM giocatori WHERE id = ?1 OR id IN (SELECT id FROM conti)').bind(id).first();
   if (!c.io && c.n >= MAX_GIOCATORI) return rispondi({ errore: 'classifica piena' }, 429);
   const lavori = [env.DB.prepare('INSERT INTO giocatori (id, nome) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET nome = ?2').bind(id, nome)];
   const gioco = dati.gioco;
