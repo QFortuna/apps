@@ -503,7 +503,9 @@
     const tutti = MODI.MODI, stato = m => stati[m.join(' ')], oggi = RIPASSO.data(Date.now()), parole = a => new Set([].concat(...a)).size;
     const imparato = m => !!stato(m) && stato(m).s >= RIPASSO.IMPARATO;
     const imparati = tutti.filter(imparato);
-    document.getElementById('finiti').hidden = imparati.length < tutti.length;
+    // l'invito a chiederne di nuovi compare già a metà; il testo cambia quando sono finiti
+    document.getElementById('finiti').hidden = imparati.length < tutti.length / 2;
+    document.querySelector('#finiti b').textContent = imparati.length < tutti.length ? 'Sei a metà dei modi di dire!' : 'I modi di dire sono finiti: li sai tutti!';
     riquadri(document.getElementById('pNumeri'), [['modi di dire che sai bene', Math.floor(100 * imparati.length / tutti.length) + '%'],
       ['imparati su ' + tutti.length, String(imparati.length)],
       ['parole su ' + parole(tutti), String(parole(imparati))],
