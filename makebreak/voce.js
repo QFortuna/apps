@@ -64,7 +64,10 @@
   libro.type = avanti.type = 'button'; avanti.textContent = 'Avanti \u25B6';
   const nei = document.createElement('a');
   nei.target = '_blank'; nei.rel = 'noopener'; nei.textContent = '\uD83D\uDCDA Nei libri';
-  fila.append(pulsante, libro, nei, avanti); box.appendChild(fila);
+  // chi vuole leggere altro sul significato lo cerca in Google
+  const cerca = document.createElement('a');
+  cerca.target = '_blank'; cerca.rel = 'noopener'; cerca.textContent = '\uD83D\uDD0E Google';
+  fila.append(pulsante, libro, nei, cerca, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;
   const alto = document.createElement('div'), sotto = document.createElement('div');
@@ -131,7 +134,7 @@
   const inOrdine = () => !!carta && carta.esito === null;
   function disegnaOrdine() {
     const v = carta.frase_voce;
-    libro.hidden = nei.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
+    libro.hidden = nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
     pulsante.hidden = !microfono;
     pulsante.disabled = v.fase === 'controllo' || v.fase === 'attesa';
     pulsante.classList.toggle('registra', v.fase === 'registra');
@@ -304,6 +307,8 @@
     // mai prima della risposta: la ricerca svela il modo di dire
     nei.hidden = !(v.r || v.spiega);
     nei.href = LIBRI.indirizzo(carta.frase);
+    cerca.hidden = nei.hidden;
+    cerca.href = 'https://www.google.com/search?hl=it&q=' + encodeURIComponent('"' + carta.frase + '" significato');
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
     const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
     const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo + carta.scelti].join('|');
@@ -338,10 +343,10 @@
     disegna();
   });
   // si legge in un'altra scheda: il cronometro si ferma finché non si passa avanti
-  nei.addEventListener('click', e => {
-    e.stopPropagation(); nei.blur();
+  [nei, cerca].forEach(a => a.addEventListener('click', e => {
+    e.stopPropagation(); a.blur();
     if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa };
-  });
+  }));
   // il tocco sul pulsante vale come un tocco sulla carta: si passa alla prossima
   // il pulsante «Avanti» salta sempre, anche mentre si ascolta o si controlla
   avanti.addEventListener('click', e => { e.stopPropagation(); avanti.blur(); salta = true; document.getElementById('stage').click(); salta = false; });
