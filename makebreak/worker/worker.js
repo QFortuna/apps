@@ -1,4 +1,4 @@
-// Worker "makebreak": classifica (/classifica, vedi classifica.js) e, per il resto, ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
+// Worker "makebreak": classifica (/classifica, vedi classifica.js), conto Google (/conto, vedi conto.js) e, per il resto, ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
 // Binding: AI (Workers AI), DB (D1). L'audio non viene salvato; in D1 restano testo ed esito.
 // Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2: li mette il workflow "Make n Break keys" di QFortuna/userscripts
 // (stesse chiavi del quiz). Le chiavi stanno solo qui, mai nell'app.
@@ -6,6 +6,7 @@
 // Variabile BASE: cartella pubblica da cui si leggono modi.js, significati.js e spiegazioni.js.
 
 import { classifica } from './classifica.js';
+import { conto } from './conto.js';
 
 const ORIGINE = 'https://qfortuna.github.io';
 const GIUDICE = 'gemini-3.5-flash-lite';
@@ -118,6 +119,10 @@ export default {
     if (new URL(req.url).pathname === '/classifica' && ['GET', 'POST'].includes(req.method) && req.headers.get('origin') === ORIGINE) {
       try { return await classifica(req, env, rispondi); }
       catch (e) { console.error(e && e.stack || e); return rispondi({ errore: 'classifica non disponibile' }, 502); }
+    }
+    if (new URL(req.url).pathname === '/conto' && req.method === 'POST' && req.headers.get('origin') === ORIGINE) {
+      try { return await conto(req, env, rispondi); }
+      catch (e) { console.error(e && e.stack || e); return rispondi({ errore: 'account non disponibile' }, 502); }
     }
     if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
     let dati;
