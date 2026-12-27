@@ -133,7 +133,7 @@
     return scelti.map((modo, i) => {
       const frase = modo.join(' '), bars = CATALOGO[frase].split('; '), cat = GRAM.TAG[MODI.MODI.indexOf(modo)];
       // tutta bianca: variante() la specchia soltanto, i colori vengono dalla grammatica
-      const card = variante({ id: String(i + 1), d: modo.length <= 3 ? 1 : modo.length <= 5 ? 2 : 3,
+      const card = variante({ id: String(i + 1), d: '', // senza i numeri di difficoltà negli angoli
         r: bars.map(b => 'W' + b.slice(1)).join('; ') });
       const coppie = bars.map((_, j) => modo[j] ? [modo[j], cat[j]] : ['', '']); // blocchi in più: vuoti
       const posti = () => coppie.map(c => c[0]);
