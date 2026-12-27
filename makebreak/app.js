@@ -39,6 +39,13 @@
     const r = completi(ultimiGiri());
     orologio.textContent = fmt(modi ? piuVeloce(r) : r.length ? r[r.length - 1].t : 0);
   }
+  // Progresso nei modi di dire: risposte giuste di fila per ciascuno, contate da sempre (non solo gli ultimi 7 giri).
+  const KEY_PADR = 'mb-padronanza', PADRONE = 3;
+  const padronanza = (() => { try { return JSON.parse(localStorage.getItem(KEY_PADR)) || {}; } catch (e) { return {}; } })();
+  function impara(frase, giusto) {
+    padronanza[frase] = giusto ? (padronanza[frase] || 0) + 1 : 0;
+    try { localStorage.setItem(KEY_PADR, JSON.stringify(padronanza)); } catch (e) {}
+  }
   function salva() {
     run.t = Math.round((Date.now() - tStart) / 100) / 10;
     try { localStorage.setItem(chiave, JSON.stringify(archivio[chiave])); } catch (e) {}
@@ -309,7 +316,10 @@
     if (!b) return;
     const p = +b.getAttribute('data-p'), k = g.scelti.indexOf(p);
     if (k >= 0) g.scelti.splice(k, 1); else g.scelti.push(p);
-    if (g.scelti.length === g.modo.length) g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
+    if (g.scelti.length === g.modo.length) {
+      g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
+      impara(g.frase, g.esito);
+    }
     stage.classList.remove('nuova');
     draw();
   }
@@ -333,8 +343,21 @@
       const q = nodo('div', 'numero'); q.append(nodo('strong', '', valore), nodo('span', '', nome)); return q;
     }));
   }
+  function progresso() {
+    document.getElementById('padr').hidden = !modi;
+    if (!modi) return;
+    const tutti = MODI.MODI, serie = m => padronanza[m.join(' ')], parole = a => new Set([].concat(...a)).size;
+    const imparati = tutti.filter(m => serie(m) >= PADRONE);
+    riquadri(document.getElementById('pNumeri'), [['modi di dire su ' + tutti.length, String(imparati.length)],
+      ['parole su ' + parole(tutti), String(parole(imparati))],
+      ['in corso', String(tutti.filter(m => serie(m) > 0 && serie(m) < PADRONE).length)],
+      ['da ripassare', String(tutti.filter(m => serie(m) === 0).length)]]);
+    document.getElementById('pBarra').style.width = 100 * imparati.length / tutti.length + '%';
+    document.getElementById('pBarra').style.background = MB.COL.B;
+  }
   // I numeri e l'elenco vengono dagli stessi 7 giri: quando, quanto, e una barra per confrontarli.
   function statistiche() {
+    progresso();
     document.getElementById('tTitolo').textContent = 'Ultimi 7 giri, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
     const sette = ultimiGiri(), buoni = completi(sette), ultimi = sette.slice().reverse();
     // i secondi a carta si contano solo sui blocchi interi di 20 carte (di un giro di 34 le prime 20)
