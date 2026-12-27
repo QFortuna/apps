@@ -15,10 +15,10 @@
   // Every run is saved, also short and unfinished ones, after each card (so closing the app loses nothing).
   // Saved runs (plain JSON, ready to be sent to a server later): {d: start (ISO), t: total s, c: [[card number, s], ...]}.
   // Unfinished = fewer cards in c than the deck has. The two games (figures, idioms) keep their runs apart.
-  // The button opens the settings. With the idioms game on it shows the best finished idioms run, otherwise
-  // the last finished run of the figures game of at least MIN_RUN seconds.
-  const SOGLIA = 20; // the statistics count runs of at least 20 cards, in steps of 20
-  const MIN_RUN = 300, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
+  // The button opens the settings. A run counts only if all the cards are done and it took at least MIN_RUN seconds
+  // (faster means the cards were only flipped through). With idioms on the button shows the best counted run,
+  // otherwise the last one.
+  const MIN_RUN = 420, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const archivio = { [KEY]: carica(KEY), [KEY_MODI]: carica(KEY_MODI) };
@@ -31,12 +31,11 @@
 
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
-  // Le statistiche guardano solo gli ultimi 7 giri (di almeno SOGLIA carte) del gioco acceso.
-  const ultimiGiri = () => archivio[modi ? KEY_MODI : KEY].filter(r => r.c.length >= SOGLIA).slice(-7);
-  const completi = a => a.filter(r => finita(r) && (modi || r.t >= MIN_RUN));
+  // Le statistiche guardano solo gli ultimi 7 giri validi (tutte le carte, almeno MIN_RUN secondi) del gioco acceso.
+  const ultimiGiri = () => archivio[modi ? KEY_MODI : KEY].filter(r => finita(r) && r.t >= MIN_RUN).slice(-7);
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
-    const r = completi(ultimiGiri());
+    const r = ultimiGiri();
     orologio.textContent = fmt(modi ? piuVeloce(r) : r.length ? r[r.length - 1].t : 0);
   }
   // Progresso nei modi di dire: risposte giuste di fila per ciascuno, contate da sempre (non solo gli ultimi 7 giri).
@@ -368,22 +367,21 @@
   function statistiche() {
     progresso();
     document.getElementById('tTitolo').textContent = 'Ultimi 7 giri, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
-    const sette = ultimiGiri(), buoni = completi(sette), ultimi = sette.slice().reverse();
-    // i secondi a carta si contano solo sui blocchi interi di 20 carte (di un giro di 34 le prime 20)
-    const contate = [].concat(...sette.map(r => r.c.slice(0, r.c.length - r.c.length % SOGLIA)));
-    riquadri(document.getElementById('tNumeri'), [['media', buoni.length ? fmt(Math.round(buoni.reduce((s, r) => s + r.t, 0) / buoni.length)) : '\u2014'],
-      ['ultimo', buoni.length ? fmt(buoni[buoni.length - 1].t) : '\u2014'], ['migliore', buoni.length ? fmt(piuVeloce(buoni)) : '\u2014'],
-      ['secondi a carta', contate.length ? (contate.reduce((s, c) => s + c[1], 0) / contate.length).toFixed(1) : '\u2014']]);
-    document.getElementById('tNota').textContent = modi ? 'Media, ultimo e migliore: giri completi, anche con errori.' : 'Media, ultimo e migliore: solo giri completi di almeno 5 minuti.';
+    const sette = ultimiGiri(), ultimi = sette.slice().reverse();
+    const carte = [].concat(...sette.map(r => r.c)), n = sette.length;
+    riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(sette.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
+      ['ultimo', n ? fmt(sette[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(sette)) : '\u2014'],
+      ['secondi a carta', n ? (carte.reduce((s, c) => s + c[1], 0) / carte.length).toFixed(1) : '\u2014']]);
+    document.getElementById('tNota').textContent = 'Contano solo i giri completi (' + CARDS.length + ' carte) di almeno ' + MIN_RUN / 60 + ' minuti.';
     const lungo = Math.max(1, ...ultimi.map(r => r.t));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
       const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
       barra.style.width = Math.max(3, 100 * r.t / lungo) + '%'; barra.style.background = MB.COL.B;
       pista.append(barra);
-      riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t) + (finita(r) ? '' : ' (' + (r.c.length - r.c.length % SOGLIA) + '+)')));
+      riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t)));
       return riga;
     }));
-    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro di almeno ' + SOGLIA + ' carte.';
+    if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun giro completo.';
   }
   // Fine del giro in corso (resta nelle statistiche, col tempo fino a qui) e ritorno all'inizio.
   function lascia() {
