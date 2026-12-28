@@ -7,6 +7,7 @@
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
 //   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
+//   di notte (cron "* 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta, uno al minuto
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
 
 // Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
@@ -67,7 +68,7 @@ async function immagine(req, env, v) {
   return new Response(v, { headers: { 'content-type': t, 'cache-control': 'public, max-age=86400', vary: 'accept', 'access-control-allow-origin': ORIGINE } });
 }
 
-async function disegna(env, modo) {
+async function disegna(env, modo, soloGratis = false) {
   const { scene, stili } = await leggi(env.BASE);
   const usate = (await env.DB.prepare('SELECT scena FROM immagini WHERE modo = ?1 AND scena IS NOT NULL ORDER BY quando DESC LIMIT 9').bind(modo).all()).results.map(r => r.scena);
   // il filtro a volte rifiuta scene innocenti: si riprova una volta con un altro stile e la scena di riserva
@@ -76,7 +77,7 @@ async function disegna(env, modo) {
     const stile = A_CASO(stili);
     let scena = '';
     if (!giro) {
-      try { scena = await env.SCENA.scena(modo, stile, [scene.get(modo), ...usate]); }
+      try { scena = await env.SCENA.scena(modo, stile, [scene.get(modo), ...usate], soloGratis); }
       catch (e) { console.error(modo, e && e.message || e); }
     }
     scena = scena || scene.get(modo);
@@ -90,7 +91,11 @@ async function disegna(env, modo) {
       await env.KV.put(id, await leggera(env, Uint8Array.from(atob(r.image), c => c.charCodeAt(0))));
       await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando, scena) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, modo, stile, new Date().toISOString(), scena).run();
       return id;
-    } catch (e) { console.error(modo, stile, e && e.message || e); }
+    } catch (e) {
+      console.error(modo, stile, e && e.message || e);
+      // quota gratuita di Cloudflare finita (errore 4006): per oggi è inutile riprovare
+      if (/4006|neurons/.test(String(e && e.message || e))) { await conta(env.DB, new Date().toISOString().slice(0, 10) + '|finita'); return null; }
+    }
   }
   return null;
 }
@@ -116,9 +121,23 @@ async function nuovoDisegno(req, env, modo) {
   if (await conta(env.DB, oggi + '|img|ip|' + chi) > A_PERSONA) return null;
   const id = await disegna(env, modo);
   if (!id) return null;
+  await sfoltisci(env, modo, id);
+  return id;
+}
+async function sfoltisci(env, modo, id) {
   const altre = (await env.DB.prepare('SELECT id FROM immagini WHERE modo = ?1 AND id != ?2 AND nascosta = 0 ORDER BY su - giu, quando').bind(modo, id).all()).results;
   for (const r of altre.slice(0, Math.max(0, altre.length + 1 - PER_MODO))) await cancella(env, r.id);
-  return id;
+}
+
+// Di notte: un'immagine per un modo di dire che non ne ha nessuna mai mostrata. Solo chiavi Gemini gratuite.
+async function colma(env) {
+  const oggi = new Date().toISOString().slice(0, 10);
+  if (await env.DB.prepare('SELECT n FROM uso WHERE giorno = ?1').bind(oggi + '|finita').first()) return;
+  const pronte = new Set((await env.DB.prepare('SELECT DISTINCT modo FROM immagini WHERE nascosta = 0 AND tenute = 0').all()).results.map(r => r.modo));
+  const mancano = [...(await leggi(env.BASE)).scene.keys()].filter(m => !pronte.has(m));
+  if (!mancano.length) return;
+  const modo = A_CASO(mancano), id = await disegna(env, modo, true);
+  if (id) await sfoltisci(env, modo, id);
 }
 
 // A sorte, più spesso quelle con più voti.
@@ -131,6 +150,7 @@ export function scegli(righe, caso = Math.random) {
 }
 
 export default {
+  async scheduled(evento, env) { await colma(env); },
   async fetch(req, env) {
     const via = new URL(req.url).pathname;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {

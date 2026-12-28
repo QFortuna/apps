@@ -100,7 +100,7 @@ function verdetto(v) {
 // Si passa alla chiave dopo per quota finita, chiave o servizio che non va, o risposta troppo lenta (attesaGratuite):
 // mai per un rifiuto del filtro.
 const PAGATE_AL_GIORNO = 100;
-async function gemini(env, corpo, attesaGratuite = 8000) {
+async function gemini(env, corpo, attesaGratuite = 8000, soloGratis = false) {
   const chiama = async (chiave, dati, attesa) => {
     let r;
     try {
@@ -119,7 +119,7 @@ async function gemini(env, corpo, attesaGratuite = 8000) {
   for (const k of [...gratuite, pagata]) {
     if (!k.chiave) continue;
     if (k.pagata) {
-      if (!giu || await conta(env.DB, new Date().toISOString().slice(0, 10) + '|pagata') > PAGATE_AL_GIORNO) continue;
+      if (soloGratis || !giu || await conta(env.DB, new Date().toISOString().slice(0, 10) + '|pagata') > PAGATE_AL_GIORNO) continue;
     }
     const dati = k.pagata ? { ...corpo, generationConfig: { ...corpo.generationConfig, maxOutputTokens: 600 } } : corpo;
     try { return await chiama(k.chiave, dati, k.pagata ? 8000 : attesaGratuite); }
@@ -210,12 +210,12 @@ const REGISTA = 'You invent mnemonic pictures for a learner of Italian. Given an
   'No text, letters or signs in the picture; nothing sexual, gory or violent; no real people, brands or famous characters. Reply with the description only.';
 
 export class Scene extends WorkerEntrypoint {
-  async scena(modo, stile, usate) {
+  async scena(modo, stile, usate, soloGratis) {
     const significato = (await leggiElenco(this.env.BASE)).get(modo);
     if (!significato) return '';
     const domanda = `Idiom: ${modo}\nMeaning (in Italian): ${significato}\nArt style: ${stile}\nScenes already used:\n- ${usate.join('\n- ')}`;
     const g = await gemini(this.env, { systemInstruction: { parts: [{ text: REGISTA }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
-      generationConfig: { temperature: 1.2 } });
+      generationConfig: { temperature: 1.2 } }, 8000, soloGratis === true);
     return g.replace(/\s+/g, ' ').trim().slice(0, 500);
   }
 }
