@@ -219,22 +219,17 @@
     const detto = linea('detto', '\uD83C\uDFA4', r.testo);
     return [...inOrdineRighe(g, g.frase), detto, significato(r, r.significato)];
   }
-  // Nella spiegazione, sotto la linea: il modo di dire con la sua emoji e il significato.
+  // Nella spiegazione, sotto la linea: il modo di dire e il significato.
   function inBreve(g) {
-    const righe = inOrdineRighe(g, g.frase), o = (window.ORIGINI || {})[g.frase];
-    if (o) { // l'emoji sta fuori dal testo che Readlang o la selezione prendono
-      const e = document.createElement('i'); e.className = 'emoji'; e.textContent = o.emoji; e.setAttribute('aria-hidden', 'true'); righe[righe.length - 1].appendChild(e);
-    }
-    return [...righe, significato(g.voce && g.voce.r, SPIEGAZIONI[g.frase].testo)];
+    return [...inOrdineRighe(g, g.frase), significato(g.voce && g.voce.r, SPIEGAZIONI[g.frase].testo)];
   }
   // Sopra la linea: come si usa, perché si dice così, esempi.
   function spiegazione(frase) {
     const s = SPIEGAZIONI[frase], o = (window.ORIGINI || {})[frase], esempi = document.createElement('ul');
     s.esempi.forEach(t => { const li = document.createElement('li'); li.textContent = t; esempi.appendChild(li); });
-    const segno = (el, e) => { const i = document.createElement('i'); i.textContent = e; i.setAttribute('aria-hidden', 'true'); el.prepend(i); return el; };
     const righe = [];
-    if (o) righe.push(segno(riga('titoletto', 'Come si usa'), '\uD83D\uDDE3\uFE0F'), riga('', o.uso), segno(riga('titoletto', 'Perch\u00E9 si dice cos\u00EC'), '\uD83C\uDFDB\uFE0F'), riga('', o.origine));
-    righe.push(segno(riga('titoletto', 'Esempi'), '\u270F\uFE0F'), esempi);
+    if (o) righe.push(riga('titoletto', 'Come si usa'), riga('', o.uso), riga('titoletto', 'Perch\u00E9 si dice cos\u00EC'), riga('', o.origine));
+    righe.push(riga('titoletto', 'Esempi'), esempi);
     return righe;
   }
   // Il testo sta dentro la carta, che non cambia: la zona dei cubetti, tutta la larghezza gialla, sopra la linea.
