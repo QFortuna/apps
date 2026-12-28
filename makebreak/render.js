@@ -124,8 +124,10 @@
   function sotto(g) {
     const tua = g.scelti.map(i => g.parole[i]).join(' ');
     if (g.esito === null) return riga(tua || (g.aiuto ? 'tocca i cubetti in ordine' : ''), GY + 48, tua ? '#14204a' : '#8a6a3a');
-    if (g.esito) return riga('\u2713 ' + tua, GY + 50, '#0f7a3d');
-    return riga('\u2717 <tspan text-decoration="line-through">' + tua + '</tspan>', GY + 32, '#c0182f') + riga('\u2713 ' + g.frase, GY + 66, '#0f7a3d');
+    // scritte nere: il colore sta solo nel segno, che dice se l'ordine era giusto
+    const nero = '#14100a';
+    if (g.esito) return riga('<tspan fill="#0f7a3d">\u2713</tspan> ' + tua, GY + 50, nero);
+    return riga('<tspan text-decoration="line-through">' + tua + '</tspan>', GY + 32, nero) + riga('<tspan fill="#c0182f">\u2717</tspan> ' + g.frase, GY + 66, nero);
   }
 
   // Il contorno di un blocco sullo schermo: davanti, fianco destro e sotto, in senso orario.

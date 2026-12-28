@@ -196,28 +196,35 @@
     return righe;
   }
   // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
+  // Le scritte sono tutte nere: il colore sta solo nei segni, ✓ verde o ✗ rosso (≈ ambra per «Quasi»).
   function linea(classe, segno, detto, barrato) {
-    const p = document.createElement('p'), i = document.createElement('i'), t = document.createElement(barrato ? 's' : 'span');
-    p.className = classe; i.textContent = segno; t.textContent = detto; p.append(i, t);
+    const p = document.createElement('p'), t = document.createElement(barrato ? 's' : 'span');
+    p.className = classe; t.textContent = detto;
+    if (segno) { const i = document.createElement('i'); i.textContent = segno; p.append(i); }
+    p.append(t);
     return p;
   }
-  function verdetto(g, r) {
-    const tua = g.scelti.map(i => g.parole[i]).join(' ');
-    const righe = g.esito ? [linea('si', '\u2713', tua)] : [linea('no', '\u2717', tua, true), linea('si', '\u2713', g.frase)];
-    // quello che ho detto: in corsivo (discorso diretto), verde se giusto, rosso se sbagliato
-    const detto = linea(r.giusto ? 'si' : r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo);
-    detto.classList.add('detto');
-    righe.push(detto);
-    righe.push(linea('si', '\u2713', r.significato));
+  // Il modo di dire: il segno dice se l'ordine delle parole era giusto; se no, sopra resta barrato quello composto.
+  function inOrdineRighe(g, frase) {
+    const righe = [linea(g.esito ? 'si' : 'no', g.esito ? '\u2713' : '\u2717', frase)];
+    if (!g.esito) righe.unshift(linea('tua', '', g.scelti.map(i => g.parole[i]).join(' '), true));
     return righe;
   }
+  // Il significato: il segno dice se la spiegazione era giusta; senza giudizio non c'è segno.
+  const significato = (r, testo) => !r ? linea('', '', testo)
+    : linea(r.giusto ? 'si' : r.vicino ? 'quasi' : 'no', r.giusto ? '\u2713' : r.vicino ? '\u2248' : '\u2717', testo);
+  function verdetto(g, r) {
+    // quello che ho detto, in corsivo (discorso diretto)
+    const detto = linea('detto', '\uD83C\uDFA4', r.testo);
+    return [...inOrdineRighe(g, g.frase), detto, significato(r, r.significato)];
+  }
   // Nella spiegazione, sotto la linea: il modo di dire con la sua emoji e il significato.
-  function inBreve(frase) {
-    const prima = linea('si', '\u2713', frase), o = (window.ORIGINI || {})[frase];
+  function inBreve(g) {
+    const righe = inOrdineRighe(g, g.frase), o = (window.ORIGINI || {})[g.frase];
     if (o) { // l'emoji sta fuori dal testo che Readlang o la selezione prendono
-      const e = document.createElement('i'); e.className = 'emoji'; e.textContent = o.emoji; e.setAttribute('aria-hidden', 'true'); prima.appendChild(e);
+      const e = document.createElement('i'); e.className = 'emoji'; e.textContent = o.emoji; e.setAttribute('aria-hidden', 'true'); righe[righe.length - 1].appendChild(e);
     }
-    return [prima, linea('si', '\u2713', SPIEGAZIONI[frase].testo)];
+    return [...righe, significato(g.voce && g.voce.r, SPIEGAZIONI[g.frase].testo)];
   }
   // Sopra la linea: come si usa, perché si dice così, esempi.
   function spiegazione(frase) {
@@ -314,7 +321,7 @@
       mostrato = chiave; testo.carta = carta;
       testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? esito(v) : []));
       testo.scrollTop = 0;
-      sotto.replaceChildren(...(vista === 'spiega' ? inBreve(carta.frase) : vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
+      sotto.replaceChildren(...(vista === 'spiega' ? inBreve(carta) : vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
