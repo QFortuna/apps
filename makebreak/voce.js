@@ -32,25 +32,6 @@
     compito.hidden = !testo;
     compito.textContent = testo; compito.classList.toggle('due', fase === 2);
   }
-  // su Android la cancellazione dell'eco apre il microfono «da telefonata», che su certi telefoni registra quasi silenzio
-  const MICROFONO = /Android/i.test(navigator.userAgent) ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : true;
-  // il microfono resta aperto tra una registrazione e l'altra: certi telefoni Android, se lo si chiude e si riapre
-  // subito, registrano solo un attimo di suono. Si chiude dopo mezzo minuto senza registrare o uscendo dall'app.
-  let aperto = null, chiusura = 0;
-  const vivo = f => !!f && f.getAudioTracks().some(t => t.readyState === 'live' && !t.muted);
-  function chiudiMicrofono() {
-    clearTimeout(chiusura);
-    if (aperto) aperto.then(f => f.getTracks().forEach(t => t.stop()), () => {});
-    aperto = null;
-  }
-  async function apriMicrofono() {
-    clearTimeout(chiusura);
-    if (aperto && !vivo(await aperto.catch(() => null))) chiudiMicrofono();
-    if (!aperto) aperto = navigator.mediaDevices.getUserMedia({ audio: MICROFONO });
-    try { return await aperto; } catch (e) { aperto = null; throw e; }
-  }
-  const lascia = () => { clearTimeout(chiusura); chiusura = setTimeout(() => { if (!reg) chiudiMicrofono(); }, 30000); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { ferma(true); chiudiMicrofono(); } });
   function ascolta(r, ctx) {
     let analisi = null, dati = null;
     if (ctx) try {
@@ -191,9 +172,9 @@
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     stato(g, 'attesa');
     let flusso;
-    try { flusso = await apriMicrofono(); }
+    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'Per dire la frase serve il microfono.'); }
-    const chiudi = () => { lascia(); spegni(); };
+    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
     const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO_FRASE) };
@@ -212,25 +193,11 @@
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
   const haEsito = v => !!(v.errore || (v.r && v.fase === 'pronto'));
   function esito(v) {
-    if (v.errore) {
-      const p = riga('no', v.errore);
-      if (v.suono) p.append(document.createElement('br'), riascolta(v.suono));
-      return [p];
-    }
+    if (v.errore) return [riga('no', v.errore)];
     const righe = [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
     return righe;
   }
   // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
-  // l'ultima registrazione resta solo sul telefono: si può riascoltare per capire che cosa è arrivato al controllo
-  const riascolto = document.createElement('audio');
-  let ultimoUrl = '';
-  function riascolta(s) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'riascolta'; b.textContent = '\u25B6 ' + s.nota;
-    b.style.cssText = 'font:inherit;font-style:normal;margin-left:.6em;padding:.1em .6em;border:1px solid currentColor;border-radius:1em;background:none;color:inherit;cursor:pointer';
-    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); riascolto.src = s.url; riascolto.play().catch(() => {}); });
-    return b;
-  }
   function linea(classe, segno, detto, barrato) {
     const p = document.createElement('p'), i = document.createElement('i'), t = document.createElement(barrato ? 's' : 'span');
     p.className = classe; i.textContent = segno; t.textContent = detto; p.append(i, t);
@@ -242,7 +209,6 @@
     // quello che ho detto: in corsivo (discorso diretto), verde se giusto, rosso se sbagliato
     const detto = linea(r.giusto ? 'si' : r.vicino ? 'quasi' : 'no', '\uD83C\uDFA4', r.testo);
     detto.classList.add('detto');
-    if (g.voce.suono) detto.append(riascolta(g.voce.suono));
     righe.push(detto);
     righe.push(linea('si', '\u2713', r.significato));
     return righe;
@@ -411,11 +377,11 @@
     let ctx = null;
     try { ctx = new Audio(); ctx.resume().catch(() => {}); } catch (e) {}
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
-    aggiorna(g, { fase: 'attesa', r: null, spiega: false, suono: null });
+    aggiorna(g, { fase: 'attesa', r: null, spiega: false });
     let flusso;
-    try { flusso = await apriMicrofono(); }
+    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
-    const chiudi = () => { lascia(); spegni(); };
+    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     // nel frattempo si è cambiata carta o aperte le impostazioni
     if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
@@ -423,15 +389,10 @@
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = async () => {
       chiudi();
-      const audio = new Blob(pezzi, { type: rec.mimeType });
-      if (!r.annullata) {
-        URL.revokeObjectURL(ultimoUrl);
-        g.voce.suono = { url: (ultimoUrl = URL.createObjectURL(audio)), nota: Math.round((Date.now() - r.inizio) / 1000) + ' s' + (r.misurato ? ' · ' + Math.round(r.picco * 100) + '%' : '') };
-      }
       if (r.annullata) aggiorna(g, { fase: 'pronto' });
       // nessun suono: inutile mandarlo (e pagare la trascrizione)
       else if (r.misurato && r.picco < 0.01) aggiorna(g, { fase: 'pronto', errore: 'Non ho sentito niente.' });
-      else await manda(g, audio, (r.parlato || Date.now()) - r.inizio);
+      else await manda(g, new Blob(pezzi, { type: rec.mimeType }), (r.parlato || Date.now()) - r.inizio);
       fine();
     };
     rec.start();
