@@ -198,7 +198,7 @@
     const girata = pieno && window.innerHeight > window.innerWidth;
     // In verticale la carta si allunga, così i cubetti sono più grandi; in gioco con i modi di dire resta
     // posto in basso per i pulsanti della voce.
-    const alta = basso || girata || H <= W ? MB.H : Math.max(MB.H, Math.min(MB.ALTA, Math.floor((H - (g ? 200 : 0)) * MB.W / W)));
+    const alta = basso || girata || H <= W ? MB.H : Math.max(MB.H, Math.min(MB.ALTA(!!g), Math.floor((H - (g ? 200 : 0)) * MB.W / W)));
     stage.innerHTML = MB.cardSvg(R[cur], CARDS, g && Object.assign({ libere }, g), alta);
     const svg = stage.firstElementChild, asp = MB.W / alta;
     if (g) { // la legenda dei colori, in fondo; dopo la risposta non serve più

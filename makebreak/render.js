@@ -12,9 +12,11 @@
   const W = 640, H = 420;      // dimensione della carta intera
   const GX = 320, SUOLO = 102; // centro orizzontale; altezza della fascia sotto la linea del suolo
   let GY = H - SUOLO, OFF = 0; // linea del suolo: nella carta in gioco su un telefono in verticale sta più in basso
-  // La figura più larga e più alta che può uscire in gioco (catalogo.js e gen.js). La carta in gioco usa la scala
-  // più grande con cui ci sta: i cubetti sono uguali in tutte le carte, qualunque sia la figura.
-  const LARGO = 11.45, ALTO = 9, ALTA = Math.ceil(35 + ALTO * 580 / LARGO + SUOLO); // oltre ALTA comanda la larghezza
+  // La figura più larga e più alta che può uscire in gioco: modi di dire (catalogo.js) e gioco classico (gen.js).
+  // La carta in gioco usa la scala più grande con cui ci sta: in un gioco i cubetti sono uguali in tutte le carte,
+  // qualunque sia la figura.
+  const LIMITI = modi => modi ? [9.45, 7] : [11.45, 9]; // [largo, alto] in cubi, profondità compresa
+  const ALTA = modi => { const [largo, alto] = LIMITI(modi); return Math.ceil(35 + alto * 580 / largo + SUOLO); }; // oltre comanda la larghezza
 
   const COL = {
     W: '#e6e9f6', R: '#e2334b', O: '#ee7a3a', Y: '#f1c232', G: '#8dc63f',
@@ -204,10 +206,11 @@
     }
     return scala;
   }
-  function prep(card, all, alta) {
+  function prep(card, all, alta, modi) {
     const raw = parse(card.r).map(box), { mn, mx, hz } = extent(raw);
     GY = (alta || H) - SUOLO;
-    U = alta ? Math.min((GY - 35) / ALTO, 580 / LARGO) : unit(all || [card]);
+    const [largo, alto] = LIMITI(modi);
+    U = alta ? Math.min((GY - 35) / alto, 580 / largo) : unit(all || [card]);
     OFF = -U * (mn + mx) / 2;
     return { boxes: order(raw), mn, mx, hz };
   }
@@ -215,7 +218,7 @@
   // Carta intera, come sul cartoncino (640x420). gioco: solo nel gioco dei modi di dire. alta: l'altezza della
   // carta in gioco (da 420 a ALTA); senza, è una miniatura.
   function cardSvg(card, all, gioco, alta) {
-    const { boxes } = prep(card, all, alta), tutta = alta || H;
+    const { boxes } = prep(card, all, alta, !!gioco), tutta = alta || H;
     const id = 'g' + Math.random().toString(36).slice(2, 8);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${tutta}" width="${W}" height="${tutta}" role="img" aria-label="Carta ${card.id}">
       <defs><radialGradient id="${id}" cx="50%" cy="58%" r="70%">
