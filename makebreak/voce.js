@@ -88,10 +88,11 @@
   freccia.type = 'button'; freccia.className = 'ancora'; freccia.hidden = true; freccia.textContent = '\u25BC';
   freccia.setAttribute('aria-label', 'Scorri il testo');
   alto.appendChild(freccia);
+  let letto = false; // una volta arrivati in fondo, per questo testo la freccia non torna: resta la sfumatura
   function altro() {
-    // un testo che scorre lascia in fondo il posto alla freccia, così non copre le parole
-    if (!lettura.hidden && testo.scrollHeight - testo.clientHeight >= 8) alto.classList.add('scorre');
-    freccia.hidden = lettura.hidden || testo.scrollHeight - testo.clientHeight - testo.scrollTop < 8;
+    const resta = testo.scrollHeight - testo.clientHeight - testo.scrollTop;
+    if (!lettura.hidden && testo.scrollTop > 0 && resta < 8) letto = true;
+    freccia.hidden = lettura.hidden || letto || resta < 8;
     freccia.style.left = testo.offsetLeft + testo.offsetWidth / 2 + 'px';
   }
   testo.addEventListener('scroll', altro);
@@ -336,7 +337,7 @@
       mostrato = chiave; testo.carta = carta;
       testo.replaceChildren(...(haEsito(v) ? esito(v) : []), ...(spiegata ? spiegazione(carta.frase) : []));
       testo.scrollTop = 0;
-      alto.classList.remove('scorre');
+      letto = false;
       sotto.replaceChildren(...(v.r && !v.errore ? verdetto(carta, v.r) : spiegata ? inBreve(carta) : []));
       sotto.hidden = !sotto.firstChild;
     }
