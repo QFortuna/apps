@@ -34,6 +34,23 @@
   }
   // su Android la cancellazione dell'eco apre il microfono «da telefonata», che su certi telefoni registra quasi silenzio
   const MICROFONO = /Android/i.test(navigator.userAgent) ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : true;
+  // il microfono resta aperto tra una registrazione e l'altra: certi telefoni Android, se lo si chiude e si riapre
+  // subito, registrano solo un attimo di suono. Si chiude dopo mezzo minuto senza registrare o uscendo dall'app.
+  let aperto = null, chiusura = 0;
+  const vivo = f => !!f && f.getAudioTracks().some(t => t.readyState === 'live' && !t.muted);
+  function chiudiMicrofono() {
+    clearTimeout(chiusura);
+    if (aperto) aperto.then(f => f.getTracks().forEach(t => t.stop()), () => {});
+    aperto = null;
+  }
+  async function apriMicrofono() {
+    clearTimeout(chiusura);
+    if (aperto && !vivo(await aperto.catch(() => null))) chiudiMicrofono();
+    if (!aperto) aperto = navigator.mediaDevices.getUserMedia({ audio: MICROFONO });
+    try { return await aperto; } catch (e) { aperto = null; throw e; }
+  }
+  const lascia = () => { clearTimeout(chiusura); chiusura = setTimeout(() => { if (!reg) chiudiMicrofono(); }, 30000); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { ferma(true); chiudiMicrofono(); } });
   function ascolta(r, ctx) {
     let analisi = null, dati = null;
     if (ctx) try {
@@ -174,9 +191,9 @@
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     stato(g, 'attesa');
     let flusso;
-    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: MICROFONO }); }
+    try { flusso = await apriMicrofono(); }
     catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'Per dire la frase serve il microfono.'); }
-    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
+    const chiudi = () => { lascia(); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
     const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO_FRASE) };
@@ -397,9 +414,9 @@
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     aggiorna(g, { fase: 'attesa', r: null, spiega: false, suono: null });
     let flusso;
-    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: MICROFONO }); }
+    try { flusso = await apriMicrofono(); }
     catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
-    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
+    const chiudi = () => { lascia(); spegni(); };
     // nel frattempo si è cambiata carta o aperte le impostazioni
     if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
