@@ -1,0 +1,2487 @@
+{
+"R0006": [
+{
+"f": "Questa è la mia soluzione.",
+"c": "tuo / idea",
+"it": [
+"Questa è la tua idea."
+]
+},
+{
+"f": "È il mio telefono.",
+"c": "suo",
+"it": [
+"È il suo telefono."
+]
+},
+{
+"f": "Mia madre lavora.",
+"c": "i miei genitori",
+"it": [
+"I miei genitori lavorano."
+]
+},
+{
+"f": "Mio fratello è a casa.",
+"c": "al plurale",
+"it": [
+"I miei fratelli sono a casa."
+]
+},
+{
+"f": "Il mio lavoro è interessante.",
+"c": "nostro",
+"it": [
+"Il nostro lavoro è interessante."
+]
+},
+{
+"f": "Cerco le mie chiavi.",
+"c": "tue",
+"it": [
+"Cerco le tue chiavi."
+]
+},
+{
+"f": "Mio padre dorme.",
+"c": "tuo cane",
+"it": [
+"Il tuo cane dorme."
+]
+},
+{
+"f": "Mio zio arriva.",
+"c": "al plurale",
+"it": [
+"I miei zii arrivano."
+]
+},
+{
+"f": "È la tua casa.",
+"c": "nostra",
+"it": [
+"È la nostra casa."
+]
+}
+],
+"R0007": [
+{
+"f": "La mattina bevo il caffè.",
+"c": "sera",
+"it": [
+"La sera bevo il caffè.",
+"Di sera bevo il caffè."
+]
+},
+{
+"f": "La sera leggo.",
+"c": "negazione",
+"it": [
+"La sera non leggo.",
+"Di sera non leggo.",
+"Non leggo la sera."
+]
+},
+{
+"f": "Studio la mattina.",
+"c": "domanda, tu",
+"it": [
+"Studi la mattina?",
+"Studi di mattina?"
+]
+},
+{
+"f": "Mi sveglio presto.",
+"c": "aggiungi: mattina",
+"it": [
+"Mi sveglio presto la mattina.",
+"La mattina mi sveglio presto.",
+"Mi sveglio presto di mattina.",
+"Di mattina mi sveglio presto."
+]
+},
+{
+"f": "Faccio una passeggiata.",
+"c": "aggiungi: pomeriggio",
+"it": [
+"Faccio una passeggiata nel pomeriggio.",
+"Nel pomeriggio faccio una passeggiata.",
+"Il pomeriggio faccio una passeggiata."
+]
+},
+{
+"f": "Lui corre la mattina.",
+"c": "loro",
+"it": [
+"Corrono la mattina.",
+"Corrono di mattina."
+]
+},
+{
+"f": "Guardiamo un film.",
+"c": "aggiungi: sera",
+"it": [
+"Guardiamo un film la sera.",
+"La sera guardiamo un film.",
+"Guardiamo un film di sera.",
+"Di sera guardiamo un film."
+]
+},
+{
+"f": "Lavoro di mattina.",
+"c": "al passato, con ieri",
+"it": [
+"Ieri mattina ho lavorato.",
+"Ho lavorato ieri mattina.",
+"Ieri ho lavorato la mattina.",
+"Ieri ho lavorato di mattina."
+]
+}
+],
+"R0009": [
+{
+"f": "Ho un appuntamento.",
+"c": "negazione",
+"it": [
+"Non ho un appuntamento.",
+"Non ho appuntamenti."
+]
+},
+{
+"f": "Ho un'idea.",
+"c": "tu, domanda",
+"it": [
+"Hai un'idea?"
+]
+},
+{
+"f": "Ho una macchina.",
+"c": "lui",
+"it": [
+"Ha una macchina."
+]
+},
+{
+"f": "Ho un problema.",
+"c": "noi",
+"it": [
+"Abbiamo un problema."
+]
+},
+{
+"f": "Non ho tempo.",
+"c": "loro",
+"it": [
+"Non hanno tempo."
+]
+},
+{
+"f": "Ho un cane.",
+"c": "al passato: da bambino",
+"it": [
+"Da bambino avevo un cane.",
+"Avevo un cane da bambino."
+]
+},
+{
+"f": "Ho esperienza.",
+"c": "negazione",
+"it": [
+"Non ho esperienza."
+]
+},
+{
+"f": "Hai una penna?",
+"c": "voi",
+"it": [
+"Avete una penna?"
+]
+}
+],
+"R0010": [
+{
+"f": "Ho bisogno di dormire.",
+"c": "lui",
+"it": [
+"Ha bisogno di dormire."
+]
+},
+{
+"f": "Decido di partire.",
+"c": "al passato prossimo",
+"it": [
+"Ho deciso di partire."
+]
+},
+{
+"f": "Smetto di fumare.",
+"c": "negazione, tu",
+"it": [
+"Non smetti di fumare."
+]
+},
+{
+"f": "Cerco di capire.",
+"c": "noi",
+"it": [
+"Cerchiamo di capire."
+]
+},
+{
+"f": "Finisco di lavorare alle sei.",
+"c": "domanda, tu",
+"it": [
+"Finisci di lavorare alle sei?"
+]
+},
+{
+"f": "Ho il coraggio di parlare.",
+"c": "loro",
+"it": [
+"Hanno il coraggio di parlare."
+]
+},
+{
+"f": "Mi permetti di entrare?",
+"c": "voi",
+"it": [
+"Mi permettete di entrare?"
+]
+},
+{
+"f": "Voglio comprare il pane.",
+"c": "usa «ho bisogno»",
+"it": [
+"Ho bisogno di comprare il pane."
+]
+}
+],
+"R0011": [
+{
+"f": "Ho una sensazione di soddisfazione.",
+"c": "libertà",
+"it": [
+"Ho una sensazione di libertà.",
+"Ho un senso di libertà."
+]
+},
+{
+"f": "Sento un senso di pace.",
+"c": "lui",
+"it": [
+"Sente un senso di pace.",
+"Sente una sensazione di pace."
+]
+},
+{
+"f": "Che bella sensazione!",
+"c": "brutta",
+"it": [
+"Che brutta sensazione!"
+]
+},
+{
+"f": "Ho la sensazione che sia tardi.",
+"c": "negazione",
+"it": [
+"Non ho la sensazione che sia tardi."
+]
+},
+{
+"f": "Provo un senso di colpa.",
+"c": "al passato prossimo",
+"it": [
+"Ho provato un senso di colpa."
+]
+},
+{
+"f": "Il sentiero è stretto.",
+"c": "lungo",
+"it": [
+"Il sentiero è lungo."
+]
+},
+{
+"f": "Sento un senso di stanchezza.",
+"c": "noi",
+"it": [
+"Sentiamo un senso di stanchezza.",
+"Sentiamo una sensazione di stanchezza."
+]
+},
+{
+"f": "È una sensazione strana.",
+"c": "domanda, con «non»",
+"it": [
+"Non è una sensazione strana?"
+]
+}
+],
+"R0012": [
+{
+"f": "Ho un problema.",
+"c": "grande",
+"it": [
+"Ho un grande problema.",
+"Ho un problema grande."
+]
+},
+{
+"f": "Il problema è serio.",
+"c": "al plurale",
+"it": [
+"I problemi sono seri."
+]
+},
+{
+"f": "Questo è un problema.",
+"c": "quello",
+"it": [
+"Quello è un problema."
+]
+},
+{
+"f": "C'è un problema.",
+"c": "al plurale: molti",
+"it": [
+"Ci sono molti problemi."
+]
+},
+{
+"f": "Il problema è piccolo.",
+"c": "negazione",
+"it": [
+"Il problema non è piccolo."
+]
+},
+{
+"f": "Il programma è nuovo.",
+"c": "al plurale",
+"it": [
+"I programmi sono nuovi."
+]
+},
+{
+"f": "Il tema è difficile.",
+"c": "al plurale",
+"it": [
+"I temi sono difficili."
+]
+},
+{
+"f": "Risolviamo il problema.",
+"c": "usa «questo» al plurale",
+"it": [
+"Risolviamo questi problemi."
+]
+}
+],
+"R0014": [
+{
+"f": "Inizio a studiare.",
+"c": "lui",
+"it": [
+"Inizia a studiare."
+]
+},
+{
+"f": "Riesco a dormire.",
+"c": "negazione",
+"it": [
+"Non riesco a dormire."
+]
+},
+{
+"f": "Provo a cucinare.",
+"c": "al passato prossimo",
+"it": [
+"Ho provato a cucinare."
+]
+},
+{
+"f": "Continuo a lavorare.",
+"c": "noi",
+"it": [
+"Continuiamo a lavorare."
+]
+},
+{
+"f": "Comincia a piovere.",
+"c": "al passato prossimo",
+"it": [
+"È cominciato a piovere.",
+"Ha cominciato a piovere."
+]
+},
+{
+"f": "Riesci a capire?",
+"c": "voi",
+"it": [
+"Riuscite a capire?"
+]
+},
+{
+"f": "Imparo a guidare.",
+"c": "loro",
+"it": [
+"Imparano a guidare."
+]
+},
+{
+"f": "Voglio migliorare.",
+"c": "usa «provo»",
+"it": [
+"Provo a migliorare."
+]
+}
+],
+"R0017": [
+{
+"f": "Parlo di lavoro.",
+"c": "il lavoro",
+"it": [
+"Parlo del lavoro."
+]
+},
+{
+"f": "Parliamo del film.",
+"c": "la musica",
+"it": [
+"Parliamo della musica."
+]
+},
+{
+"f": "Parlo di te.",
+"c": "lui, di me",
+"it": [
+"Parla di me."
+]
+},
+{
+"f": "Parliamo del pulsante.",
+"c": "al passato prossimo",
+"it": [
+"Abbiamo parlato del pulsante."
+]
+},
+{
+"f": "Di che cosa parli?",
+"c": "voi",
+"it": [
+"Di che cosa parlate?"
+]
+},
+{
+"f": "Parlano del tempo.",
+"c": "negazione",
+"it": [
+"Non parlano del tempo."
+]
+},
+{
+"f": "Voglio parlare dei miei studi.",
+"c": "lui",
+"it": [
+"Vuole parlare dei suoi studi."
+]
+},
+{
+"f": "Parlo della mia famiglia.",
+"c": "del mio amico",
+"it": [
+"Parlo del mio amico."
+]
+}
+],
+"R0018": [
+{
+"f": "Vengo di sicuro.",
+"c": "negazione",
+"it": [
+"Non vengo di sicuro.",
+"Di sicuro non vengo."
+]
+},
+{
+"f": "Devo trovare una soluzione.",
+"c": "aggiungi: di sicuro",
+"it": [
+"Devo di sicuro trovare una soluzione.",
+"Di sicuro devo trovare una soluzione.",
+"Devo trovare di sicuro una soluzione.",
+"Devo trovare sicuramente una soluzione.",
+"Sicuramente devo trovare una soluzione."
+]
+},
+{
+"f": "Domani piove.",
+"c": "aggiungi: sicuramente",
+"it": [
+"Domani piove sicuramente.",
+"Sicuramente domani piove.",
+"Domani sicuramente piove.",
+"Domani piove di sicuro.",
+"Di sicuro domani piove."
+]
+},
+{
+"f": "Lui lo sa.",
+"c": "aggiungi: di sicuro",
+"it": [
+"Di sicuro lo sa.",
+"Lo sa di sicuro."
+]
+},
+{
+"f": "È vero.",
+"c": "aggiungi: sicuramente",
+"it": [
+"È sicuramente vero.",
+"Sicuramente è vero.",
+"È vero di sicuro.",
+"Di sicuro è vero."
+]
+},
+{
+"f": "Arriveranno tardi.",
+"c": "aggiungi: sicuramente",
+"it": [
+"Arriveranno sicuramente tardi.",
+"Sicuramente arriveranno tardi.",
+"Arriveranno di sicuro tardi.",
+"Di sicuro arriveranno tardi."
+]
+},
+{
+"f": "Ti chiamo.",
+"c": "aggiungi: di sicuro",
+"it": [
+"Di sicuro ti chiamo.",
+"Ti chiamo di sicuro."
+]
+},
+{
+"f": "Ci saremo.",
+"c": "aggiungi: sicuramente",
+"it": [
+"Ci saremo sicuramente.",
+"Sicuramente ci saremo.",
+"Ci saremo di sicuro.",
+"Di sicuro ci saremo."
+]
+}
+],
+"R0019": [
+{
+"f": "Penso a te.",
+"c": "lui, a me",
+"it": [
+"Pensa a me."
+]
+},
+{
+"f": "Che cosa pensi di questo?",
+"c": "del film",
+"it": [
+"Che cosa pensi del film?",
+"Cosa pensi del film?"
+]
+},
+{
+"f": "Penso alle vacanze.",
+"c": "al lavoro",
+"it": [
+"Penso al lavoro."
+]
+},
+{
+"f": "Che cosa pensi di lui?",
+"c": "voi",
+"it": [
+"Che cosa pensate di lui?",
+"Cosa pensate di lui?"
+]
+},
+{
+"f": "Penso a mia madre.",
+"c": "negazione",
+"it": [
+"Non penso a mia madre."
+]
+},
+{
+"f": "Pensiamo al futuro.",
+"c": "loro",
+"it": [
+"Pensano al futuro."
+]
+},
+{
+"f": "Che cosa ne pensi?",
+"c": "della mia idea, senza «ne»",
+"it": [
+"Che cosa pensi della mia idea?",
+"Cosa pensi della mia idea?"
+]
+},
+{
+"f": "Penso spesso a casa.",
+"c": "al passato prossimo",
+"it": [
+"Ho pensato spesso a casa."
+]
+}
+],
+"R0020": [
+{
+"f": "Mi piace.",
+"c": "negazione",
+"it": [
+"Non mi piace."
+]
+},
+{
+"f": "Lo so.",
+"c": "negazione",
+"it": [
+"Non lo so."
+]
+},
+{
+"f": "Ti capisco.",
+"c": "negazione",
+"it": [
+"Non ti capisco."
+]
+},
+{
+"f": "Si vede.",
+"c": "negazione",
+"it": [
+"Non si vede."
+]
+},
+{
+"f": "La conosco.",
+"c": "negazione",
+"it": [
+"Non la conosco."
+]
+},
+{
+"f": "Mi sento bene.",
+"c": "negazione",
+"it": [
+"Non mi sento bene."
+]
+},
+{
+"f": "Ci andiamo.",
+"c": "negazione",
+"it": [
+"Non ci andiamo."
+]
+},
+{
+"f": "Gli ho scritto.",
+"c": "negazione",
+"it": [
+"Non gli ho scritto."
+]
+}
+],
+"R0021": [
+{
+"f": "La mia mente è stanca.",
+"c": "al plurale: le nostre",
+"it": [
+"Le nostre menti sono stanche."
+]
+},
+{
+"f": "La fonte è sicura.",
+"c": "al plurale",
+"it": [
+"Le fonti sono sicure."
+]
+},
+{
+"f": "Ho la patente.",
+"c": "una",
+"it": [
+"Ho una patente."
+]
+},
+{
+"f": "La lezione è lunga.",
+"c": "al plurale",
+"it": [
+"Le lezioni sono lunghe."
+]
+},
+{
+"f": "La notte è calda.",
+"c": "questo",
+"it": [
+"Questa notte è calda."
+]
+},
+{
+"f": "La chiave è nuova.",
+"c": "al plurale",
+"it": [
+"Le chiavi sono nuove."
+]
+},
+{
+"f": "È una mente aperta.",
+"c": "negazione",
+"it": [
+"Non è una mente aperta."
+]
+},
+{
+"f": "La voce è bella.",
+"c": "al plurale",
+"it": [
+"Le voci sono belle."
+]
+}
+],
+"R0023": [
+{
+"f": "Costa circa dieci euro.",
+"c": "venti",
+"it": [
+"Costa circa venti euro.",
+"Costa circa 20 euro."
+]
+},
+{
+"f": "Studio da circa cinque anni.",
+"c": "lui",
+"it": [
+"Studia da circa cinque anni.",
+"Studia da circa 5 anni."
+]
+},
+{
+"f": "Ci vuole circa un'ora.",
+"c": "due ore",
+"it": [
+"Ci vogliono circa due ore.",
+"Ci vogliono circa 2 ore."
+]
+},
+{
+"f": "Ho speso circa cento euro.",
+"c": "domanda, tu",
+"it": [
+"Hai speso circa cento euro?",
+"Hai speso circa 100 euro?"
+]
+},
+{
+"f": "Siamo in trenta.",
+"c": "aggiungi: circa",
+"it": [
+"Siamo circa in trenta.",
+"Siamo in circa trenta.",
+"Siamo circa trenta."
+]
+},
+{
+"f": "Arrivo alle otto.",
+"c": "usa «verso»",
+"it": [
+"Arrivo verso le otto.",
+"Arrivo verso le 8."
+]
+},
+{
+"f": "Dura tre mesi.",
+"c": "aggiungi: circa",
+"it": [
+"Dura circa tre mesi.",
+"Dura circa 3 mesi."
+]
+},
+{
+"f": "Sono due chilometri.",
+"c": "aggiungi: più o meno",
+"it": [
+"Sono più o meno due chilometri.",
+"Sono più o meno 2 chilometri."
+]
+}
+],
+"R0026": [
+{
+"f": "Mi sveglio alla stessa ora.",
+"c": "lui",
+"it": [
+"Si sveglia alla stessa ora."
+]
+},
+{
+"f": "Arrivo all'ora giusta.",
+"c": "al passato prossimo, io (uomo)",
+"it": [
+"Sono arrivato all'ora giusta.",
+"Sono arrivata all'ora giusta."
+]
+},
+{
+"f": "Mangiamo alla stessa ora.",
+"c": "negazione",
+"it": [
+"Non mangiamo alla stessa ora."
+]
+},
+{
+"f": "Parto alle sei.",
+"c": "la stessa ora",
+"it": [
+"Parto alla stessa ora."
+]
+},
+{
+"f": "Nel pomeriggio esco.",
+"c": "alle cinque",
+"it": [
+"Alle cinque esco.",
+"Esco alle cinque.",
+"Esco alle 5.",
+"Alle 5 esco."
+]
+},
+{
+"f": "Vieni alla stessa ora?",
+"c": "voi",
+"it": [
+"Venite alla stessa ora?"
+]
+},
+{
+"f": "Il treno parte a mezzogiorno.",
+"c": "la stessa ora",
+"it": [
+"Il treno parte alla stessa ora."
+]
+},
+{
+"f": "Finiscono alla stessa ora.",
+"c": "al futuro",
+"it": [
+"Finiranno alla stessa ora."
+]
+}
+],
+"R0028": [
+{
+"f": "A lei piace leggere.",
+"c": "lui",
+"it": [
+"A lui piace leggere."
+]
+},
+{
+"f": "A me piace il caffè.",
+"c": "negazione",
+"it": [
+"A me non piace il caffè.",
+"Non mi piace il caffè."
+]
+},
+{
+"f": "A lei piace il film.",
+"c": "al plurale: i film",
+"it": [
+"A lei piacciono i film."
+]
+},
+{
+"f": "Le piace cucinare.",
+"c": "domanda, a Marco",
+"it": [
+"A Marco piace cucinare?"
+]
+},
+{
+"f": "Mi piace questa canzone.",
+"c": "loro",
+"it": [
+"A loro piace questa canzone.",
+"Gli piace questa canzone.",
+"Piace loro questa canzone."
+]
+},
+{
+"f": "A noi piace viaggiare.",
+"c": "al passato prossimo",
+"it": [
+"A noi è piaciuto viaggiare.",
+"Ci è piaciuto viaggiare."
+]
+},
+{
+"f": "A lei piacciono i gatti.",
+"c": "usa il pronome",
+"it": [
+"Le piacciono i gatti."
+]
+},
+{
+"f": "A Paolo non piace aspettare.",
+"c": "a sua sorella",
+"it": [
+"A sua sorella non piace aspettare."
+]
+}
+],
+"R0030": [
+{
+"f": "Ho una domanda riguardo al corso.",
+"c": "l'esame",
+"it": [
+"Ho una domanda riguardo all'esame.",
+"Ho una domanda riguardo l'esame."
+]
+},
+{
+"f": "Parlo riguardo agli idiomi.",
+"c": "le regole",
+"it": [
+"Parlo riguardo alle regole."
+]
+},
+{
+"f": "È una notizia che riguarda la scuola.",
+"c": "al plurale: notizie",
+"it": [
+"Sono notizie che riguardano la scuola."
+]
+},
+{
+"f": "Ho letto un libro che riguarda l'arte.",
+"c": "la storia",
+"it": [
+"Ho letto un libro che riguarda la storia."
+]
+},
+{
+"f": "Riguardo al prezzo, va bene.",
+"c": "la data",
+"it": [
+"Riguardo alla data, va bene."
+]
+},
+{
+"f": "È un problema che riguarda tutti.",
+"c": "negazione",
+"it": [
+"Non è un problema che riguarda tutti."
+]
+},
+{
+"f": "Ho un dubbio riguardo a questo.",
+"c": "domanda, tu",
+"it": [
+"Hai un dubbio riguardo a questo?"
+]
+},
+{
+"f": "È una cosa che riguarda me.",
+"c": "noi",
+"it": [
+"È una cosa che riguarda noi.",
+"È una cosa che ci riguarda."
+]
+}
+],
+"R0031": [
+{
+"f": "Se piove, resto a casa.",
+"c": "noi",
+"it": [
+"Se piove, restiamo a casa."
+]
+},
+{
+"f": "Chiamami se non va.",
+"c": "usa «nel caso in cui»",
+"it": [
+"Chiamami nel caso in cui non vada."
+]
+},
+{
+"f": "Se hai tempo, vieni.",
+"c": "voi",
+"it": [
+"Se avete tempo, venite."
+]
+},
+{
+"f": "Porto l'ombrello nel caso in cui piova.",
+"c": "usa «se»",
+"it": [
+"Porto l'ombrello se piove."
+]
+},
+{
+"f": "Se sbaglio, correggimi.",
+"c": "lui sbaglia",
+"it": [
+"Se sbaglia, correggimi."
+]
+},
+{
+"f": "Se arrivi tardi, avvisami.",
+"c": "usa «nel caso in cui»",
+"it": [
+"Nel caso in cui arrivi tardi, avvisami.",
+"Avvisami nel caso in cui arrivi tardi."
+]
+},
+{
+"f": "Se non capisci, chiedi.",
+"c": "voi",
+"it": [
+"Se non capite, chiedete."
+]
+},
+{
+"f": "Se è chiuso, torniamo.",
+"c": "usa «nel caso in cui»",
+"it": [
+"Nel caso in cui sia chiuso, torniamo.",
+"Torniamo nel caso in cui sia chiuso."
+]
+}
+],
+"R0036": [
+{
+"f": "Il giorno dopo mi sono sentito stanco.",
+"c": "lei",
+"it": [
+"Il giorno dopo si è sentita stanca."
+]
+},
+{
+"f": "Parto il giorno dopo.",
+"c": "al passato prossimo (uomo o donna)",
+"it": [
+"Sono partito il giorno dopo.",
+"Sono partita il giorno dopo."
+]
+},
+{
+"f": "La settimana dopo lavoravo.",
+"c": "il mese",
+"it": [
+"Il mese dopo lavoravo."
+]
+},
+{
+"f": "Il giorno dopo pioveva.",
+"c": "la mattina",
+"it": [
+"La mattina dopo pioveva."
+]
+},
+{
+"f": "L'ho chiamato il giorno dopo.",
+"c": "negazione",
+"it": [
+"Non l'ho chiamato il giorno dopo."
+]
+},
+{
+"f": "Oggi arrivo, domani lavoro.",
+"c": "al passato: «Sono arrivato, e…»",
+"it": [
+"Sono arrivato e il giorno dopo ho lavorato.",
+"Sono arrivata e il giorno dopo ho lavorato."
+]
+},
+{
+"f": "Il giorno dopo siamo usciti.",
+"c": "loro",
+"it": [
+"Il giorno dopo sono usciti."
+]
+},
+{
+"f": "Il giorno dopo hai dormito.",
+"c": "domanda, voi",
+"it": [
+"Il giorno dopo avete dormito?"
+]
+}
+],
+"R0037": [
+{
+"f": "La voglia sparisce.",
+"c": "al passato prossimo",
+"it": [
+"La voglia è sparita."
+]
+},
+{
+"f": "Il sole appare.",
+"c": "al passato prossimo",
+"it": [
+"Il sole è apparso."
+]
+},
+{
+"f": "Le parole appaiono.",
+"c": "al passato prossimo",
+"it": [
+"Le parole sono apparse."
+]
+},
+{
+"f": "Il dolore sparisce.",
+"c": "al futuro",
+"it": [
+"Il dolore sparirà."
+]
+},
+{
+"f": "Le chiavi spariscono.",
+"c": "negazione",
+"it": [
+"Le chiavi non spariscono."
+]
+},
+{
+"f": "Il messaggio appare.",
+"c": "al plurale",
+"it": [
+"I messaggi appaiono."
+]
+},
+{
+"f": "Il gatto è sparito.",
+"c": "la gatta",
+"it": [
+"La gatta è sparita."
+]
+},
+{
+"f": "Appare un errore.",
+"c": "domanda, al passato",
+"it": [
+"È apparso un errore?"
+]
+}
+],
+"R0040": [
+{
+"f": "Ti chiedo di venire.",
+"c": "a lei: «le»",
+"it": [
+"Le chiedo di venire."
+]
+},
+{
+"f": "Chiedo a Marco di aspettare.",
+"c": "a Anna",
+"it": [
+"Chiedo ad Anna di aspettare.",
+"Chiedo a Anna di aspettare."
+]
+},
+{
+"f": "Mi chiede di uscire.",
+"c": "al passato prossimo",
+"it": [
+"Mi ha chiesto di uscire."
+]
+},
+{
+"f": "Ti chiedo di non fumare.",
+"c": "voi: «vi»",
+"it": [
+"Vi chiedo di non fumare."
+]
+},
+{
+"f": "Chiedo a mio padre di aiutarmi.",
+"c": "usa il pronome",
+"it": [
+"Gli chiedo di aiutarmi."
+]
+},
+{
+"f": "Le chiedo di scrivere.",
+"c": "domanda, tu a me",
+"it": [
+"Mi chiedi di scrivere?"
+]
+},
+{
+"f": "Ci chiede di parlare piano.",
+"c": "loro: soggetto",
+"it": [
+"Ci chiedono di parlare piano."
+]
+},
+{
+"f": "Voglio che tu incorpori il testo.",
+"c": "usa «ti chiedo»",
+"it": [
+"Ti chiedo di incorporare il testo."
+]
+}
+],
+"R0043": [
+{
+"f": "Vado dal medico.",
+"c": "Paolo",
+"it": [
+"Vado da Paolo."
+]
+},
+{
+"f": "Sono andato da Patrizia.",
+"c": "il sindaco",
+"it": [
+"Sono andato dal sindaco."
+]
+},
+{
+"f": "Vieni da me?",
+"c": "noi",
+"it": [
+"Vieni da noi?"
+]
+},
+{
+"f": "Torno dal dentista.",
+"c": "la dottoressa",
+"it": [
+"Torno dalla dottoressa."
+]
+},
+{
+"f": "Mangiamo da Marta.",
+"c": "i miei genitori",
+"it": [
+"Mangiamo dai miei genitori."
+]
+},
+{
+"f": "Vado a Roma.",
+"c": "mia nonna",
+"it": [
+"Vado da mia nonna."
+]
+},
+{
+"f": "Domani vado dal parrucchiere.",
+"c": "al passato: ieri (uomo o donna)",
+"it": [
+"Ieri sono andato dal parrucchiere.",
+"Ieri sono andata dal parrucchiere."
+]
+},
+{
+"f": "Vado in farmacia.",
+"c": "il farmacista",
+"it": [
+"Vado dal farmacista."
+]
+}
+],
+"R0045": [
+{
+"f": "Vorrei che tu venissi.",
+"c": "lui",
+"it": [
+"Vorrei che venisse."
+]
+},
+{
+"f": "Vorrei che tu scrivessi.",
+"c": "voi",
+"it": [
+"Vorrei che scriveste."
+]
+},
+{
+"f": "Voglio che tu resti.",
+"c": "con «vorrei»",
+"it": [
+"Vorrei che tu restassi."
+]
+},
+{
+"f": "Vorrei che tu dormissi.",
+"c": "negazione",
+"it": [
+"Vorrei che tu non dormissi.",
+"Vorrei che non dormissi."
+]
+},
+{
+"f": "Vorrei che tu avessi tempo.",
+"c": "loro",
+"it": [
+"Vorrei che avessero tempo."
+]
+},
+{
+"f": "Vorrei che tu mi capissi.",
+"c": "lei mi",
+"it": [
+"Vorrei che mi capisse."
+]
+},
+{
+"f": "Vorrei che facesse caldo.",
+"c": "piovere",
+"it": [
+"Vorrei che piovesse."
+]
+},
+{
+"f": "Vorrei che tu mi dicessi la verità.",
+"c": "lui: vorrebbe",
+"it": [
+"Vorrebbe che tu gli dicessi la verità.",
+"Vorrebbe che gli dicessi la verità."
+]
+}
+],
+"R0047": [
+{
+"f": "Ci vediamo di nuovo.",
+"c": "domani",
+"it": [
+"Ci vediamo di nuovo domani.",
+"Domani ci vediamo di nuovo."
+]
+},
+{
+"f": "Non c'è niente di nuovo.",
+"c": "domanda",
+"it": [
+"Non c'è niente di nuovo?",
+"C'è qualcosa di nuovo?"
+]
+},
+{
+"f": "Provo di nuovo.",
+"c": "al passato prossimo",
+"it": [
+"Ho provato di nuovo."
+]
+},
+{
+"f": "Ricomincio da capo.",
+"c": "noi",
+"it": [
+"Ricominciamo da capo."
+]
+},
+{
+"f": "Lo dico di nuovo.",
+"c": "negazione",
+"it": [
+"Non lo dico di nuovo."
+]
+},
+{
+"f": "È arrivato di nuovo tardi.",
+"c": "loro",
+"it": [
+"Sono arrivati di nuovo tardi."
+]
+},
+{
+"f": "Che cosa c'è di nuovo?",
+"c": "di bello",
+"it": [
+"Che cosa c'è di bello?",
+"Cosa c'è di bello?"
+]
+},
+{
+"f": "Leggo il libro.",
+"c": "aggiungi: di nuovo",
+"it": [
+"Leggo di nuovo il libro.",
+"Leggo il libro di nuovo."
+]
+}
+],
+"R0048": [
+{
+"f": "Faccio fatica a capire.",
+"c": "lui",
+"it": [
+"Fa fatica a capire."
+]
+},
+{
+"f": "Faccio fatica a dormire.",
+"c": "al passato prossimo",
+"it": [
+"Ho fatto fatica a dormire."
+]
+},
+{
+"f": "Faccio fatica a parlare.",
+"c": "noi",
+"it": [
+"Facciamo fatica a parlare."
+]
+},
+{
+"f": "Fai fatica a seguire?",
+"c": "voi",
+"it": [
+"Fate fatica a seguire?"
+]
+},
+{
+"f": "È difficile per me alzarmi.",
+"c": "usa «faccio fatica»",
+"it": [
+"Faccio fatica ad alzarmi.",
+"Faccio fatica a alzarmi."
+]
+},
+{
+"f": "Fanno fatica a studiare.",
+"c": "negazione",
+"it": [
+"Non fanno fatica a studiare."
+]
+},
+{
+"f": "Ho difficoltà a capire.",
+"c": "usa «fare fatica»",
+"it": [
+"Faccio fatica a capire."
+]
+},
+{
+"f": "Facevo fatica a leggere.",
+"c": "al futuro",
+"it": [
+"Farò fatica a leggere."
+]
+}
+],
+"R0050": [
+{
+"f": "Non c'è niente da fare.",
+"c": "salvare",
+"it": [
+"Non c'è niente da salvare."
+]
+},
+{
+"f": "C'è molto da vedere.",
+"c": "negazione: niente",
+"it": [
+"Non c'è niente da vedere."
+]
+},
+{
+"f": "Non c'è niente da mangiare.",
+"c": "domanda con «qualcosa»",
+"it": [
+"C'è qualcosa da mangiare?"
+]
+},
+{
+"f": "Non c'è niente da aggiungere.",
+"c": "al passato (imperfetto)",
+"it": [
+"Non c'era niente da aggiungere."
+]
+},
+{
+"f": "Non ho niente da dire.",
+"c": "lui",
+"it": [
+"Non ha niente da dire."
+]
+},
+{
+"f": "Non c'è niente da ridere.",
+"c": "al futuro",
+"it": [
+"Non ci sarà niente da ridere."
+]
+},
+{
+"f": "Non c'è niente da temere.",
+"c": "più",
+"it": [
+"Non c'è più niente da temere."
+]
+},
+{
+"f": "Ho qualcosa da fare.",
+"c": "negazione",
+"it": [
+"Non ho niente da fare.",
+"Non ho nulla da fare."
+]
+}
+],
+"R0051": [
+{
+"f": "Il sole è caldo.",
+"c": "la luna, fredda",
+"it": [
+"La luna è fredda."
+]
+},
+{
+"f": "Lavoro nel progetto.",
+"c": "l'applicazione",
+"it": [
+"Lavoro nell'applicazione."
+]
+},
+{
+"f": "L'utente scrive.",
+"c": "al plurale",
+"it": [
+"Gli utenti scrivono."
+]
+},
+{
+"f": "Il modello risponde.",
+"c": "al plurale",
+"it": [
+"I modelli rispondono."
+]
+},
+{
+"f": "Il tempo passa.",
+"c": "negazione",
+"it": [
+"Il tempo non passa."
+]
+},
+{
+"f": "La vita è bella.",
+"c": "domanda, con «non»",
+"it": [
+"La vita non è bella?",
+"Non è bella la vita?"
+]
+},
+{
+"f": "Amo la musica.",
+"c": "i libri",
+"it": [
+"Amo i libri."
+]
+},
+{
+"f": "Lo studente legge.",
+"c": "al plurale",
+"it": [
+"Gli studenti leggono."
+]
+}
+],
+"R0052": [
+{
+"f": "Vado a scuola.",
+"c": "palestra",
+"it": [
+"Vado in palestra."
+]
+},
+{
+"f": "Sono a casa.",
+"c": "ufficio",
+"it": [
+"Sono in ufficio."
+]
+},
+{
+"f": "Vado in biblioteca.",
+"c": "letto",
+"it": [
+"Vado a letto."
+]
+},
+{
+"f": "Torno a casa.",
+"c": "al passato prossimo (uomo o donna)",
+"it": [
+"Sono tornato a casa.",
+"Sono tornata a casa."
+]
+},
+{
+"f": "Andiamo in centro.",
+"c": "teatro",
+"it": [
+"Andiamo a teatro."
+]
+},
+{
+"f": "Lui va in chiesa.",
+"c": "loro",
+"it": [
+"Vanno in chiesa."
+]
+},
+{
+"f": "Mangio a casa.",
+"c": "mensa",
+"it": [
+"Mangio in mensa.",
+"Mangio alla mensa."
+]
+},
+{
+"f": "Sei a lezione?",
+"c": "voi, piscina",
+"it": [
+"Siete in piscina?"
+]
+}
+],
+"R0054": [
+{
+"f": "C'era un libro.",
+"c": "al plurale: due",
+"it": [
+"C'erano due libri."
+]
+},
+{
+"f": "C'è una persona.",
+"c": "al plurale: molte",
+"it": [
+"Ci sono molte persone."
+]
+},
+{
+"f": "C'erano molti problemi.",
+"c": "al singolare: un",
+"it": [
+"C'era un problema."
+]
+},
+{
+"f": "Ci sarà una festa.",
+"c": "al plurale: due",
+"it": [
+"Ci saranno due feste."
+]
+},
+{
+"f": "C'è un errore.",
+"c": "negazione, plurale",
+"it": [
+"Non ci sono errori."
+]
+},
+{
+"f": "C'era un click.",
+"c": "due",
+"it": [
+"C'erano due click."
+]
+},
+{
+"f": "Ci sono dei fiori.",
+"c": "al passato",
+"it": [
+"C'erano dei fiori.",
+"C'erano fiori."
+]
+},
+{
+"f": "C'è qualcuno?",
+"c": "al passato",
+"it": [
+"C'era qualcuno?"
+]
+}
+],
+"R0057": [
+{
+"f": "Mi trovo bene.",
+"c": "loro",
+"it": [
+"Si trovano bene."
+]
+},
+{
+"f": "Si trova bene a Roma.",
+"c": "al passato prossimo (lui)",
+"it": [
+"Si è trovato bene a Roma."
+]
+},
+{
+"f": "Mi sono trovato bene.",
+"c": "loro",
+"it": [
+"Si sono trovati bene."
+]
+},
+{
+"f": "Ti trovi bene qui?",
+"c": "voi",
+"it": [
+"Vi trovate bene qui?"
+]
+},
+{
+"f": "Ci troviamo male.",
+"c": "negazione: non male",
+"it": [
+"Non ci troviamo male."
+]
+},
+{
+"f": "Si sono trovati bene.",
+"c": "lei",
+"it": [
+"Si è trovata bene."
+]
+},
+{
+"f": "Si trova bene al lavoro.",
+"c": "al futuro, io",
+"it": [
+"Mi troverò bene al lavoro."
+]
+},
+{
+"f": "Vi siete trovati bene?",
+"c": "tu (uomo o donna)",
+"it": [
+"Ti sei trovato bene?",
+"Ti sei trovata bene?"
+]
+}
+],
+"R0058": [
+{
+"f": "Lavoro tutti i giorni.",
+"c": "la settimana",
+"it": [
+"Lavoro tutta la settimana."
+]
+},
+{
+"f": "Ho visto tutto il film.",
+"c": "la serie",
+"it": [
+"Ho visto tutta la serie."
+]
+},
+{
+"f": "Leggo tutti i libri.",
+"c": "le lettere",
+"it": [
+"Leggo tutte le lettere."
+]
+},
+{
+"f": "Per tutto il gioco.",
+"c": "lo schermo",
+"it": [
+"Per tutto lo schermo."
+]
+},
+{
+"f": "Conosco tutte le forme.",
+"c": "negazione",
+"it": [
+"Non conosco tutte le forme."
+]
+},
+{
+"f": "Dormo tutta la notte.",
+"c": "il giorno",
+"it": [
+"Dormo tutto il giorno."
+]
+},
+{
+"f": "Vengono tutti gli studenti.",
+"c": "le ragazze",
+"it": [
+"Vengono tutte le ragazze."
+]
+},
+{
+"f": "Ogni sera studio.",
+"c": "usa «tutte»",
+"it": [
+"Tutte le sere studio.",
+"Studio tutte le sere."
+]
+}
+],
+"R0062": [
+{
+"f": "Esco prima che piova.",
+"c": "al passato: «Sono uscito…»",
+"it": [
+"Sono uscito prima che piovesse.",
+"Sono uscita prima che piovesse."
+]
+},
+{
+"f": "Chiamami prima che io parta.",
+"c": "lui parta",
+"it": [
+"Chiamami prima che parta."
+]
+},
+{
+"f": "Finisco prima che arrivi lui.",
+"c": "arrivino loro",
+"it": [
+"Finisco prima che arrivino loro.",
+"Finisco prima che arrivino."
+]
+},
+{
+"f": "Studia prima che sia tardi.",
+"c": "al passato: «Ha studiato…»",
+"it": [
+"Ha studiato prima che fosse tardi."
+]
+},
+{
+"f": "Sei partito prima che salvassi.",
+"c": "voi: «Siete partiti…»",
+"it": [
+"Siete partiti prima che salvassi."
+]
+},
+{
+"f": "Parliamo prima che tu vada.",
+"c": "voi andiate",
+"it": [
+"Parliamo prima che andiate.",
+"Parliamo prima che voi andiate."
+]
+},
+{
+"f": "Prima che inizi il film, mangiamo.",
+"c": "le lezioni",
+"it": [
+"Prima che inizino le lezioni, mangiamo."
+]
+},
+{
+"f": "Pulisco prima che tornino.",
+"c": "al passato: «Ho pulito…»",
+"it": [
+"Ho pulito prima che tornassero."
+]
+}
+],
+"R0064": [
+{
+"f": "La mia scheda è aperta.",
+"c": "al plurale",
+"it": [
+"Le mie schede sono aperte."
+]
+},
+{
+"f": "L'immagine è privata.",
+"c": "al plurale",
+"it": [
+"Le immagini sono private."
+]
+},
+{
+"f": "Ho un libro nuovo.",
+"c": "una macchina",
+"it": [
+"Ho una macchina nuova."
+]
+},
+{
+"f": "La casa è piccola.",
+"c": "l'appartamento",
+"it": [
+"L'appartamento è piccolo."
+]
+},
+{
+"f": "Il ragazzo è simpatico.",
+"c": "al plurale femminile",
+"it": [
+"Le ragazze sono simpatiche."
+]
+},
+{
+"f": "Questa frase è giusta.",
+"c": "questo esempio",
+"it": [
+"Questo esempio è giusto."
+]
+},
+{
+"f": "Il mio amico è italiano.",
+"c": "al plurale",
+"it": [
+"I miei amici sono italiani."
+]
+},
+{
+"f": "La lezione è interessante.",
+"c": "al plurale",
+"it": [
+"Le lezioni sono interessanti."
+]
+}
+],
+"R0066": [
+{
+"f": "Abbiamo risolto il problema.",
+"c": "negazione",
+"it": [
+"Non abbiamo risolto il problema."
+]
+},
+{
+"f": "Ho finito il lavoro.",
+"c": "loro",
+"it": [
+"Hanno finito il lavoro."
+]
+},
+{
+"f": "Mangio la pizza.",
+"c": "al passato prossimo",
+"it": [
+"Ho mangiato la pizza."
+]
+},
+{
+"f": "Leggiamo il messaggio.",
+"c": "al passato prossimo",
+"it": [
+"Abbiamo letto il messaggio."
+]
+},
+{
+"f": "Risponde alla domanda.",
+"c": "al passato prossimo",
+"it": [
+"Ha risposto alla domanda."
+]
+},
+{
+"f": "Avete capito la regola?",
+"c": "tu",
+"it": [
+"Hai capito la regola?"
+]
+},
+{
+"f": "Cambiano il programma.",
+"c": "al passato prossimo",
+"it": [
+"Hanno cambiato il programma."
+]
+},
+{
+"f": "Chiudo la finestra.",
+"c": "al passato prossimo, noi",
+"it": [
+"Abbiamo chiuso la finestra."
+]
+}
+],
+"R0070": [
+{
+"f": "Sono vicino al pulsante.",
+"c": "la porta",
+"it": [
+"Sono vicino alla porta."
+]
+},
+{
+"f": "Siediti accanto alla finestra.",
+"c": "il tavolo",
+"it": [
+"Siediti accanto al tavolo."
+]
+},
+{
+"f": "Abito vicino alla stazione.",
+"c": "lui",
+"it": [
+"Abita vicino alla stazione."
+]
+},
+{
+"f": "La parola è accanto al numero.",
+"c": "al plurale: le parole, i numeri",
+"it": [
+"Le parole sono accanto ai numeri."
+]
+},
+{
+"f": "Sto vicino a te.",
+"c": "lui: a me",
+"it": [
+"Sta vicino a me."
+]
+},
+{
+"f": "L'hotel è vicino al mare.",
+"c": "lo stadio",
+"it": [
+"L'hotel è vicino allo stadio."
+]
+},
+{
+"f": "C'è un bar vicino all'ufficio.",
+"c": "domanda",
+"it": [
+"C'è un bar vicino all'ufficio?"
+]
+},
+{
+"f": "Il gatto dorme accanto al letto.",
+"c": "la sedia",
+"it": [
+"Il gatto dorme accanto alla sedia."
+]
+}
+],
+"R0071": [
+{
+"f": "Voglio che tu venga.",
+"c": "lui",
+"it": [
+"Voglio che venga.",
+"Voglio che lui venga."
+]
+},
+{
+"f": "Voglio che tu faccia questo lavoro.",
+"c": "voi",
+"it": [
+"Voglio che facciate questo lavoro.",
+"Voglio che voi facciate questo lavoro."
+]
+},
+{
+"f": "Voglio venire.",
+"c": "che tu",
+"it": [
+"Voglio che tu venga.",
+"Voglio che venga."
+]
+},
+{
+"f": "Vuoi che io metta la giacca?",
+"c": "noi",
+"it": [
+"Vuoi che mettiamo la giacca?"
+]
+},
+{
+"f": "Vuole che io parta.",
+"c": "negazione",
+"it": [
+"Non vuole che io parta.",
+"Non vuole che parta."
+]
+},
+{
+"f": "Voglio che tu sia felice.",
+"c": "loro",
+"it": [
+"Voglio che siano felici."
+]
+},
+{
+"f": "Vogliamo che tu abbia tempo.",
+"c": "al passato: «Volevamo…»",
+"it": [
+"Volevamo che tu avessi tempo.",
+"Volevamo che avessi tempo."
+]
+},
+{
+"f": "Voglio che tu dica la verità.",
+"c": "voi",
+"it": [
+"Voglio che diciate la verità."
+]
+}
+],
+"R0075": [
+{
+"f": "Parla bene.",
+"c": "male",
+"it": [
+"Parla male."
+]
+},
+{
+"f": "Mi sveglio presto.",
+"c": "tardi",
+"it": [
+"Mi sveglio tardi."
+]
+},
+{
+"f": "Lei è lenta e cammina…",
+"c": "avverbio di «lento»",
+"it": [
+"Cammina lentamente.",
+"Lei cammina lentamente."
+]
+},
+{
+"f": "Loro cantano bene.",
+"c": "al passato prossimo",
+"it": [
+"Hanno cantato bene."
+]
+},
+{
+"f": "È una risposta chiara. Lui risponde…",
+"c": "avverbio",
+"it": [
+"Lui risponde chiaramente.",
+"Risponde chiaramente."
+]
+},
+{
+"f": "Guido veloce.",
+"c": "avverbio in -mente",
+"it": [
+"Guido velocemente."
+]
+},
+{
+"f": "Sono arrivati presto.",
+"c": "al plurale femminile: «tardi»",
+"it": [
+"Sono arrivate tardi."
+]
+},
+{
+"f": "Lei lavora molto.",
+"c": "loro, poco",
+"it": [
+"Lavorano poco."
+]
+}
+],
+"R0084": [
+{
+"f": "Questo libro è mio.",
+"c": "quello",
+"it": [
+"Quel libro è mio."
+]
+},
+{
+"f": "Questa casa è grande.",
+"c": "quella",
+"it": [
+"Quella casa è grande."
+]
+},
+{
+"f": "Quel ragazzo studia.",
+"c": "al plurale",
+"it": [
+"Quei ragazzi studiano."
+]
+},
+{
+"f": "Questo studente è bravo.",
+"c": "quello",
+"it": [
+"Quello studente è bravo."
+]
+},
+{
+"f": "Quest'anno lavoro.",
+"c": "quello",
+"it": [
+"Quell'anno lavoro."
+]
+},
+{
+"f": "Queste scarpe sono nuove.",
+"c": "quelle",
+"it": [
+"Quelle scarpe sono nuove."
+]
+},
+{
+"f": "Quell'albero è alto.",
+"c": "al plurale",
+"it": [
+"Quegli alberi sono alti."
+]
+},
+{
+"f": "Quel film è lungo.",
+"c": "questo",
+"it": [
+"Questo film è lungo."
+]
+}
+],
+"R0085": [
+{
+"f": "Ho molto tempo.",
+"c": "amici",
+"it": [
+"Ho molti amici."
+]
+},
+{
+"f": "C'è poca gente.",
+"c": "persone",
+"it": [
+"Ci sono poche persone."
+]
+},
+{
+"f": "Bevo tanta acqua.",
+"c": "caffè",
+"it": [
+"Bevo tanto caffè."
+]
+},
+{
+"f": "Ho pochi soldi.",
+"c": "pazienza",
+"it": [
+"Ho poca pazienza."
+]
+},
+{
+"f": "Ci sono molte persone.",
+"c": "lavoro",
+"it": [
+"C'è molto lavoro."
+]
+},
+{
+"f": "Ho tanti libri.",
+"c": "negazione",
+"it": [
+"Non ho tanti libri."
+]
+},
+{
+"f": "Mangio poca pasta.",
+"c": "biscotti",
+"it": [
+"Mangio pochi biscotti."
+]
+},
+{
+"f": "Fa molto freddo.",
+"c": "voglia: «Ho…»",
+"it": [
+"Ho molta voglia."
+]
+}
+],
+"R0096": [
+{
+"f": "Conosco il libro.",
+"c": "usa il pronome",
+"it": [
+"Lo conosco."
+]
+},
+{
+"f": "Vedo la ragazza.",
+"c": "usa il pronome",
+"it": [
+"La vedo."
+]
+},
+{
+"f": "Leggo il giornale.",
+"c": "pronome, negazione",
+"it": [
+"Non lo leggo."
+]
+},
+{
+"f": "Compro la frutta.",
+"c": "pronome, al passato",
+"it": [
+"L'ho comprata."
+]
+},
+{
+"f": "Chiami tua madre?",
+"c": "pronome",
+"it": [
+"La chiami?"
+]
+},
+{
+"f": "So la risposta.",
+"c": "pronome, noi",
+"it": [
+"La sappiamo."
+]
+},
+{
+"f": "Mangia il panino.",
+"c": "pronome, loro",
+"it": [
+"Lo mangiano."
+]
+},
+{
+"f": "Voglio il caffè.",
+"c": "pronome, negazione",
+"it": [
+"Non lo voglio."
+]
+}
+],
+"R0100": [
+{
+"f": "Io sono stanco.",
+"c": "lui",
+"it": [
+"Lui è stanco."
+]
+},
+{
+"f": "Tu hai fame.",
+"c": "lei",
+"it": [
+"Lei ha fame."
+]
+},
+{
+"f": "Lui parla italiano.",
+"c": "io",
+"it": [
+"Io parlo italiano.",
+"Parlo italiano."
+]
+},
+{
+"f": "Lei va a casa.",
+"c": "tu",
+"it": [
+"Tu vai a casa.",
+"Vai a casa."
+]
+},
+{
+"f": "Io faccio colazione.",
+"c": "lui",
+"it": [
+"Lui fa colazione."
+]
+},
+{
+"f": "Tu vieni domani.",
+"c": "io",
+"it": [
+"Io vengo domani.",
+"Vengo domani."
+]
+},
+{
+"f": "Lui esce stasera.",
+"c": "tu",
+"it": [
+"Tu esci stasera.",
+"Esci stasera."
+]
+},
+{
+"f": "Io ho capito.",
+"c": "lei",
+"it": [
+"Lei ha capito."
+]
+}
+],
+"R0077": [
+{
+"f": "Mi sono sbagliato.",
+"c": "lei",
+"it": [
+"Si è sbagliata."
+]
+},
+{
+"f": "Mi sono sbagliato.",
+"c": "noi",
+"it": [
+"Ci siamo sbagliati."
+]
+},
+{
+"f": "Ti sbagli.",
+"c": "voi",
+"it": [
+"Vi sbagliate."
+]
+},
+{
+"f": "Mi sbaglio.",
+"c": "al passato prossimo (uomo o donna)",
+"it": [
+"Mi sono sbagliato.",
+"Mi sono sbagliata."
+]
+},
+{
+"f": "Si è sbagliato.",
+"c": "loro",
+"it": [
+"Si sono sbagliati."
+]
+},
+{
+"f": "Ti sei sbagliato?",
+"c": "voi",
+"it": [
+"Vi siete sbagliati?"
+]
+},
+{
+"f": "Forse mi sbaglio.",
+"c": "negazione, senza «forse»",
+"it": [
+"Non mi sbaglio."
+]
+},
+{
+"f": "Si sbaglia spesso.",
+"c": "al futuro, tu",
+"it": [
+"Ti sbaglierai spesso."
+]
+}
+]
+}
