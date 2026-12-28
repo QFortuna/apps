@@ -610,41 +610,36 @@ function finish() {
 }
 
 // ---- the drill (after Petrov): right after a wrong answer, up to DRILL_MAX sentences on that rule, said aloud; then the quiz goes on.
-// Two kinds, mixed two to one: transformations of esercizi.json (an Italian sentence and what to change)
-// and the Lampo sentences of the Worker (from your language into Italian). The drill is not an FSRS review.
+// All of them are Lampo sentences of the Worker, mixed two to one: transformations («frase → cosa cambiare», an Italian sentence
+// to change) and translations from your language. Progress is kept on the server (lampoVoto). The drill is not an FSRS review.
 var DRILL_MAX = 10;    // sentences in one drill
 var DRILL_STOP = 6;    // this many right at the first try, without a miss, end the drill
 var LZ = null;
-var ESE = null;        // esercizi.json: rule id -> [{f: sentence, c: what to change, it: accepted answers}]
-function loadEsercizi() {
-  if (ESE) return Promise.resolve(ESE);
-  return fetch('esercizi.json?v=' + QUIZ_VER).then(function (x) { if (!x.ok) throw new Error('esercizi.json'); return x.json(); })
-    .then(function (m) { ESE = m; return m; }, function () { return {}; });
-}
-// sentences already said right on this device go to the back, so the next drill of a rule brings the others
-function seenKey(f) { return f.riga ? 'r' + f.riga : f.rule + ':' + f.n + '|' + f.c; }
-function seenAll() { try { return JSON.parse(localStorage.getItem('quiz.viste') || '{}'); } catch (e) { return {}; } }
-function seenSet(f, ok) { var m = seenAll(); if (ok) m[seenKey(f)] = 1; else delete m[seenKey(f)]; try { localStorage.setItem('quiz.viste', JSON.stringify(m)); } catch (e) {} }
+var ARROW = ' \u2192 ';   // splits a transformation: the sentence, then what to change
 var DRILL_RUN = 0;     // a drill still loading is dropped when you leave it
 function startDrill(rule, done) {
   var run = ++DRILL_RUN;
   KEYS = null; LZ = null; tab('lampo');
   clear(); document.getElementById('count').textContent = ''; main.textContent = 'Carico…';
-  var failed = null;
-  Promise.all([loadEsercizi(), api('lampo', { regole: [rule.id] }).then(null, function (e) { failed = e; return { items: [] }; })]).then(function (got) {
+  api('lampo', { regole: [rule.id] }).then(function (got) {
     if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;   // you went to another tab meanwhile
-    var seen = seenAll();
-    var fresh = function (a) { return a.filter(function (f) { return !seen[seenKey(f)]; }).concat(a.filter(function (f) { return seen[seenKey(f)]; })); };
-    var neu = fresh(shuffled(got[0][rule.id] || []).map(function (x) { return { rule: rule.id, n: x.f, c: x.c, it: x.it }; }));
-    var old = fresh((got[1].items || []).filter(function (x) { return x.regola.id === rule.id; }));   // the Worker falls back to other rules when this one has none
+    var neu = [], old = [];
+    (got.items || []).forEach(function (x) {
+      if (x.regola.id !== rule.id) return;   // the Worker falls back to other rules when this one has none
+      var k = x.n.indexOf(ARROW);
+      if (k < 0) old.push(x);
+      else neu.push({ riga: x.riga, n: x.n, it: x.it, rule: rule.id, f: x.n.slice(0, k), c: x.n.slice(k + ARROW.length) });
+    });
     var list = [];
     while (list.length < DRILL_MAX && (neu.length || old.length)) {   // two transformations, then one translation
       list = list.concat(neu.splice(0, 2), old.splice(0, 1)).slice(0, DRILL_MAX);
     }
-    if (failed) banner('Lampo non disponibile: ' + failed.message);
     if (!list.length) return done();
     LZ = { list: list, i: 0, miss: false, rule: rule, done: done };
     lampoShow();
+  }, function (e) {
+    if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;
+    banner('Lampo non disponibile: ' + e.message); done();
   });
 }
 function drillEnd() {
@@ -671,14 +666,13 @@ function lampoShow() {
     LZ.noAuto = false; lampoShow();
   };
   main.appendChild(el('div', { class: 'dim', text: LZ.rule.nome }));
-  main.appendChild(el('div', { class: 'lampo-n', text: f.n }));
+  main.appendChild(el('div', { class: 'lampo-n', text: f.f || f.n }));
   if (f.c) main.appendChild(el('div', {}, [el('span', { class: 'chip', style: 'font-size:18px', text: '→ ' + f.c })]));
   var box = el('div'), actions = el('div', { class: 'row' });
   main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
   var state = 'idle', rec = null, mic = null, verdictOk = null;
   var record = function (ok) {
-    if (f.riga) call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
-    seenSet(f, ok);
+    call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
     if (!ok) LZ.miss = true;
   };
   var gone = false, nextT = null;
@@ -727,7 +721,7 @@ function lampoShow() {
             r.ok || f.it.length < 2 ? null : el('div', { class: 'dim', text: f.it.slice(1).join(' \u00b7 ') })]));   // other accepted variants, no label
           actions.innerHTML = '';
           // a transformation is compared letter by letter: you can overrule it
-          if (!r.ok && !f.riga) actions.appendChild(el('button', { class: 'btn ghost', text: 'Era giusto', on: function () { verdictOk = true; advance(); } }));
+          if (!r.ok && f.c) actions.appendChild(el('button', { class: 'btn ghost', text: 'Era giusto', on: function () { verdictOk = true; advance(); } }));
           actions.appendChild(el('button', { class: 'btn', text: 'Avanti ›', on: advance }));
           // hands-free: ✓ stays 1 s, then the next sentence (the mic starts by itself); a miss waits for you
           if (r.ok) nextT = setTimeout(function () { if (onLampo()) advance(); }, 1000);
@@ -859,7 +853,7 @@ function toWav(blob) {
 }
 function voiceCheck(f, blob, onOk, onErr) {
   toWav(blob).then(function (b64) {
-    if (f.riga) return api('lampoVoce', { riga: f.riga, n: f.n, audio: b64, mime: 'audio/wav' });
+    if (!f.c) return api('lampoVoce', { riga: f.riga, n: f.n, audio: b64, mime: 'audio/wav' });
     return api('quizVoce', { audio: b64, mime: 'audio/wav' }).then(function (r) {   // a transformation: transcript only, checked here
       var t = r.trascrizione, x = said(t, f.rule);
       return { trascrizione: t, ok: f.it.some(function (a) { return said(a, f.rule) === x; }) };
