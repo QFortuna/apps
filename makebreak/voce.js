@@ -323,9 +323,11 @@
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
-    const i = vista === 'esito' && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
+    // l'immagine vinta resta accanto anche mentre si legge la spiegazione
+    const i = vista && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
     figura.hidden = !i;
     alto.classList.toggle('con-figura', !!i);
+    alto.classList.toggle('con-spiega', vista === 'spiega');
     if (i) {
       foto.hidden = voti.hidden = !i.id;
       nota.textContent = i.avviso || i.nota || ''; nota.hidden = !nota.textContent;
