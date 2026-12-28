@@ -6,6 +6,7 @@
 //   finiti quelli di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
+//   POST /importa   mette in gioco le immagini di importate/elenco.txt non ancora importate
 //   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
 //   di notte (cron "30-59 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
@@ -147,6 +148,26 @@ async function colma(env) {
   }
 }
 
+// Immagini fatte fuori dal Worker (ChatGPT, 5 al giorno): file <id>.webp in importate/, una riga "id|modo di dire|stile" in importate/elenco.txt.
+// Si legge solo da BASE; il segno in uso evita di rimettere un'immagine tolta dai voti.
+async function importa(env) {
+  const r = await fetch(env.BASE + 'importate/elenco.txt', { cf: { cacheTtl: 60 } });
+  if (!r.ok) throw new Error('elenco ' + r.status);
+  const { scene } = await leggi(env.BASE), fatte = [];
+  for (const riga of (await r.text()).split('\n')) {
+    const [id, modo, stile] = riga.trim().split('|');
+    if (!scene.has(modo) || await env.DB.prepare('SELECT 1 FROM uso WHERE giorno = ?1').bind('imp|' + id).first()) continue;
+    const f = await fetch(env.BASE + 'importate/' + id + '.webp');
+    if (!f.ok) continue;
+    await env.KV.put(id, await leggera(env, new Uint8Array(await f.arrayBuffer())));
+    await env.DB.prepare('INSERT OR IGNORE INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, stile, new Date().toISOString()).run();
+    await conta(env.DB, 'imp|' + id);
+    await sfoltisci(env, modo, id);
+    fatte.push(id);
+  }
+  return fatte;
+}
+
 // A sorte, più spesso quelle con più voti.
 export function scegli(righe, caso = Math.random) {
   if (!righe.length) return null;
@@ -170,6 +191,7 @@ export default {
         return immagine(req, env, v);
       }
       if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
+      if (via === '/importa') return rispondi({ fatte: await importa(env) });
       const corpo = await req.text();
       if (corpo.length > 30000) return rispondi({ errore: 'richiesta non valida' }, 400);
       const dati = JSON.parse(corpo);
