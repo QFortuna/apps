@@ -13,6 +13,9 @@
   let giudicato = 0, salta = false;
   const DOPPIA = 700;
   let pausa = null;   // il cronometro non conta registrazione e controllo: { inizio, dopo }
+  const SENZA_MIC = 'Non posso usare il microfono: dai il permesso al sito.';
+  // il cronometro non conta la lettura della spiegazione: si ferma finché non si passa avanti
+  function leggendo() { if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; }
   function finePausa() {
     if (!pausa) return;
     const p = pausa; pausa = null;
@@ -58,9 +61,7 @@
   }
 
   // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
-  const fila = document.createElement('nav'), libro = document.createElement('a'), avanti = document.createElement('button');
-  // La spiegazione non è un comando: è un collegamento scritto dentro la carta, dopo la risposta.
-  libro.href = '#'; libro.className = 'sapere'; libro.textContent = 'Vuoi saperne di pi\u00F9?';
+  const fila = document.createElement('nav'), avanti = document.createElement('button');
   avanti.type = 'button'; avanti.className = 'avanti'; avanti.textContent = 'Avanti \u25B6';
   // sul telefono in orizzontale di questi due resta solo l'emoji: il nome è in uno <span> che lì sparisce
   function etichetta(a, emoji, nome) {
@@ -79,6 +80,17 @@
   alto.className = 'alto'; sotto.className = 'sotto'; sotto.hidden = true;
   testo.classList.add('testo');
   alto.appendChild(testo);
+  // Il testo scorre senza barra: finché sotto c'è dell'altro lo dice una freccia, che toccata scende di una pagina.
+  const freccia = document.createElement('button');
+  freccia.type = 'button'; freccia.className = 'ancora'; freccia.hidden = true; freccia.textContent = '\u25BC';
+  freccia.setAttribute('aria-label', 'Scorri il testo');
+  alto.appendChild(freccia);
+  function altro() {
+    freccia.hidden = lettura.hidden || testo.scrollHeight - testo.clientHeight - testo.scrollTop < 8;
+    freccia.style.left = testo.offsetLeft + testo.offsetWidth / 2 + 'px';
+  }
+  testo.addEventListener('scroll', altro);
+  freccia.addEventListener('click', e => { e.stopPropagation(); freccia.blur(); testo.scrollBy({ top: testo.clientHeight * .7, behavior: 'smooth' }); });
   lettura.append(alto, sotto);
   document.body.appendChild(lettura);
 
@@ -301,25 +313,25 @@
       occupato ? '\u2026' : v.errore && v.fase !== 'registra' ? 'Riprova' : 'Significato',
       v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Spiega il significato');
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
-    pulsante.hidden = !microfono || !!v.r || !!v.spiega; // letta la spiegazione, non si risponde più
-    // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
+    pulsante.hidden = !microfono || !!v.r; // dopo il giudizio c'è la spiegazione: non si risponde più
     // libri e Google ci sono solo se accesi nelle impostazioni (di partenza spenti)
     const acceso = k => { try { return localStorage.getItem(k) === 'si'; } catch (e) { return false; } };
     // mai prima della risposta: la ricerca svela il modo di dire
-    nei.hidden = !acceso('mb-libri') || !(v.r || v.spiega);
+    nei.hidden = !acceso('mb-libri') || !v.r;
     nei.href = LIBRI.indirizzo(carta.frase);
-    cerca.hidden = !acceso('mb-google') || !(v.r || v.spiega);
+    cerca.hidden = !acceso('mb-google') || !v.r;
     cerca.href = 'https://www.google.com/search?hl=it&q=' + encodeURIComponent('"' + carta.frase + '" significato');
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
-    // si offre di saperne di più quando si è risposto (o, senza microfono, composta la frase)
-    const invito = spiegabile && !v.spiega && (haEsito(v) || !microfono);
-    const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) || invito ? 'esito' : '';
+    // Dopo la valutazione viene subito la spiegazione, senza toccare niente. Con un errore tecnico no: si può
+    // ancora rispondere, tranne quando il microfono è negato (o manca).
+    const spiegata = spiegabile && (haEsito(v) && !v.errore || !microfono || v.errore === SENZA_MIC);
+    const vista = haEsito(v) || spiegata ? 'esito' : '';
     const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo + carta.scelti].join('|');
     if (chiave !== mostrato || testo.carta !== carta) {
       mostrato = chiave; testo.carta = carta;
-      testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? [...(haEsito(v) ? esito(v) : []), ...(invito ? [libro] : [])] : []));
+      testo.replaceChildren(...(haEsito(v) ? esito(v) : []), ...(spiegata ? spiegazione(carta.frase) : []));
       testo.scrollTop = 0;
-      sotto.replaceChildren(...(vista === 'spiega' ? inBreve(carta) : vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
+      sotto.replaceChildren(...(v.r && !v.errore ? verdetto(carta, v.r) : spiegata ? inBreve(carta) : []));
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
@@ -327,24 +339,16 @@
     const i = vista && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
     figura.hidden = !i;
     alto.classList.toggle('con-figura', !!i);
-    alto.classList.toggle('con-spiega', vista === 'spiega');
     if (i) {
       foto.hidden = voti.hidden = !i.id;
       nota.textContent = i.avviso || i.nota || ''; nota.hidden = !nota.textContent;
       figura.classList.toggle('attesa', !i.id);
       if (i.id) { segnaVista(i.id); RACCOLTA.aggiungi(i.id, carta.frase); if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
     }
+    if (spiegata) leggendo();
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
+    requestAnimationFrame(altro);
   }
-  libro.addEventListener('click', e => {
-    e.preventDefault(); e.stopPropagation(); libro.blur();
-    if (!carta) return;
-    const v = carta.voce;
-    if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
-    v.spiega = true;
-    if (!pausa) pausa = { inizio: Date.now(), dopo: dopoPausa }; // il cronometro non conta la lettura
-    disegna();
-  });
   // si legge in un'altra scheda: il cronometro si ferma finché non si passa avanti
   [nei, cerca].forEach(a => a.addEventListener('click', e => {
     e.stopPropagation(); a.blur();
@@ -383,10 +387,10 @@
     let ctx = null;
     try { ctx = new Audio(); ctx.resume().catch(() => {}); } catch (e) {}
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
-    aggiorna(g, { fase: 'attesa', r: null, spiega: false });
+    aggiorna(g, { fase: 'attesa', r: null });
     let flusso;
     try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
+    catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: SENZA_MIC }); }
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     // nel frattempo si è cambiata carta o aperte le impostazioni
     if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
@@ -400,6 +404,7 @@
       else if (r.misurato && r.picco < 0.01) aggiorna(g, { fase: 'pronto', errore: 'Non ho sentito niente.' });
       else await manda(g, new Blob(pezzi, { type: rec.mimeType }), (r.parlato || Date.now()) - r.inizio);
       fine();
+      if (g === carta && g.voce.r && !g.voce.errore) leggendo();
     };
     rec.start();
     aggiorna(g, { fase: 'registra' });
