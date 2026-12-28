@@ -12,6 +12,8 @@ let s = 20261227;                                   // sempre gli stessi numeri 
 const caso = n => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return Math.floor(s / 4294967296 * n); };
 const sovrap = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 
+// I limiti in cubi: figure compatte, così i cubetti sulla carta sono grandi (stessi numeri in render.js).
+const LARGO = 9, ALTO = 7;
 function figura(n) {                                // come in gen.js: barre lasciate cadere, in mezzi cubi
   const bars = [], mezzi = caso(10) < 3;
   for (let t = 0; bars.length < n && t < 80; t++) {
@@ -21,7 +23,7 @@ function figura(n) {                                // come in gen.js: barre las
     const b = { x, z: 0, w, h };
     bars.forEach(o => { if (sovrap(b, o) > 0) b.z = Math.max(b.z, o.z + o.h); });
     const mn = Math.min(b.x, ...bars.map(o => o.x)), mx = Math.max(b.x + w, ...bars.map(o => o.x + o.w));
-    if (b.z + h > 18 || mx - mn > 22) continue;
+    if (b.z + h > 2 * ALTO || mx - mn > 2 * LARGO) continue;
     bars.push(b);
   }
   return bars.length === n ? bars : null;
@@ -40,7 +42,9 @@ const leggi = r => r.split(';').map(t => { const a = t.trim().split(' '); const 
 
 const usate = new Set(), out = {};
 const prendi = bars => { usate.add(chiave(bars)); usate.add(chiave(specchio(bars))); };
-MODI.forEach(m => { const k = m.join(' '); if (vecchio[k]) { out[k] = vecchio[k]; prendi(leggi(vecchio[k])); } });
+// una figura vecchia fuori dai limiti viene rifatta (le precedenti stanno nella storia di git)
+const entra = bars => Math.max(...bars.map(b => b.z + b.h)) <= 2 * ALTO && Math.max(...bars.map(b => b.x + b.w)) - Math.min(...bars.map(b => b.x)) <= 2 * LARGO;
+MODI.forEach(m => { const k = m.join(' '); if (vecchio[k] && entra(leggi(vecchio[k]))) { out[k] = vecchio[k]; prendi(leggi(vecchio[k])); } });
 // prima i più corti; se le figure con quei blocchi sono finite, un blocco in più (resta vuoto)
 MODI.slice().sort((a, b) => a.length - b.length).forEach(m => {
   const k = m.join(' ');
@@ -54,9 +58,11 @@ MODI.slice().sort((a, b) => a.length - b.length).forEach(m => {
   }
   throw new Error('nessuna figura libera per ' + k);
 });
+// l'ordine delle chiavi resta quello di prima, così cambiano solo le righe delle figure rifatte
+const ordinato = Object.assign(Object.fromEntries(Object.keys(vecchio).filter(k => out[k]).map(k => [k, out[k]])), out);
 fs.writeFileSync('catalogo.js', `// La figura di ogni modo di dire (fissa). Scritto da crea-catalogo.js: non si modifica a mano.
 (function (root) {
-  const CATALOGO = ${JSON.stringify(out, null, 0).replace(/","/g, '",\n"')};
+  const CATALOGO = ${JSON.stringify(ordinato, null, 0).replace(/","/g, '",\n"')};
   if (typeof module !== 'undefined') module.exports = CATALOGO; else root.CATALOGO = CATALOGO;
 })(typeof window !== 'undefined' ? window : globalThis);
 `);
