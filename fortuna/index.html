@@ -610,8 +610,8 @@ function finish() {
 }
 
 // ---- the drill (after Petrov): right after a wrong answer, up to DRILL_MAX sentences on that rule, said aloud; then the quiz goes on.
-// Two kinds, taken in turns: the Lampo sentences of the Worker (from your language into Italian) and the transformations of
-// esercizi.json (an Italian sentence and what to change). The drill is not an FSRS review.
+// Two kinds, mixed two to one: transformations of esercizi.json (an Italian sentence and what to change)
+// and the Lampo sentences of the Worker (from your language into Italian). The drill is not an FSRS review.
 var DRILL_MAX = 10;    // sentences in one drill
 var DRILL_STOP = 6;    // this many right at the first try, without a miss, end the drill
 var LZ = null;
@@ -638,9 +638,8 @@ function startDrill(rule, done) {
     var neu = fresh(shuffled(got[0][rule.id] || []).map(function (x) { return { rule: rule.id, n: x.f, c: x.c, it: x.it }; }));
     var old = fresh((got[1].items || []).filter(function (x) { return x.regola.id === rule.id; }));   // the Worker falls back to other rules when this one has none
     var list = [];
-    for (var k = 0; list.length < DRILL_MAX && (k < neu.length || k < old.length); k++) {
-      if (k < neu.length) list.push(neu[k]);
-      if (k < old.length && list.length < DRILL_MAX) list.push(old[k]);
+    while (list.length < DRILL_MAX && (neu.length || old.length)) {   // two transformations, then one translation
+      list = list.concat(neu.splice(0, 2), old.splice(0, 1)).slice(0, DRILL_MAX);
     }
     if (failed) banner('Lampo non disponibile: ' + failed.message);
     if (!list.length) return done();
