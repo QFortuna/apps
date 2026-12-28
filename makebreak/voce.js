@@ -238,7 +238,8 @@
   }
   // Il testo sta dentro la carta, che non cambia: la zona dei cubetti, tutta la larghezza gialla, sopra la linea.
   // Dopo il giudizio prende tutto il giallo, e la linea sale quanto serve alle righe di sotto.
-  const ZONA = { x: 30, y: 26, w: 580, h: 278 }, GIALLO = { x: 22, y: 20, w: 596, h: 380 }; // coordinate del disegno (640 x 420, linea a 318)
+  // coordinate del disegno: largo 640, alto 420 o più (svg.viewBox), la linea del suolo a 102 dal fondo
+  const ZONA = alta => ({ x: 30, y: 26, w: 580, h: alta - 142 }), GIALLO = alta => ({ x: 22, y: 20, w: 596, h: alta - 40 });
   function misura() {
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
@@ -248,8 +249,9 @@
     svg.querySelectorAll(':scope > line, :scope > text, :scope > rect[fill="#f0b25f"]').forEach(e => e.style.visibility = diviso ? 'hidden' : '');
     if (lettura.hidden) return;
     const c = svg.getBoundingClientRect(), girata = svg.style.rotate === '90deg';
-    const k = parseFloat(svg.style.width) / MB.W, zona = diviso ? GIALLO : ZONA, w = zona.w * k, h = zona.h * k;
-    const giu = (zona.y + zona.h / 2 - MB.H / 2) * k; // dal centro della carta al centro della zona
+    const alta = svg.viewBox.baseVal.height;
+    const k = parseFloat(svg.style.width) / MB.W, zona = (diviso ? GIALLO : ZONA)(alta), w = zona.w * k, h = zona.h * k;
+    const giu = (zona.y + zona.h / 2 - alta / 2) * k; // dal centro della carta al centro della zona
     const base = Math.max(18, Math.min(30, parseFloat(svg.style.width) * 0.037));
     Object.assign(lettura.style, {
       width: w + 'px', height: h + 'px',
@@ -259,7 +261,7 @@
       fontSize: base + 'px'
     });
     if (!diviso) return;
-    sotto.style.minHeight = (GIALLO.y + GIALLO.h - 318) * k + 'px';
+    sotto.style.minHeight = (zona.y + zona.h - (alta - 102)) * k + 'px';
     // modo di dire e significato hanno la stessa grandezza in tutte le schermate;
     // quello che ho detto è grande la metà, ma non sotto i 12 px
     const grande = Math.max(13, Math.min(30, 26 * k)), detto = sotto.querySelector('.detto');
@@ -271,7 +273,7 @@
     const svg = document.querySelector('#stage svg');
     if (!svg) return;
     // la legenda, finché c'è, si sposta con la carta
-    const legenda = document.querySelector('#stage .legenda'), sotto_carta = legenda && legenda.style.visibility !== 'hidden' ? 30 : 0;
+    const legenda = document.querySelector('#stage .legenda'), sotto_carta = legenda && legenda.style.visibility !== 'hidden' ? legenda.offsetHeight + 12 : 0; // anche su due righe
     const sposta = t => { svg.style.translate = t; if (legenda) legenda.style.translate = t; };
     sposta('');
     if (!box.hidden && svg.style.rotate !== '90deg') {

@@ -190,18 +190,21 @@
     if (!fine.hidden) return; // tra una partita e l'altra la carta non si vede
     voce();
     aiuto();
-    stage.innerHTML = MB.cardSvg(R[cur], CARDS, giochi && Object.assign({ libere }, giochi[cur]));
-    const r = stage.getBoundingClientRect(), svg = stage.firstElementChild, asp = MB.W / MB.H;
-    const g = giochi && giochi[cur];
-    if (g) { // la legenda dei colori, in fondo; dopo la risposta non serve più
-      stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(MB.COL, g.tags) + '</div>');
-      if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
-    }
+    const r = stage.getBoundingClientRect(), g = giochi && giochi[cur];
     const basso = matchMedia('(orientation: landscape) and (max-height: 520px)').matches; // telefono in orizzontale
     // il posto della legenda: sotto la carta, o alla sua sinistra sul telefono in orizzontale
     const margine = basso ? 6 : 10, lato = g && basso ? 94 : 0, sottoCarta = g && !basso ? 40 : 0;
     const W = r.width - 2 * margine - lato, H = r.height - 2 * margine - sottoCarta; // spazio dentro il margine
     const girata = pieno && window.innerHeight > window.innerWidth;
+    // In verticale la carta si allunga, così i cubetti sono più grandi; in gioco con i modi di dire resta
+    // posto in basso per i pulsanti della voce.
+    const alta = basso || girata || H <= W ? MB.H : Math.max(MB.H, Math.min(MB.ALTA, Math.floor((H - (g ? 200 : 0)) * MB.W / W)));
+    stage.innerHTML = MB.cardSvg(R[cur], CARDS, g && Object.assign({ libere }, g), alta);
+    const svg = stage.firstElementChild, asp = MB.W / alta;
+    if (g) { // la legenda dei colori, in fondo; dopo la risposta non serve più
+      stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(MB.COL, g.tags) + '</div>');
+      if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
+    }
     const w = girata ? Math.min(H, W * asp) : Math.min(W, H * asp), h = w / asp; // w = lato lungo della carta
     svg.style.width = w + 'px';
     svg.style.height = h + 'px';

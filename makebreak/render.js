@@ -10,8 +10,11 @@
   // e diventa più spessa man mano che la barra sta più in alto, come sulle carte vere.
   const DX = 0.45, D = 25;
   const W = 640, H = 420;      // dimensione della carta intera
-  const GX = 320, GY = 318;    // origine della scena (centro orizzontale, linea del suolo)
-  let OFF = 0;
+  const GX = 320, SUOLO = 102; // centro orizzontale; altezza della fascia sotto la linea del suolo
+  let GY = H - SUOLO, OFF = 0; // linea del suolo: nella carta in gioco su un telefono in verticale sta più in basso
+  // La figura più larga e più alta che può uscire in gioco (catalogo.js e gen.js). La carta in gioco usa la scala
+  // più grande con cui ci sta: i cubetti sono uguali in tutte le carte, qualunque sia la figura.
+  const LARGO = 11.45, ALTO = 9, ALTA = Math.ceil(35 + ALTO * 580 / LARGO + SUOLO); // oltre ALTA comanda la larghezza
 
   const COL = {
     W: '#e6e9f6', R: '#e2334b', O: '#ee7a3a', Y: '#f1c232', G: '#8dc63f',
@@ -118,9 +121,9 @@
   }
   function sotto(g) {
     const tua = g.scelti.map(i => g.parole[i]).join(' ');
-    if (g.esito === null) return riga(tua || (g.aiuto ? 'tocca i cubetti in ordine' : ''), 366, tua ? '#14204a' : '#8a6a3a');
-    if (g.esito) return riga('\u2713 ' + tua, 368, '#0f7a3d');
-    return riga('\u2717 <tspan text-decoration="line-through">' + tua + '</tspan>', 350, '#c0182f') + riga('\u2713 ' + g.frase, 384, '#0f7a3d');
+    if (g.esito === null) return riga(tua || (g.aiuto ? 'tocca i cubetti in ordine' : ''), GY + 48, tua ? '#14204a' : '#8a6a3a');
+    if (g.esito) return riga('\u2713 ' + tua, GY + 50, '#0f7a3d');
+    return riga('\u2717 <tspan text-decoration="line-through">' + tua + '</tspan>', GY + 32, '#c0182f') + riga('\u2713 ' + g.frase, GY + 66, '#0f7a3d');
   }
 
   // Il contorno di un blocco sullo schermo: davanti, fianco destro e sotto, in senso orario.
@@ -185,8 +188,8 @@
     return g;
   }
 
-  // Scala unica per tutto il gioco: il cubetto è il più grande con cui la carta più alta e quella più larga
-  // del mazzo stanno ancora nella carta. Miniature e carta in gioco sono lo stesso disegno.
+  // Scala delle miniature: il cubetto è il più grande con cui la carta più alta e quella più larga del mazzo
+  // stanno ancora nella carta.
   const extent = boxes => {
     let mn = 1e9, mx = -1e9, hz = 0;
     boxes.forEach(b => { mn = Math.min(mn, b.x0 + DX * b.y0); mx = Math.max(mx, b.x1 + DX * b.y1); hz = Math.max(hz, b.z1); });
@@ -201,23 +204,25 @@
     }
     return scala;
   }
-  function prep(card, all) {
+  function prep(card, all, alta) {
     const raw = parse(card.r).map(box), { mn, mx, hz } = extent(raw);
-    U = unit(all || [card]);
+    GY = (alta || H) - SUOLO;
+    U = alta ? Math.min((GY - 35) / ALTO, 580 / LARGO) : unit(all || [card]);
     OFF = -U * (mn + mx) / 2;
     return { boxes: order(raw), mn, mx, hz };
   }
 
-  // Carta intera, come sul cartoncino (formato fisso 640x420). gioco: solo nel gioco dei modi di dire.
-  function cardSvg(card, all, gioco) {
-    const { boxes } = prep(card, all);
+  // Carta intera, come sul cartoncino (640x420). gioco: solo nel gioco dei modi di dire. alta: l'altezza della
+  // carta in gioco (da 420 a ALTA); senza, è una miniatura.
+  function cardSvg(card, all, gioco, alta) {
+    const { boxes } = prep(card, all, alta), tutta = alta || H;
     const id = 'g' + Math.random().toString(36).slice(2, 8);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Carta ${card.id}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${tutta}" width="${W}" height="${tutta}" role="img" aria-label="Carta ${card.id}">
       <defs><radialGradient id="${id}" cx="50%" cy="58%" r="70%">
         <stop offset="0" stop-color="#fff6b0"/><stop offset=".55" stop-color="#fbd45a"/><stop offset="1" stop-color="#f0a93a"/></radialGradient></defs>
-      <rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="30" fill="#f4a24f"/>
-      <rect x="22" y="20" width="${W - 44}" height="${H - 40}" rx="8" fill="url(#${id})"/>
-      <rect x="22" y="${GY}" width="${W - 44}" height="${H - 20 - GY}" fill="#f0b25f" opacity=".75"/>
+      <rect x="2" y="2" width="${W - 4}" height="${tutta - 4}" rx="30" fill="#f4a24f"/>
+      <rect x="22" y="20" width="${W - 44}" height="${tutta - 40}" rx="8" fill="url(#${id})"/>
+      <rect x="22" y="${GY}" width="${W - 44}" height="${tutta - 20 - GY}" fill="#f0b25f" opacity=".75"/>
       <line x1="22" y1="${GY}" x2="${W - 22}" y2="${GY}" stroke="#222" stroke-width="2"/>
       <g font-family="Google Sans,Arial,sans-serif" font-weight="700" font-size="30" fill="#1f6fd6">
         <text x="52" y="66">${card.d}</text><text x="${W - 70}" y="66">${card.d}</text></g>
@@ -225,6 +230,6 @@
       <g clip-path="url(#${id}c)">${barsSvg(boxes, gioco, card.r)}</g>${gioco ? sotto(gioco) : ''}</svg>`;
   }
 
-  const api = { cardSvg, parse, lettura, COL, W, H, cicli: 0 };
+  const api = { cardSvg, parse, lettura, COL, W, H, ALTA, cicli: 0 };
   if (typeof module !== 'undefined') module.exports = api; else root.MB = api;
 })(typeof window !== 'undefined' ? window : globalThis);
