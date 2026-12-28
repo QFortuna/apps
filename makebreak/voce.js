@@ -307,12 +307,14 @@
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
     pulsante.hidden = !microfono || !!v.r || !!v.spiega; // letta la spiegazione, non si risponde più
     // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
-    libro.hidden = !spiegabile || !!v.spiega || v.fase === 'controllo';
+    // i tre pulsanti in più ci sono solo se accesi nelle impostazioni (di partenza spenti)
+    const acceso = k => { try { return localStorage.getItem(k) === 'si'; } catch (e) { return false; } };
+    libro.hidden = !acceso('mb-spiega') || !spiegabile || !!v.spiega || v.fase === 'controllo';
     libro.textContent = '\uD83D\uDCD6 Spiegazione';
     // mai prima della risposta: la ricerca svela il modo di dire
-    nei.hidden = !(v.r || v.spiega);
+    nei.hidden = !acceso('mb-libri') || !(v.r || v.spiega);
     nei.href = LIBRI.indirizzo(carta.frase);
-    cerca.hidden = nei.hidden;
+    cerca.hidden = !acceso('mb-google') || !(v.r || v.spiega);
     cerca.href = 'https://www.google.com/search?hl=it&q=' + encodeURIComponent('"' + carta.frase + '" significato');
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
     const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
