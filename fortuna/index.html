@@ -59,9 +59,14 @@
   .chip { display:inline-block; font-size:13px; color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:1px 10px; margin-right:6px; }
   .q { font-family:'Google Sans', system-ui, sans-serif; font-size:20px; font-weight:600; margin:12px 0 16px; }
   .lampo-n { font-size:24px; line-height:1.35; margin:14px 0; }
-  .btn.mic.big { width:72px; height:72px; border-radius:50%; font-size:30px; padding:0; background:var(--line); transition:transform .1s linear, box-shadow .1s linear; }
-  .btn.mic.big.rec { background:var(--bad); }   /* grey at rest, red while it listens: blue is for the cue only */
-  html.eink .btn.mic.big { background:#fff; border:2px solid #000; } html.eink .btn.mic.big.rec { background:#000; }
+  /* the drill mic is a row of sound bars, itself the button: grey at rest, red and moving with your voice (blue is for the cue only) */
+  .bigmic { background:none; border:0; padding:14px 22px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; height:104px; }
+  .bigmic i { width:9px; height:12px; border-radius:9px; background:var(--dim); transition:height .1s linear; }
+  .bigmic.rec i { background:var(--bad); } .bigmic:disabled { opacity:.45; cursor:default; }
+  html.eink .bigmic i { background:#777; } html.eink .bigmic.rec i { background:#000; }
+  .timebar { flex-basis:100%; display:flex; justify-content:center; height:6px; visibility:hidden; }
+  .timebar i { width:180px; height:6px; border-radius:6px; background:var(--bad); transition:transform .1s linear; }
+  html.eink .timebar i { background:#000; }
   .swap { display:inline-block; padding:4px 14px; border-radius:10px; background:#5b6cff; color:#fff; font-size:24px; font-weight:600; }
   .said { font-size:22px; font-weight:600; margin-top:14px; } .said.ok { font-size:40px; color:#2e9e5b; }
   .link.small { flex-basis:100%; font-size:13px; }
@@ -696,6 +701,7 @@ function drillOrder(c) {
   if (/^«|^con |^senza$/.test(c)) return 'Ridilla usando ' + (c === 'senza' ? '«senza»' : c.replace(/^con /, ''));
   return 'Rifai la frase con: ' + c;
 }
+var WAVE = [.35, .6, .85, 1, .85, .6, .35];   // how high each sound bar of the drill mic goes
 function drillEnd() {
   var done = LZ.done; LZ = null; done();
 }
@@ -731,7 +737,7 @@ function lampoShow() {
   }
   var box = el('div'), actions = el('div', { class: 'row' });
   main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: chain ? '\u00d7' : 'Salta la serie', title: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
-  var state = 'idle', rec = null, mic = null, verdictOk = null, told = false, att = 0, tapped = false;
+  var state = 'idle', rec = null, mic = null, verdictOk = null, told = false, att = 0, tapped = false, time = null;
   var record = function (ok) {
     call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
     if (ok && f.c) try { localStorage.setItem('quiz.drillex', 'si'); } catch (e) {}
@@ -758,8 +764,10 @@ function lampoShow() {
   };
   var showMic = function (fallback) {
     actions.innerHTML = '';
-    mic = el('button', { class: chain ? 'btn mic big' : 'btn mic', text: chain ? '\ud83c\udfa4' : told ? 'Ripeti' : 'Parla', on: toggle });
+    mic = chain ? el('button', { class: 'bigmic', title: 'Parla', on: toggle }) : el('button', { class: 'btn mic', text: told ? 'Ripeti' : 'Parla', on: toggle });
+    if (chain) WAVE.forEach(function () { mic.appendChild(el('i')); });
     actions.appendChild(mic);
+    if (chain) { time = el('div', { class: 'timebar' }, [el('i')]); actions.appendChild(time); }
     actions.appendChild(told ? el('button', { class: 'btn', text: 'Avanti ›', on: advance }) : el('button', { class: chain ? 'link small' : 'btn ghost', text: 'Non lo so', on: tell }));
     if (fallback === true) actions.appendChild(el('button', { class: 'link', style: 'flex-basis:100%', text: 'Mostra', on: manual }));   // voice mode: only the mic button, Mostra just if the mic fails
   };
@@ -773,13 +781,15 @@ function lampoShow() {
     told = true; verdictOk = false; state = 'idle'; box.innerHTML = ''; answer(); say(f.it[0]);
     showMic();
   };
+  var bars = function (k) { Array.prototype.forEach.call(mic.children, function (b, i) { b.style.height = k ? (12 + 64 * k * WAVE[i]) + 'px' : ''; }); };
+  var still = function () { if (!chain || !mic) return; mic.className = 'bigmic'; bars(0); if (time) time.style.visibility = 'hidden'; };
   var toggle = function () {
-    if (state === 'rec') { tapped = true; state = 'check'; mic.style.transform = mic.style.boxShadow = ''; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
+    if (state === 'rec') { tapped = true; state = 'check'; still(); mic.disabled = true; if (!chain) mic.textContent = '…'; rec.stop(); rec = null; return; }
     if (state !== 'idle') return;
     if (window.speechSynthesis) speechSynthesis.cancel();   // or the mic records the answer being read
-    state = 'starting'; mic.disabled = true; mic.textContent = '…';
+    state = 'starting'; mic.disabled = true; if (!chain) mic.textContent = '…';
     var my = ++att; tapped = false;
-    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = chain ? 'btn mic big rec' : 'btn mic rec'; mic.textContent = chain ? '\ud83c\udfa4' : '● Ti ascolto (tocca quando hai finito)'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; mic.style.transform = mic.style.boxShadow = ''; }; },
+    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; if (chain) mic.className = 'bigmic rec'; else { mic.className = 'btn mic rec'; mic.textContent = '● Ti ascolto (tocca quando hai finito)'; } r.onAuto = function () { state = 'check'; mic.disabled = true; if (!chain) mic.textContent = '…'; rec = null; still(); }; },
       function (blob, heard) {
         if (my !== att || gone || state === 'manual' || !onLampo()) return;   // Mostra, «Non lo so» or drill left: mic off, no check
         var nothing = function () {
@@ -822,11 +832,11 @@ function lampoShow() {
           box.textContent = 'Controllo vocale non riuscito: ' + e.message; state = 'idle'; showMic(true);
         });
       },
-      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: chain ? 1200 : 2500, max: 30000, level: function (v) {
-        if (!chain || !mic) return;   // the button swells with your voice
-        var k = state === 'rec' ? Math.min(v, 40) / 40 : 0;
-        mic.style.transform = 'scale(' + (1 + k * 0.35) + ')';
-        mic.style.boxShadow = '0 0 0 ' + Math.round(k * 18) + 'px rgba(217,83,79,.28)';
+      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: chain ? 1500 : 2500, max: 30000, level: function (v, left) {
+        if (!chain || !mic) return;   // the bars follow your voice
+        bars(state === 'rec' ? Math.max(.08, Math.min(v, 40) / 40) : 0);
+        // the time left before the mic closes: 10 s to start; once you speak, 1.5 s of silence
+        if (time && state === 'rec') { time.style.visibility = 'visible'; time.firstChild.style.transform = 'scaleX(' + left + ')'; }
       } });
   };
   if (!CFG.senzaVoce && navigator.mediaDevices && window.MediaRecorder) { showMic(); if (!LZ.noAuto) setTimeout(function () { if (onLampo() && state === 'idle') toggle(); }, 150); }
@@ -871,10 +881,10 @@ function recStart(onStart, onBlob, onErr, o) {
       timer = setInterval(function () {
         an.getByteTimeDomainData(buf);
         var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i] - 128));
-        if (o && o.level) o.level(mx);
         var now = Date.now();
         if (mx > 6) { heard = true; last = now; }
         if (o && ctx.state !== 'running') { heard = true; last = now; }   // silence cannot be measured: send what was recorded
+        if (o && o.level) o.level(mx, Math.max(0, Math.min(1 - (now - last) / (heard ? quiet : wait), (max - (now - t0)) / (heard ? quiet : wait), 1)));
         if (now - last > (heard ? quiet : wait) || now - t0 > max) { clearInterval(timer); r.stop(); if (r.onAuto) r.onAuto(); }
       }, 100);
     } catch (e) { heard = true; }   // no analyser: manual stop only, always send
@@ -1677,7 +1687,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 131;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 132;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
