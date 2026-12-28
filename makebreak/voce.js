@@ -58,9 +58,10 @@
   }
 
   // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
-  const fila = document.createElement('nav'), libro = document.createElement('button'), avanti = document.createElement('button');
-  libro.type = avanti.type = 'button';
-  libro.className = 'spiega'; avanti.className = 'avanti'; avanti.textContent = 'Avanti \u25B6';
+  const fila = document.createElement('nav'), libro = document.createElement('a'), avanti = document.createElement('button');
+  // La spiegazione non è un comando: è un collegamento scritto dentro la carta, dopo la risposta.
+  libro.href = '#'; libro.className = 'sapere'; libro.textContent = 'Vuoi saperne di pi\u00F9?';
+  avanti.type = 'button'; avanti.className = 'avanti'; avanti.textContent = 'Avanti \u25B6';
   // sul telefono in orizzontale di questi due resta solo l'emoji: il nome è in uno <span> che lì sparisce
   function etichetta(a, emoji, nome) {
     const s = document.createElement('span');
@@ -71,7 +72,7 @@
   // chi vuole leggere altro sul significato lo cerca in Google
   const cerca = document.createElement('a');
   cerca.className = 'cerca'; cerca.target = '_blank'; cerca.rel = 'noopener'; etichetta(cerca, '\uD83D\uDD0E', 'Google');
-  fila.append(pulsante, libro, nei, cerca, avanti); box.appendChild(fila);
+  fila.append(pulsante, nei, cerca, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;
   const alto = document.createElement('div'), sotto = document.createElement('div');
@@ -136,7 +137,7 @@
   const inOrdine = () => !!carta && carta.esito === null;
   function disegnaOrdine() {
     const v = carta.frase_voce;
-    libro.hidden = nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
+    nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
     pulsante.hidden = !microfono;
     const occupato = v.fase === 'controllo' || v.fase === 'attesa';
     microfonoMostra(1, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.avviso ? 'errore' : '',
@@ -307,21 +308,21 @@
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
     pulsante.hidden = !microfono || !!v.r || !!v.spiega; // letta la spiegazione, non si risponde più
     // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
-    // i tre pulsanti in più ci sono solo se accesi nelle impostazioni (di partenza spenti)
+    // libri e Google ci sono solo se accesi nelle impostazioni (di partenza spenti)
     const acceso = k => { try { return localStorage.getItem(k) === 'si'; } catch (e) { return false; } };
-    libro.hidden = !acceso('mb-spiega') || !spiegabile || !!v.spiega || v.fase === 'controllo';
-    libro.textContent = '\uD83D\uDCD6 Spiegazione';
     // mai prima della risposta: la ricerca svela il modo di dire
     nei.hidden = !acceso('mb-libri') || !(v.r || v.spiega);
     nei.href = LIBRI.indirizzo(carta.frase);
     cerca.hidden = !acceso('mb-google') || !(v.r || v.spiega);
     cerca.href = 'https://www.google.com/search?hl=it&q=' + encodeURIComponent('"' + carta.frase + '" significato');
     // si ridisegna solo se cambia il contenuto: così restano scorrimento e parole evidenziate
-    const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) ? 'esito' : '';
+    // si offre di saperne di più quando si è risposto (o, senza microfono, composta la frase)
+    const invito = spiegabile && !v.spiega && (haEsito(v) || !microfono);
+    const vista = v.spiega && spiegabile ? 'spiega' : haEsito(v) || invito ? 'esito' : '';
     const chiave = vista && [carta.frase, vista, v.errore, vista === 'esito' && v.r && v.r.testo + v.r.motivo + carta.scelti].join('|');
     if (chiave !== mostrato || testo.carta !== carta) {
       mostrato = chiave; testo.carta = carta;
-      testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? esito(v) : []));
+      testo.replaceChildren(...(vista === 'spiega' ? spiegazione(carta.frase) : vista === 'esito' ? [...(haEsito(v) ? esito(v) : []), ...(invito ? [libro] : [])] : []));
       testo.scrollTop = 0;
       sotto.replaceChildren(...(vista === 'spiega' ? inBreve(carta) : vista === 'esito' && v.r && !v.errore ? verdetto(carta, v.r) : []));
       sotto.hidden = !sotto.firstChild;
@@ -339,7 +340,7 @@
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }
   libro.addEventListener('click', e => {
-    e.stopPropagation(); libro.blur();
+    e.preventDefault(); e.stopPropagation(); libro.blur();
     if (!carta) return;
     const v = carta.voce;
     if (reg) { ferma(true); finePausa(); } // letta la spiegazione, non si risponde sulla registrazione di prima
