@@ -645,6 +645,7 @@ function startDrill(rule, done) {
     var neu = [], old = [];
     (got.items || []).forEach(function (x) {
       if (x.regola.id !== rule.id) return;   // the Worker falls back to other rules when this one has none
+      if (drillFault(x.n, x.it)) return;
       var k = x.n.indexOf(ARROW);
       if (k < 0) old.push(x);
       else neu.push({ riga: x.riga, n: x.n, it: x.it, rule: rule.id, f: x.n.slice(0, k), c: x.n.slice(k + ARROW.length) });
@@ -660,6 +661,25 @@ function startDrill(rule, done) {
     if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;
     banner('Lampo non disponibile: ' + e.message); done();
   });
+}
+// a broken exercise is never shown; the nightly task runs the same function before it writes (returns '' when sound)
+function drillFault(nativo, it) {
+  var k = nativo.indexOf(' \u2192 '); if (k < 0) return '';
+  var s = nativo.slice(0, k), c = nativo.slice(k + 3), a = String((it || [])[0] || '').trim();
+  if (!a || a.charAt(0) === '[') return 'risposta';
+  if (c === '*' || (s.indexOf('[') < 0 && c.charAt(0) !== '+')) return '';
+  var tok = function (t) { return t.toLowerCase().match(/\p{L}+/gu) || []; };
+  var count = function (l, w) { return l.filter(function (x) { return x === w; }).length; };
+  var cue = c.replace(/^\+/, ''), words = cue.replace(/\u2026\?$/, '').split(/[\s,]+/).filter(function (w) { return /[\p{L}\d]/u.test(w); });
+  if (!words.length || words.length > 3) return 'consegna lunga';
+  var rest = tok(s.replace(/\[[^\]]*\]/g, ' ')), back = false;
+  (s.match(/\[[^\]]*\]/g) || []).forEach(function (br) {
+    tok(br).forEach(function (w) { if (tok(cue).indexOf(w) < 0 && count(tok(a), w) > count(rest, w)) back = true; });
+  });
+  if (back) return 'barrata torna';
+  if (/\?$/.test(a) && !/\?$/.test(s.replace(/[\[\]]/g, '').trim()) && !/\u2026\?$/.test(c)) return 'manca \u2026?';
+  if ((' ' + tok(cue).join(' ') + ' ').indexOf(' ' + tok(a).join(' ') + ' ') >= 0) return 'consegna = risposta';
+  return '';
 }
 // Chains: one sentence, the part that goes is in [brackets] and the cue takes its place; a cue «+word» is only added.
 // Your answer is the next sentence, so a chain starts where no other answer leads. A cue «=…» is a hint for a one-step
@@ -1703,7 +1723,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 136;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 137;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
