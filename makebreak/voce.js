@@ -62,11 +62,16 @@
   // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
   const fila = document.createElement('nav'), libro = document.createElement('button'), avanti = document.createElement('button');
   libro.type = avanti.type = 'button'; avanti.textContent = 'Avanti \u25B6';
+  // sul telefono in orizzontale di questi due resta solo l'emoji: il nome è in uno <span> che lì sparisce
+  function etichetta(a, emoji, nome) {
+    const s = document.createElement('span');
+    s.textContent = ' ' + nome; a.append(emoji, s); a.setAttribute('aria-label', nome); a.title = nome;
+  }
   const nei = document.createElement('a');
-  nei.target = '_blank'; nei.rel = 'noopener'; nei.textContent = '\uD83D\uDCDA Nei libri';
+  nei.target = '_blank'; nei.rel = 'noopener'; etichetta(nei, '\uD83D\uDCDA', 'Nei libri');
   // chi vuole leggere altro sul significato lo cerca in Google
   const cerca = document.createElement('a');
-  cerca.target = '_blank'; cerca.rel = 'noopener'; cerca.textContent = '\uD83D\uDD0E Google';
+  cerca.target = '_blank'; cerca.rel = 'noopener'; etichetta(cerca, '\uD83D\uDD0E', 'Google');
   fila.append(pulsante, libro, nei, cerca, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;

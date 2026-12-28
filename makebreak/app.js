@@ -198,16 +198,17 @@
       if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
     }
     const basso = matchMedia('(orientation: landscape) and (max-height: 520px)').matches; // telefono in orizzontale
-    const sottoCarta = basso ? 28 : 40; // il posto della legenda
-    const W = r.width - 20, H = r.height - 20 - (g ? sottoCarta : 0); // spazio dentro il margine di 10px (e la legenda)
+    // il posto della legenda: sotto la carta, o alla sua sinistra sul telefono in orizzontale
+    const margine = basso ? 6 : 10, lato = g && basso ? 94 : 0, sottoCarta = g && !basso ? 40 : 0;
+    const W = r.width - 2 * margine - lato, H = r.height - 2 * margine - sottoCarta; // spazio dentro il margine
     const girata = pieno && window.innerHeight > window.innerWidth;
     const w = girata ? Math.min(H, W * asp) : Math.min(W, H * asp), h = w / asp; // w = lato lungo della carta
     svg.style.width = w + 'px';
     svg.style.height = h + 'px';
     svg.style.rotate = girata ? '90deg' : 'none';
-    svg.style.marginLeft = (W - w) / 2 + 'px';
+    svg.style.marginLeft = lato + (W - w) / 2 + 'px';
     svg.style.marginTop = (girata || basso ? (H - h) / 2 : Math.max(0, Math.min(H - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10))) + 'px';
-    if (g) stage.lastElementChild.style.top = Math.min(r.height - (basso ? 24 : 40), svg.getBoundingClientRect().bottom - r.top + (basso ? 6 : 10)) + 'px'; // subito sotto la carta
+    if (g && !basso) stage.lastElementChild.style.top = Math.min(r.height - 40, svg.getBoundingClientRect().bottom - r.top + 10) + 'px'; // subito sotto la carta
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
