@@ -6,7 +6,7 @@
 //   finiti quelli di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
-//   POST /importa   mette in gioco le immagini di importate/elenco.txt non ancora importate
+//   POST /carica { biglietto, immagini: [{ modo, stile, dati: webp in base64 }] }  immagini fatte fuori, con un biglietto usa e getta
 //   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
 //   di notte (cron "30-59 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
@@ -148,20 +148,20 @@ async function colma(env) {
   }
 }
 
-// Immagini fatte fuori dal Worker (ChatGPT, 5 al giorno): file <id>.webp in importate/, una riga "id|modo di dire|stile" in importate/elenco.txt.
-// Si legge solo da BASE; il segno in uso evita di rimettere un'immagine tolta dai voti.
-async function importa(env) {
-  const r = await fetch(env.BASE + 'importate/elenco.txt', { cf: { cacheTtl: 60 } });
-  if (!r.ok) throw new Error('elenco ' + r.status);
+// Immagini fatte fuori dal Worker (ChatGPT, al massimo 5 al giorno): arrivano dalla pagina carica.html.
+// Passa solo chi ha un biglietto, scritto a mano in D1 (uso: giorno "big|<caso>", n = scadenza in secondi): vale una volta.
+async function carica(env, dati) {
+  const lista = Array.isArray(dati.immagini) ? dati.immagini : [];
+  if (!lista.length || lista.length > 5) return null;
+  if (!(await env.DB.prepare('DELETE FROM uso WHERE giorno = ?1 AND n > ?2 RETURNING n').bind('big|' + String(dati.biglietto), Math.floor(Date.now() / 1000)).first())) return null;
   const { scene } = await leggi(env.BASE), fatte = [];
-  for (const riga of (await r.text()).split('\n')) {
-    const [id, modo, stile] = riga.trim().split('|');
-    if (!scene.has(modo) || await env.DB.prepare('SELECT 1 FROM uso WHERE giorno = ?1').bind('imp|' + id).first()) continue;
-    const f = await fetch(env.BASE + 'importate/' + id + '.webp');
-    if (!f.ok) continue;
-    await env.KV.put(id, await leggera(env, new Uint8Array(await f.arrayBuffer())));
-    await env.DB.prepare('INSERT OR IGNORE INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, stile, new Date().toISOString()).run();
-    await conta(env.DB, 'imp|' + id);
+  for (const x of lista) {
+    const modo = String(x.modo || ''), byte = Uint8Array.from(atob(String(x.dati || '')), c => c.charCodeAt(0));
+    const testa = String.fromCharCode(...byte.slice(0, 12));
+    if (!scene.has(modo) || byte.length > 400000 || !(testa.startsWith('RIFF') && testa.endsWith('WEBP'))) continue;
+    const id = crypto.randomUUID();
+    await env.KV.put(id, await leggera(env, byte));
+    await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, String(x.stile || '').slice(0, 200), new Date().toISOString()).run();
     await sfoltisci(env, modo, id);
     fatte.push(id);
   }
@@ -191,10 +191,13 @@ export default {
         return immagine(req, env, v);
       }
       if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
-      if (via === '/importa') return rispondi({ fatte: await importa(env) });
       const corpo = await req.text();
-      if (corpo.length > 30000) return rispondi({ errore: 'richiesta non valida' }, 400);
+      if (corpo.length > (via === '/carica' ? 3_000_000 : 30000)) return rispondi({ errore: 'richiesta non valida' }, 400);
       const dati = JSON.parse(corpo);
+      if (via === '/carica') {
+        const fatte = await carica(env, dati);
+        return fatte ? rispondi({ fatte }) : rispondi({ errore: 'non ammesso' }, 403);
+      }
       if (via === '/scegli') {
         const modo = String(dati.modo || '');
         if (!(await leggi(env.BASE)).scene.has(modo)) return rispondi({ errore: 'richiesta non valida' }, 400);
