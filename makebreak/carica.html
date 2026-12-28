@@ -4,13 +4,15 @@
 <title>Make 'n' Break: carica immagini</title>
 <pre id="esito">…</pre>
 <script>
-// Riceve dopo il # le immagini fatte fuori (il frammento non parte verso il server del sito) e le manda al Worker.
+// Riceve dopo il # un'immagine fatta fuori (il frammento non parte verso il server del sito) e la manda al Worker.
 (async () => {
   const esito = document.getElementById('esito'), dati = location.hash.slice(1);
   if (!dati) { esito.textContent = 'niente da caricare'; return; }
   history.replaceState(null, '', location.pathname);
   try {
-    const r = await fetch('https://makebreak-immagini.qfortuna-quiz.workers.dev/carica', { method: 'POST', body: decodeURIComponent(dati) });
+    const { b, modo, stile, d } = JSON.parse(decodeURIComponent(dati));
+    const corpo = await (await fetch('data:image/webp;base64,' + d)).blob();
+    const r = await fetch('https://makebreak-immagini.qfortuna-quiz.workers.dev/carica?' + new URLSearchParams({ b, modo, stile }), { method: 'POST', body: corpo });
     esito.textContent = r.status + ' ' + await r.text();
   } catch (e) { esito.textContent = 'errore ' + e; }
 })();
