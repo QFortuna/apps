@@ -1,6 +1,6 @@
 // Worker "makebreak": classifica (/classifica, vedi classifica.js), conto Google (/conto, vedi conto.js) e, per il resto, ascolta la spiegazione di un modo di dire e dice se il significato è giusto.
 // Binding: AI (Workers AI), DB (D1). L'audio non viene salvato; in D1 restano testo ed esito.
-// Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2, GEMINI_KEY_PAID (riserva a pagamento): li mette il workflow "Make n Break keys" di QFortuna/userscripts
+// Segreti ELEVEN_KEY, GEMINI_KEY_FREE1, GEMINI_KEY_FREE2, GEMINI_KEY_PAID (a pagamento: prima per il giudizio, riserva per il resto): li mette il workflow "Make n Break keys" di QFortuna/userscripts
 // (stesse chiavi del quiz). Le chiavi stanno solo qui, mai nell'app.
 // Dopo un caricamento via API tenere i segreti: keep_bindings: ["secret_text"].
 // Variabile BASE: cartella pubblica da cui si leggono modi.js, significati.js e spiegazioni.js.
@@ -96,10 +96,12 @@ function verdetto(v) {
   if (typeof v?.giusto !== 'boolean') throw new Error('risposta del giudice non valida');
   return { giusto: v.giusto, vicino: !v.giusto && v.vicino === true, motivo: String(v.motivo || '').slice(0, 300) };
 }
-// Gemini con le chiavi in ordine: prima gratuita, seconda gratuita e, solo se tutte e due non riescono
-// (quota finita, chiave o servizio che non va: mai per un rifiuto del filtro), quella a pagamento, con un tetto al giorno.
+// Gemini con le chiavi in ordine. Per il giudizio delle risposte (primaPagata) va prima quella a pagamento, che non fa
+// aspettare; le due gratuite restano di riserva. Per il resto prima le gratuite e quella a pagamento solo se non riescono.
+// Si passa alla chiave dopo per quota finita, chiave o servizio che non va: mai per un rifiuto del filtro.
+// La chiave a pagamento ha un tetto di richieste al giorno.
 const PAGATE_AL_GIORNO = 100;
-async function gemini(env, corpo) {
+async function gemini(env, corpo, primaPagata = false) {
   const chiama = async (chiave, dati) => {
     let r;
     try {
@@ -112,29 +114,27 @@ async function gemini(env, corpo) {
     }
     return ((await r.json()).candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   };
+  const pagata = { chiave: env.GEMINI_KEY_PAID, pagata: true };
+  const gratuite = [env.GEMINI_KEY_FREE1, env.GEMINI_KEY_FREE2].map(chiave => ({ chiave, pagata: false }));
   let giu = true, errore = new Error('nessuna chiave Gemini');
-  for (const chiave of [env.GEMINI_KEY_FREE1, env.GEMINI_KEY_FREE2]) {
-    if (!chiave) continue;
-    try { return { testo: await chiama(chiave, corpo), pagata: false }; }
-    catch (e) { errore = e; giu = giu && !!e.giu; console.error(e && e.message || e); }
+  for (const k of primaPagata ? [pagata, ...gratuite] : [...gratuite, pagata]) {
+    if (!k.chiave) continue;
+    if (k.pagata) {
+      if (!giu || await conta(env.DB, new Date().toISOString().slice(0, 10) + '|pagata') > PAGATE_AL_GIORNO) continue;
+    }
+    const dati = k.pagata ? { ...corpo, generationConfig: { ...corpo.generationConfig, maxOutputTokens: 600 } } : corpo;
+    try { return await chiama(k.chiave, dati); }
+    catch (e) { errore = e; giu = giu && !!e.giu; console.error(e && e.message || e); if (k.pagata && !e.giu) break; }
   }
-  if (!giu || !env.GEMINI_KEY_PAID || await conta(env.DB, new Date().toISOString().slice(0, 10) + '|pagata') > PAGATE_AL_GIORNO) throw errore;
-  const testo = await chiama(env.GEMINI_KEY_PAID, { ...corpo, generationConfig: { ...corpo.generationConfig, maxOutputTokens: 600 } });
-  await env.DB.prepare("INSERT INTO uso (giorno, n) VALUES ('ultima|pagata', ?1) ON CONFLICT(giorno) DO UPDATE SET n = ?1").bind(Date.now()).run();
-  return { testo, pagata: true };
-}
-// la chiave a pagamento è stata usata negli ultimi dieci minuti (anche per le immagini)?
-async function pagataDaPoco(db) {
-  const r = await db.prepare("SELECT n FROM uso WHERE giorno = 'ultima|pagata'").first();
-  return !!r && Date.now() - r.n < 600_000;
+  throw errore;
 }
 async function giudica(env, modo, significato, testo) {
   const domanda = `Modo di dire: ${modo}\nSignificato: ${significato}\nRisposta dello studente: «${testo}»`;
   try {
     const g = await gemini(env, { systemInstruction: { parts: [{ text: ISTRUZIONI }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
-        properties: { giusto: { type: 'BOOLEAN' }, vicino: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'vicino', 'motivo'] } } });
-    return { giudice: 'gemini', ...verdetto(g.testo) };
+        properties: { giusto: { type: 'BOOLEAN' }, vicino: { type: 'BOOLEAN' }, motivo: { type: 'STRING' } }, required: ['giusto', 'vicino', 'motivo'] } } }, true);
+    return { giudice: 'gemini', ...verdetto(g) };
   } catch (e) { console.error(e && e.message || e); }
   const r = await env.AI.run(RISERVA, { temperature: 0, max_tokens: 150,
     messages: [{ role: 'system', content: ISTRUZIONI }, { role: 'user', content: domanda }] });
@@ -195,7 +195,7 @@ export default {
       const v = await giudica(env, modo, significato, testo);
       await env.DB.prepare('INSERT INTO risposte (quando, modo, testo, giusto, motivo) VALUES (?1, ?2, ?3, ?4, ?5)')
         .bind(new Date().toISOString(), modo, testo, v.giusto ? 1 : 0, v.motivo).run();
-      return rispondi({ testo, significato: significato.split('\n')[0], motore: t.motore, ...v, pagata: await pagataDaPoco(env.DB) });
+      return rispondi({ testo, significato: significato.split('\n')[0], motore: t.motore, ...v });
     } catch (e) {
       console.error(e && e.stack || e);
       return rispondi({ errore: 'il controllo non ha funzionato, riprova' }, 502);
@@ -204,7 +204,7 @@ export default {
 };
 
 // Scene per le immagini: le chiede solo il Worker "makebreak-immagini", con un collegamento interno (non è raggiungibile da fuori).
-// Stesse chiavi e stesso ordine del giudizio delle risposte.
+// Stesse chiavi del giudizio, ma prima le gratuite.
 const REGISTA = 'You invent mnemonic pictures for a learner of Italian. Given an Italian idiom, its real meaning and an art style, ' +
   'describe ONE new picture in English, at most 45 words: one concrete, bold, exaggerated, absurd action that ties the literal words of the idiom ' +
   'to its real meaning, so that the picture alone brings both back to mind. Use characters, place and action clearly different from the scenes already used. ' +
@@ -217,6 +217,6 @@ export class Scene extends WorkerEntrypoint {
     const domanda = `Idiom: ${modo}\nMeaning (in Italian): ${significato}\nArt style: ${stile}\nScenes already used:\n- ${usate.join('\n- ')}`;
     const g = await gemini(this.env, { systemInstruction: { parts: [{ text: REGISTA }] }, contents: [{ role: 'user', parts: [{ text: domanda }] }],
       generationConfig: { temperature: 1.2 } });
-    return g.testo.replace(/\s+/g, ' ').trim().slice(0, 500);
+    return g.replace(/\s+/g, ' ').trim().slice(0, 500);
   }
 }
