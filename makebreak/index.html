@@ -207,6 +207,12 @@
   }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
+  #ripassi summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
+  #ripassi summary::-webkit-details-marker { display: none; }
+  #ripassi summary span::before { content: "\25B8"; display: inline-block; width: 1.2em; color: var(--dim); }
+  #ripassi details[open] summary span::before { content: "\25BE"; }
+  #ripassi ul { list-style: none; margin: 0; padding: 4px 12px 4px 26px; }
+  #ripassi li { padding: 4px 0; }
   .nome { display: block; font-weight: 700; margin-bottom: 4px; }
   .nome input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; font-weight: 400; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; user-select: text; -webkit-user-select: text; }
   .posto { display: grid; grid-template-columns: 2em 1fr auto; gap: 10px; padding: 6px 8px; font-size: 15px; font-variant-numeric: tabular-nums; border-radius: 8px; }
@@ -285,6 +291,7 @@
       <div id="classifica"></div>
       <h2>Storia dei record</h2>
       <div id="storico"></div>
+      <div id="ripassi" hidden><h2></h2><div class="gruppi"></div></div>
     </div>
   </section>
   <div id="voce" hidden><div aria-live="polite"></div><button type="button"></button></div>
@@ -294,20 +301,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=184"></script>
-  <script src="cards.js?v=184"></script>
-  <script src="render.js?v=184"></script>
-  <script src="gen.js?v=184"></script>
-  <script src="modi.js?v=184"></script>
-  <script src="grammatica.js?v=184"></script>
-  <script src="ripasso.js?v=184"></script>
-  <script src="spiegazioni.js?v=184"></script>
-  <script src="origini.js?v=184"></script>
-  <script src="libri.js?v=184"></script>
-  <script src="raccolta.js?v=184"></script>
-  <script src="voce.js?v=184"></script>
-  <script src="unisci.js?v=184"></script>
-  <script src="conto.js?v=184"></script>
-  <script src="app.js?v=184"></script>
+  <script src="catalogo.js?v=185"></script>
+  <script src="cards.js?v=185"></script>
+  <script src="render.js?v=185"></script>
+  <script src="gen.js?v=185"></script>
+  <script src="modi.js?v=185"></script>
+  <script src="grammatica.js?v=185"></script>
+  <script src="ripasso.js?v=185"></script>
+  <script src="spiegazioni.js?v=185"></script>
+  <script src="origini.js?v=185"></script>
+  <script src="libri.js?v=185"></script>
+  <script src="raccolta.js?v=185"></script>
+  <script src="voce.js?v=185"></script>
+  <script src="unisci.js?v=185"></script>
+  <script src="conto.js?v=185"></script>
+  <script src="app.js?v=185"></script>
 </body>
 </html>

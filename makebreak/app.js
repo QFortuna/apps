@@ -509,8 +509,33 @@
       const q = nodo('div', 'numero'); q.append(nodo('strong', '', valore), nodo('span', '', nome)); return q;
     }));
   }
+  // In fondo alle impostazioni: che cosa è in ripasso, un gruppo per ogni giorno in cui torna.
+  const aperti = new Set([0]); // i gruppi aperti restano aperti anche quando la pagina si ridisegna
+  function inRipasso() {
+    const dove = document.getElementById('ripassi'), oggi = RIPASSO.data(Date.now()), gruppi = new Map();
+    for (const frase of MODI.MODI.map(m => m.join(' '))) {
+      if (!stati[frase]) continue;
+      const fra = Math.max(0, Math.round((Date.parse(stati[frase].scade) - Date.parse(oggi)) / 86400e3));
+      if (!gruppi.has(fra)) gruppi.set(fra, []);
+      gruppi.get(fra).push(frase);
+    }
+    dove.hidden = !modi || !gruppi.size;
+    const quanti = [...gruppi.values()].reduce((n, a) => n + a.length, 0);
+    dove.querySelector('h2').textContent = 'In ripasso: ' + quanti;
+    dove.querySelector('.gruppi').replaceChildren(...[...gruppi.keys()].sort((a, b) => a - b).map(fra => {
+      const d = nodo('details', ''), elenco = nodo('ul', '');
+      const quando = fra === 0 ? 'Oggi' : fra === 1 ? 'Domani' : fra === 2 ? 'Dopodomani' : 'Tra ' + fra + ' giorni';
+      const titolo = nodo('summary', ''); titolo.append(nodo('span', '', quando), nodo('b', '', String(gruppi.get(fra).length)));
+      elenco.append(...gruppi.get(fra).sort((a, b) => a.localeCompare(b, 'it')).map(f => nodo('li', '', f)));
+      d.open = aperti.has(fra);
+      d.addEventListener('toggle', () => { if (d.open) aperti.add(fra); else aperti.delete(fra); });
+      d.append(titolo, elenco);
+      return d;
+    }));
+  }
   function progresso() {
     document.getElementById('padr').hidden = !modi;
+    inRipasso();
     if (!modi) return;
     const tutti = MODI.MODI, stato = m => stati[m.join(' ')], oggi = RIPASSO.data(Date.now()), parole = a => new Set([].concat(...a)).size;
     const imparato = m => !!stato(m) && stato(m).s >= RIPASSO.IMPARATO;
