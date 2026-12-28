@@ -155,7 +155,7 @@
     spedisci('/voto', { id: i.id, v: -1 }).catch(() => {});
     chiedi(g, true); // al suo posto una nuova, subito
   });
-  // La frase a voce. g.frase_voce = { fase, avviso, giro }; avviso = la parola sotto il microfono quando non va.
+  // La frase a voce. g.frase_voce = { fase, avviso, giro }; avviso = la scritta sotto il microfono quando non va.
   let prova = () => false, negato = false;
   const inOrdine = () => !!carta && carta.esito === null;
   function disegnaOrdine() {
@@ -181,7 +181,10 @@
       const d = await r.json();
       if (giro !== g.frase_voce.giro) return; // intanto si è toccato un cubetto
       if (r.ok && g === carta && prova(d.testo, finito)) return;
-      if (!r.ok && r.status !== 422) testo = 'Cubetti';
+      // si fa vedere che cosa si è sentito: così si capisce se ha sbagliato chi parla o il microfono
+      if (r.ok && d.testo) testo = 'Ho sentito: \u00AB' + (d.testo.length > 80 ? d.testo.slice(0, 80) + '\u2026' : d.testo) + '\u00BB';
+      else if (r.status === 422) testo = 'Non ho sentito niente';
+      else if (!r.ok) testo = 'Cubetti';
     } catch (e) { testo = 'Cubetti'; }
     finally { clearTimeout(timer); }
     if (giro === g.frase_voce.giro) stato(g, 'pronto', testo);
