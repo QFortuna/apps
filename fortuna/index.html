@@ -732,7 +732,7 @@ function lampoShow() {
   if (!f) return drillEnd();
   clear(); main.classList.add('lampo');
   // the mode switch (🎤 voice / 👁 no voice) is in the bottom bar, next to the gear
-  var cnt = document.getElementById('count'); cnt.textContent = '⚡ ' + (LZ.i + 1) + ' / ' + LZ.list.length;
+  document.getElementById('count').textContent = '';   // the dots show where you are
   var mb = document.getElementById('modeBtn');
   if (!mb) { mb = el('button', { id: 'modeBtn', title: 'Cambia modo: voce / senza voce' }); document.querySelector('nav').appendChild(mb); }
   mb.style.display = '';
@@ -1703,7 +1703,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 135;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 136;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
