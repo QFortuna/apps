@@ -496,8 +496,8 @@
     b.querySelector('b').textContent = acceso ? si : no;
   }
   function interruttori() { cubetto('sModi', modi, 'acceso', 'spento'); cubetto('sLibere', libere, 'accesa', 'spenta'); for (const [id, k] of AIUTI) cubetto(id, leggiScelta(k), 'acceso', 'spento'); }
-  // I pulsanti in più dopo la risposta: spenti finché non si accendono qui; restano su questo telefono (li legge voce.js).
-  const AIUTI = [['sSpiega', 'mb-spiega'], ['sLibri', 'mb-libri'], ['sGoogle', 'mb-google']];
+  // I due pulsanti in più dopo la risposta: spenti finché non si accendono qui; restano su questo telefono (li legge voce.js).
+  const AIUTI = [['sLibri', 'mb-libri'], ['sGoogle', 'mb-google']];
   for (const [id, k] of AIUTI) document.getElementById(id).addEventListener('click', () => { scrivi(k, !leggiScelta(k)); interruttori(); });
   const scrivi = (k, v) => { try { localStorage.setItem(k, v ? 'si' : 'no'); } catch (e) {} };
   document.getElementById('sModi').addEventListener('click', () => { modi = !modi; scrivi('mb-modi', modi); cambiata('modi'); interruttori(); statistiche(); classifica(); aggiornaTempo(); });

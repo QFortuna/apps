@@ -110,7 +110,7 @@
   .giro span:last-child { text-align: right; }
   .giro { display: grid; grid-template-columns: 76px 1fr 44px; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
-  /* i pulsanti del gioco dei modi di dire, lontani tra loro: «Spiegazione» in cima, «Avanti» in fondo, libri e Google
+  /* i pulsanti del gioco dei modi di dire, lontani tra loro: «Avanti» in fondo, libri e Google
      sul bordo destro, il microfono da solo */
   #voce { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 5; text-transform: none; pointer-events: none; }
   #voce[hidden] { display: none; }
@@ -119,7 +119,6 @@
   #voce button, #voce nav a { --faccia: #e9cd97; --lato: #f8e7c2; --bordo: #4a2c10; position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bordo); border-radius: 2px; background: var(--faccia); color: #3a2510; font: 700 17px "Google Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 12px 10px 14px #0007; }
   #voce button:active, #voce nav a:active { translate: 6px 2px; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4.5px 2.58px 0 var(--bordo), 4px 4px 8px #0007; }
   #voce button[hidden], #voce nav a[hidden] { display: none; }
-  #voce .spiega { top: 12px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; white-space: nowrap; }
   #voce .avanti { bottom: 52px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; }
   #voce nav a { right: 8px; width: 52px; height: 52px; font-size: 22px; font-weight: 400; }
   #voce nav a span { display: none; }
@@ -164,6 +163,7 @@
   #grande::backdrop { background: rgba(0,0,0,.85); }
   #grande img { display: block; width: min(94vw, 94vh, 640px); height: auto; border-radius: 14px; }
   #lettura p { margin: 0 0 .5em; }
+  #lettura .sapere { display: block; margin-top: .3em; padding: .4em 0; color: #14204a; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
   #lettura .si, #lettura .no, #lettura .quasi { font-size: 1.15em; font-weight: 700; }
   #lettura .si { color: #0b6b33; }
   #lettura .no { color: #b0102a; }
@@ -188,8 +188,7 @@
   /* in orizzontale stanno in una colonna a destra */
   @media (orientation: landscape) {
     #voce { left: auto; right: calc(env(safe-area-inset-right) + 8px); width: min(250px, 30vw); }
-    #voce .spiega, #voce .avanti { left: 0; right: 12px; transform: none; min-width: 0; }
-    #voce .spiega { top: 8px; }
+    #voce .avanti { left: 0; right: 12px; transform: none; min-width: 0; }
     #voce .avanti { bottom: 8px; }
     #voce nav a { right: 12px; }
     #voce .nei { bottom: auto; top: calc(50% - 66px); }
@@ -259,7 +258,6 @@
       <button type="button" class="cubetto" id="sLibere"><span>Lettura difficile</span><b></b></button>
       <div class="dim">Parole in ogni direzione, anche capovolte.</div>
       <h2>Dopo la risposta, nei modi di dire</h2>
-      <button type="button" class="cubetto" id="sSpiega"><span>📖 Spiegazione</span><b></b></button>
       <button type="button" class="cubetto" id="sLibri"><span>📚 Nei libri</span><b></b></button>
       <button type="button" class="cubetto" id="sGoogle"><span>🔎 Google</span><b></b></button>
       <div id="padr">
@@ -297,20 +295,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=177"></script>
-  <script src="cards.js?v=177"></script>
-  <script src="render.js?v=177"></script>
-  <script src="gen.js?v=177"></script>
-  <script src="modi.js?v=177"></script>
-  <script src="grammatica.js?v=177"></script>
-  <script src="ripasso.js?v=177"></script>
-  <script src="spiegazioni.js?v=177"></script>
-  <script src="origini.js?v=177"></script>
-  <script src="libri.js?v=177"></script>
-  <script src="raccolta.js?v=177"></script>
-  <script src="voce.js?v=177"></script>
-  <script src="unisci.js?v=177"></script>
-  <script src="conto.js?v=177"></script>
-  <script src="app.js?v=177"></script>
+  <script src="catalogo.js?v=178"></script>
+  <script src="cards.js?v=178"></script>
+  <script src="render.js?v=178"></script>
+  <script src="gen.js?v=178"></script>
+  <script src="modi.js?v=178"></script>
+  <script src="grammatica.js?v=178"></script>
+  <script src="ripasso.js?v=178"></script>
+  <script src="spiegazioni.js?v=178"></script>
+  <script src="origini.js?v=178"></script>
+  <script src="libri.js?v=178"></script>
+  <script src="raccolta.js?v=178"></script>
+  <script src="voce.js?v=178"></script>
+  <script src="unisci.js?v=178"></script>
+  <script src="conto.js?v=178"></script>
+  <script src="app.js?v=178"></script>
 </body>
 </html>
