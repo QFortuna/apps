@@ -6,7 +6,7 @@
 //   finiti quelli di oggi: { id vecchia, finite: true }
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
-//   POST /carica?b=&modo=&stile=  (corpo: il WebP) un'immagine fatta fuori, con un biglietto usa e getta
+//   POST /carica?b=&modo=&stile=  (corpo: PNG o WebP; x-chiave di Tampermonkey o biglietto b) un'immagine fatta fuori, con un biglietto usa e getta
 //   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
 //   di notte (cron "30-59 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
@@ -102,6 +102,10 @@ async function disegna(env, modo, soloGratis = false) {
 }
 
 // dell'indirizzo resta solo un'impronta
+async function sha256(testo) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo));
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
 async function impronta(testo) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo));
   return [...new Uint8Array(h)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
@@ -150,15 +154,26 @@ async function colma(env) {
 
 // Immagini fatte fuori dal Worker (ChatGPT, al massimo 5 al giorno): arrivano una alla volta dalla pagina carica.html, alla grandezza originale.
 // Passa solo chi ha un biglietto, scritto a mano in D1 (uso: giorno "big|<caso>", n = scadenza in secondi): vale una volta.
-async function carica(env, q, byte) {
-  const modo = q.get('modo') || '', testa = String.fromCharCode(...new Uint8Array(byte, 0, 12));
-  if (byte.byteLength > 1_500_000 || !(testa.startsWith('RIFF') && testa.endsWith('WEBP')) || !(await leggi(env.BASE)).scene.has(modo)) return null;
-  if (!(await env.DB.prepare('DELETE FROM uso WHERE giorno = ?1 AND n > ?2 RETURNING n').bind('big|' + q.get('b'), Math.floor(Date.now() / 1000)).first())) return null;
+async function carica(env, q, byte, chiave) {
+  const modo = q.get('modo') || '';
+  if (byte.byteLength < 12 || byte.byteLength > 8_000_000) return null;
+  const testa = String.fromCharCode(...new Uint8Array(byte, 0, 12));
+  if (!(testa.startsWith('\x89PNG') || (testa.startsWith('RIFF') && testa.endsWith('WEBP'))) || !(await leggi(env.BASE)).scene.has(modo)) return null;
+  const ammesso = chiave
+    ? await env.DB.prepare('SELECT n FROM uso WHERE giorno = ?1').bind('chiave|' + await sha256(chiave)).first()
+    : await env.DB.prepare('DELETE FROM uso WHERE giorno = ?1 AND n > ?2 RETURNING n').bind('big|' + q.get('b'), Math.floor(Date.now() / 1000)).first();
+  if (!ammesso) return null;
   const id = crypto.randomUUID();
   await env.KV.put(id, await leggera(env, new Uint8Array(byte), 80));
   await env.DB.prepare('INSERT INTO immagini (id, modo, stile, quando) VALUES (?1, ?2, ?3, ?4)').bind(id, modo, (q.get('stile') || '').slice(0, 200), new Date().toISOString()).run();
   await sfoltisci(env, modo, id);
   return id;
+}
+
+// I modi di dire senza un'immagine pronta.
+async function mancanti(env) {
+  const pronte = new Set((await env.DB.prepare('SELECT DISTINCT modo FROM immagini WHERE nascosta = 0 AND tenute = 0').all()).results.map(r => r.modo));
+  return [...(await leggi(env.BASE)).scene.keys()].filter(m => !pronte.has(m));
 }
 
 // A sorte, più spesso quelle con più voti.
@@ -176,18 +191,20 @@ export default {
     const via = new URL(req.url).pathname;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
       'access-control-allow-origin': ORIGINE, 'access-control-allow-methods': 'GET, POST',
-      'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+      'access-control-allow-headers': 'content-type, x-chiave', 'access-control-max-age': '86400' } });
     try {
       if (req.method === 'GET' && via.startsWith('/i/')) {
         const v = await env.KV.get(via.slice(3), 'arrayBuffer');
         if (!v) return new Response('non trovata', { status: 404 });
         return immagine(req, env, v);
       }
-      if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
-      if (via === '/carica') {
-        const id = await carica(env, new URL(req.url).searchParams, await req.arrayBuffer());
+      if (req.method === 'GET' && via === '/mancano') return rispondi({ mancano: await mancanti(env) });
+      // /carica non guarda l'origine (lo script di Tampermonkey non è il sito): vale la chiave o il biglietto
+      if (req.method === 'POST' && via === '/carica') {
+        const id = await carica(env, new URL(req.url).searchParams, await req.arrayBuffer(), req.headers.get('x-chiave'));
         return id ? rispondi({ id }) : rispondi({ errore: 'non ammesso' }, 403);
       }
+      if (req.method !== 'POST' || req.headers.get('origin') !== ORIGINE) return rispondi({ errore: 'non ammesso' }, 403);
       const corpo = await req.text();
       if (corpo.length > 30000) return rispondi({ errore: 'richiesta non valida' }, 400);
       const dati = JSON.parse(corpo);
