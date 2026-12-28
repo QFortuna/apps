@@ -945,9 +945,12 @@ function toWav(blob) {
 function voiceCheck(f, blob, onOk, onErr) {
   toWav(blob).then(function (b64) {
     if (!f.c) return api('lampoVoce', { riga: f.riga, n: f.n, audio: b64, mime: 'audio/wav' });
-    return api('quizVoce', { audio: b64, mime: 'audio/wav' }).then(function (r) {   // a transformation: transcript only, checked here
+    return api('quizVoce', { audio: b64, mime: 'audio/wav' }).then(function (r) {
+      // a transformation: a stored answer passes at once, any other wording is judged by Gemini
       var t = r.trascrizione, x = said(t, f.rule);
-      return { trascrizione: t, ok: f.it.some(function (a) { return said(a, f.rule) === x; }) };
+      if (!t || f.it.some(function (a) { return said(a, f.rule) === x; })) return { trascrizione: t, ok: !!t };
+      return api('trasfGiudica', { riga: f.riga, n: f.n, detto: t }).then(function (v) { return { trascrizione: t, ok: v.ok === true }; },
+        function () { return { trascrizione: t, ok: false }; });   // no judge: «Era giusto» is there
     });
   }).then(onOk, onErr);
 }
@@ -1666,7 +1669,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 129;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 130;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
