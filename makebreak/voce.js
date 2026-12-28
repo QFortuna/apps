@@ -1,10 +1,11 @@
 // La voce nel gioco dei modi di dire. Prima: la frase si può dire invece di toccare i cubetti (le due strade sono
-// aperte insieme, il primo tocco spegne l'ascolto). Poi, composta la frase, l'app ascolta la spiegazione (20 secondi,
-// o «Ho finito»); il Worker trascrive e dice se il senso è giusto.
+// aperte insieme, il primo tocco spegne l'ascolto). Poi, composta la frase, l'app ascolta la spiegazione (finché si
+// parla, o «Ho finito»); il Worker trascrive e dice se il senso è giusto.
 (function () {
   const URL_WORKER = 'https://makebreak.qfortuna-quiz.workers.dev/';
-  const MASSIMO = 20000; // ms di registrazione, poi si ferma da sola
-  const MASSIMO_FRASE = 8000, SILENZIO = 1100; // la frase è corta: si chiude poco dopo che si è smesso di parlare
+  // Il microfono si chiude da solo: se non si comincia a parlare entro ATTESA, poi dopo SILENZIO senza voce. Parlando il
+  // tempo torna pieno. SICUREZZA ferma comunque (rumore continuo); SENZA_MISURA vale se il volume non si può misurare.
+  const ATTESA = 10000, SILENZIO = 1500, SICUREZZA = 60000, SENZA_MISURA = 20000; // ms
   const box = document.getElementById('voce'), pulsante = box.querySelector('button'), testo = box.querySelector('div');
   let carta = null;   // carta del gioco a video
   let reg = null;     // registrazione in corso: { rec, flusso, timer, g, annullata }
@@ -21,19 +22,18 @@
     const p = pausa; pausa = null;
     p.dopo(Date.now() - p.inizio);
   }
-  // Il pulsante sono sette barre del suono, senza icona né scritta: grigie e basse a riposo; in ascolto rosse, alte quanto
-  // la voce, con sotto la barra del tempo che resta prima che il microfono si chiuda da solo. La frase intera resta per
-  // chi usa il lettore di schermo (aria-label).
-  const PESI = [.35, .6, .85, 1, .85, .6, .35];
-  pulsante.type = 'button'; pulsante.className = 'mic'; pulsante.setAttribute('aria-live', 'polite');
-  const barre = PESI.map(() => pulsante.appendChild(document.createElement('i')));
-  // volume da 0 a 1; null = a riposo
-  function onda(volume) { barre.forEach((b, i) => b.style.height = volume === null ? '' : 12 + 64 * volume * PESI[i] + 'px'); }
-  // stato: '' (pronto), 'attesa', 'registra', 'errore'
-  function microfonoMostra(stato, detto) {
+  // Un solo pulsante, a forma di microfono, dice tutto con il colore e il movimento: blu = di' la frase, verde = spiega
+  // il significato, rosso = ascolto (l'alone segue la voce, l'anello è il tempo che resta), rotellina = controllo,
+  // ambra = riprova. Sotto, una parola sola. La frase intera resta per chi usa il lettore di schermo (aria-label).
+  const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5zm6.5-3.500a1 1 0 0 0-2 0 4.500 4.500 0 0 1-9 0 1 1 0 0 0-2 0 6.500 6.500 0 0 0 5.500 6.420V20H8.500a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.580A6.500 6.500 0 0 0 18.500 11z"/></svg>';
+  pulsante.type = 'button'; pulsante.className = 'mic'; pulsante.innerHTML = MIC; pulsante.setAttribute('aria-live', 'polite');
+  // stato: '' (pronto), 'attesa', 'registra', 'errore'; fase 1 = la frase, 2 = il significato
+  function microfonoMostra(fase, stato, parola, detto) {
     pulsante.disabled = stato === 'attesa';
+    pulsante.classList.toggle('due', fase === 2);
     ['attesa', 'registra', 'errore'].forEach(c => pulsante.classList.toggle(c, c === stato));
-    if (stato !== 'registra') { onda(null); pulsante.style.removeProperty('--resto'); }
+    if (stato !== 'registra') pulsante.style.removeProperty('--forza');
+    pulsante.dataset.parola = parola;
     pulsante.setAttribute('aria-label', detto); pulsante.title = detto;
   }
   function ascolta(r, ctx) {
@@ -43,26 +43,22 @@
       ctx.createMediaStreamSource(r.flusso).connect(analisi);
     } catch (e) { analisi = null; }
     const inizio = Date.now();
-    let ultimo = 0, disegnate = 0, cima = 0; // cima = il picco dall'ultimo disegno delle barre
+    let ultimo = 0;
     (function passo() {
       if (reg !== r) return;
-      const massimo = r.frase ? MASSIMO_FRASE : MASSIMO, manca = Math.max(0, massimo - (Date.now() - inizio));
-      if (analisi && ctx.state === 'running' && Date.now() - ultimo > 60) {
+      const misura = analisi && ctx.state === 'running';
+      if (misura && Date.now() - ultimo > 60) {
         ultimo = Date.now();
         analisi.getByteTimeDomainData(dati);
         const forza = Math.sqrt(dati.reduce((s, x) => s + (x - 128) * (x - 128), 0) / dati.length) / 128;
         r.picco = Math.max(r.picco || 0, forza); r.misurato = true;
-        cima = Math.max(cima, dati.reduce((m, x) => Math.max(m, Math.abs(x - 128)), 0));
+        pulsante.style.setProperty('--forza', Math.min(1, forza * 6));
         if (forza > 0.03) r.parlato = Date.now();
-        else if (r.frase && r.parlato && Date.now() - r.parlato > SILENZIO) return ferma();
       }
-      if (Date.now() - disegnate >= 100) {
-        disegnate = Date.now();
-        onda(Math.max(.08, Math.min(1, cima / 40))); cima = 0;
-      }
-      // il tempo che resta: finché non si parla, fino al limite; nella frase, dopo che si è parlato, il silenzio concesso
-      const zitto = r.frase && r.parlato ? Math.min(SILENZIO - (Date.now() - r.parlato), manca) / SILENZIO : manca / massimo;
-      pulsante.style.setProperty('--resto', Math.max(0, Math.min(1, zitto)));
+      const durata = !misura ? SENZA_MISURA : r.parlato ? SILENZIO : ATTESA, da = (misura && r.parlato) || inizio;
+      const manca = Math.min(durata - (Date.now() - da), SICUREZZA - (Date.now() - inizio));
+      pulsante.style.setProperty('--resto', Math.max(0, Math.min(1, manca / durata)));
+      if (manca <= 0) return ferma();
       requestAnimationFrame(passo);
     })();
   }
@@ -161,7 +157,8 @@
     nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
     pulsante.hidden = !microfono;
     const occupato = v.fase === 'controllo' || v.fase === 'attesa';
-    microfonoMostra(v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.avviso ? 'errore' : '',
+    microfonoMostra(1, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.avviso ? 'errore' : '',
+      occupato ? '\u2026' : (v.fase !== 'registra' && v.avviso) || 'Frase',
       v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Di\u2019 la frase o tocca i cubetti in ordine');
     requestAnimationFrame(spazio);
   }
@@ -196,7 +193,7 @@
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO_FRASE) };
+    const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), SICUREZZA) };
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = () => {
       chiudi();
@@ -317,7 +314,8 @@
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
     const spiegabile = !!(window.SPIEGAZIONI && SPIEGAZIONI[carta.frase]);
     const occupato = v.fase === 'controllo' || v.fase === 'attesa';
-    microfonoMostra(v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.errore ? 'errore' : '',
+    microfonoMostra(2, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.errore ? 'errore' : '',
+      occupato ? '\u2026' : v.errore && v.fase !== 'registra' ? 'Riprova' : 'Significato',
       v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Spiega il significato');
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
     pulsante.hidden = !microfono || !!v.r; // dopo il giudizio c'è la spiegazione: non si risponde più
@@ -403,7 +401,7 @@
     // nel frattempo si è cambiata carta o aperte le impostazioni
     if (pausa !== mia || g !== carta || box.hidden || reg) { chiudi(); fine(); return aggiorna(g, { fase: 'pronto' }); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const r = reg = { rec, flusso, g, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), MASSIMO) };
+    const r = reg = { rec, flusso, g, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), SICUREZZA) };
     rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     rec.onstop = async () => {
       chiudi();
