@@ -197,15 +197,17 @@
       stage.insertAdjacentHTML('beforeend', '<div class="legenda">' + GRAM.legenda(MB.COL, g.tags) + '</div>');
       if (g.esito !== null) stage.lastElementChild.style.visibility = 'hidden';
     }
-    const W = r.width - 20, H = r.height - 20 - (g ? 40 : 0); // spazio dentro il margine di 10px (e la legenda)
+    const basso = matchMedia('(orientation: landscape) and (max-height: 520px)').matches; // telefono in orizzontale
+    const sottoCarta = basso ? 28 : 40; // il posto della legenda
+    const W = r.width - 20, H = r.height - 20 - (g ? sottoCarta : 0); // spazio dentro il margine di 10px (e la legenda)
     const girata = pieno && window.innerHeight > window.innerWidth;
     const w = girata ? Math.min(H, W * asp) : Math.min(W, H * asp), h = w / asp; // w = lato lungo della carta
     svg.style.width = w + 'px';
     svg.style.height = h + 'px';
     svg.style.rotate = girata ? '90deg' : 'none';
     svg.style.marginLeft = (W - w) / 2 + 'px';
-    svg.style.marginTop = (girata ? (H - h) / 2 : Math.max(0, Math.min(H - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10))) + 'px';
-    if (g) stage.lastElementChild.style.top = Math.min(r.height - 40, svg.getBoundingClientRect().bottom - r.top + 10) + 'px'; // subito sotto la carta
+    svg.style.marginTop = (girata || basso ? (H - h) / 2 : Math.max(0, Math.min(H - h, (centroY || r.top + r.height / 2) - h / 2 - r.top - 10))) + 'px';
+    if (g) stage.lastElementChild.style.top = Math.min(r.height - (basso ? 24 : 40), svg.getBoundingClientRect().bottom - r.top + (basso ? 6 : 10)) + 'px'; // subito sotto la carta
   }
   // Finestra cambiata durante il gioco: rimisura la schermata iniziale (senza mostrarla a video) e ridisegna.
   window.addEventListener('resize', () => {
@@ -711,13 +713,26 @@
     const m = /[?&]v=(\d+)/.exec((document.querySelector('script[src^="app.js"]') || {}).src || '');
     const ver = m ? m[1] : '?';
     el.textContent = 'v. ' + ver;
+    const root = document.documentElement;
     el.addEventListener('click', e => {
       e.stopPropagation();
-      const root = document.documentElement;
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else if (root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      if (document.fullscreenElement) { uscito = true; document.exitFullscreen().catch(() => {}); }
+      else if (root.requestFullscreen) { uscito = false; schermoPieno(); }
       else impostaPieno(!pieno);
     });
+    // Sul telefono lo schermo intero è sempre in orizzontale (il browser gira la pagina intera, pulsanti compresi).
+    // L'app installata ci va da sola al primo tocco, se non l'ha già fatto il manifest (vecchie installazioni,
+    // ritorno da Google). Chi esce con il pulsante della versione resta fuori fino al prossimo avvio.
+    const telefono = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    let uscito = false;
+    function schermoPieno() {
+      root.requestFullscreen({ navigationUI: 'hide' })
+        .then(() => telefono && screen.orientation.lock('landscape')).catch(() => {});
+    }
+    document.addEventListener('click', () => {
+      if (uscito || !telefono || document.fullscreenElement || !root.requestFullscreen) return;
+      if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) schermoPieno();
+    }, true);
     // anche uscendo col gesto "indietro" la carta torna dritta
     document.addEventListener('fullscreenchange', () => impostaPieno(!!document.fullscreenElement));
     function impostaPieno(si) {
