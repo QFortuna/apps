@@ -1,7 +1,8 @@
 // Generatore di figure nuove per Make 'n' Break. Ogni giro: 60 carte mai scritte a mano.
 // Figure piane (asse x e z) fatte di barre 1x1x3, al massimo 8 (tanti sono i mattoncini veri).
 // Ogni figura deve: stare in piedi con margine, potersi montare un pezzo alla volta, avere qualcosa di interessante
-// e non somigliare troppo a un'altra dello stesso giro. Coordinate interne in mezzi cubi (interi).
+// e non somigliare troppo a un'altra dello stesso giro. Coordinate interne in mezzi cubi (interi), ma le barre si
+// posano solo a cubi interi: nessun cubetto sta a metà su un altro.
 (function (root) {
   const PAL = ['W', 'R', 'O', 'Y', 'G', 'N', 'B', 'V'];
   const PER_LIVELLO = 20, BIANCHE_PER_LIVELLO = 6;   // come nel mazzo vero: 18 carte tutte bianche su 60
@@ -82,7 +83,6 @@
   // Figura a caso: si lasciano cadere n barre, coricate o in piedi, una dopo l'altra.
   function caduta(n) {
     const bars = [];
-    const mezzi = Math.random() < 0.1;                // qualche figura con sfalsamenti di mezzo cubo
     for (let tentativi = 0; bars.length < n && tentativi < 60; tentativi++) {
       const piedi = Math.random() < 0.48;
       const w = piedi ? 2 : 6, h = piedi ? 6 : 2;
@@ -90,7 +90,7 @@
       if (bars.length) {
         const r = scegli(bars);                       // vicino a una barra già posata
         x = r.x + (caso(r.w + w + 5) - w - 2);
-        if (!mezzi) x = Math.round(x / 2) * 2;
+        x = Math.round(x / 2) * 2;                    // a cubi interi
       }
       const b = { x, z: 0, w, h };
       bars.forEach(o => { if (sovrap(b, o) > 0) b.z = Math.max(b.z, o.z + o.h); });
@@ -188,7 +188,7 @@
       for (let i = 0; i < PER_LIVELLO; i++) {
         const bars = figura(d, fatte);
         out.push(bars ? { id: d + '-' + (i + 1), d, r: carta(bars, bianche[i]) }
-          : Object.assign({}, scegli(riserva.filter(c => c.d === d))));
+          : Object.assign({}, scegli(riserva.filter(c => c.d === d && !c.r.includes('.5')))));
         yield;
       }
     }
