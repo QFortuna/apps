@@ -15,11 +15,11 @@ const sovrap = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 // I limiti in cubi: figure compatte, così i cubetti sulla carta sono grandi (stessi numeri in render.js).
 const LARGO = 9, ALTO = 7;
 function figura(n) {                                // come in gen.js: barre lasciate cadere, in mezzi cubi
-  const bars = [], mezzi = caso(10) < 3;
+  const bars = [];
   for (let t = 0; bars.length < n && t < 80; t++) {
     const piedi = caso(100) < 48, w = piedi ? 2 : 6, h = piedi ? 6 : 2;
     let x = 0;
-    if (bars.length) { const r = bars[caso(bars.length)]; x = r.x + caso(r.w + w + 5) - w - 2; if (!mezzi) x = Math.round(x / 2) * 2; }
+    if (bars.length) { const r = bars[caso(bars.length)]; x = Math.round((r.x + caso(r.w + w + 5) - w - 2) / 2) * 2; } // a cubi interi: niente a metà
     const b = { x, z: 0, w, h };
     bars.forEach(o => { if (sovrap(b, o) > 0) b.z = Math.max(b.z, o.z + o.h); });
     const mn = Math.min(b.x, ...bars.map(o => o.x)), mx = Math.max(b.x + w, ...bars.map(o => o.x + o.w));
@@ -42,8 +42,8 @@ const leggi = r => r.split(';').map(t => { const a = t.trim().split(' '); const 
 
 const usate = new Set(), out = {};
 const prendi = bars => { usate.add(chiave(bars)); usate.add(chiave(specchio(bars))); };
-// una figura vecchia fuori dai limiti viene rifatta (le precedenti stanno nella storia di git)
-const entra = bars => Math.max(...bars.map(b => b.z + b.h)) <= 2 * ALTO && Math.max(...bars.map(b => b.x + b.w)) - Math.min(...bars.map(b => b.x)) <= 2 * LARGO;
+// una figura vecchia fuori dai limiti, o con un cubetto a metà, viene rifatta (le precedenti stanno nella storia di git)
+const entra = bars => bars.every(b => b.x % 2 === 0) && Math.max(...bars.map(b => b.z + b.h)) <= 2 * ALTO && Math.max(...bars.map(b => b.x + b.w)) - Math.min(...bars.map(b => b.x)) <= 2 * LARGO;
 MODI.forEach(m => { const k = m.join(' '); if (vecchio[k] && entra(leggi(vecchio[k]))) { out[k] = vecchio[k]; prendi(leggi(vecchio[k])); } });
 // prima i più corti; se le figure con quei blocchi sono finite, un blocco in più (resta vuoto)
 MODI.slice().sort((a, b) => a.length - b.length).forEach(m => {
