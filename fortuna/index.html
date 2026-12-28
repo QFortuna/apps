@@ -731,16 +731,12 @@ function lampoShow() {
     main.appendChild(el('div', { class: 'dim', text: LZ.rule.nome }));
     main.appendChild(el('div', { class: 'lampo-n', text: f.f || f.n }));
     if (f.c) main.appendChild(el('div', {}, [el('span', { class: 'chip', style: 'font-size:18px', text: '→ ' + drillOrder(f.c) })]));
-    main.appendChild(el('div', { class: 'dim', text: (f.c ? 'Cambia la frase come chiesto' : 'Traduci in italiano') + (CFG.senzaVoce ? ', poi premi «Mostra».' : ' e dilla ad alta voce.') }));
-    var learnt = false; try { learnt = localStorage.getItem('quiz.drillex') === 'si'; } catch (e) {}
-    if (f.c && !learnt) main.appendChild(el('div', { class: 'dim', text: 'Esempio: «Arriva alle tre.» → Fai la domanda con «a che ora» → tu dici: «A che ora arriva?»' }));
   }
   var box = el('div'), actions = el('div', { class: 'row' });
-  main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: chain ? '\u00d7' : 'Salta la serie', title: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
+  main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: '\u00d7', title: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
   var state = 'idle', rec = null, mic = null, verdictOk = null, told = false, att = 0, tapped = false, time = null;
   var record = function (ok) {
     call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
-    if (ok && f.c) try { localStorage.setItem('quiz.drillex', 'si'); } catch (e) {}
     if (!ok) LZ.miss = true;
   };
   var gone = false, nextT = null;
@@ -764,11 +760,11 @@ function lampoShow() {
   };
   var showMic = function (fallback) {
     actions.innerHTML = '';
-    mic = chain ? el('button', { class: 'bigmic', title: 'Parla', on: toggle }) : el('button', { class: 'btn mic', text: told ? 'Ripeti' : 'Parla', on: toggle });
-    if (chain) WAVE.forEach(function () { mic.appendChild(el('i')); });
-    actions.appendChild(mic);
-    if (chain) { time = el('div', { class: 'timebar' }, [el('i')]); actions.appendChild(time); }
-    actions.appendChild(told ? el('button', { class: 'btn', text: 'Avanti ›', on: advance }) : el('button', { class: chain ? 'link small' : 'btn ghost', text: 'Non lo so', on: tell }));
+    mic = el('button', { class: 'bigmic', title: told ? 'Ripeti' : 'Parla', on: toggle });   // the sound bars are the button
+    WAVE.forEach(function () { mic.appendChild(el('i')); });
+    time = el('div', { class: 'timebar' }, [el('i')]);
+    actions.append(mic, time);
+    actions.appendChild(told ? el('button', { class: 'btn', text: 'Avanti ›', on: advance }) : el('button', { class: 'link small', text: 'Non lo so', on: tell }));
     if (fallback === true) actions.appendChild(el('button', { class: 'link', style: 'flex-basis:100%', text: 'Mostra', on: manual }));   // voice mode: only the mic button, Mostra just if the mic fails
   };
   var answer = function () {
@@ -782,24 +778,22 @@ function lampoShow() {
     showMic();
   };
   var bars = function (k) { Array.prototype.forEach.call(mic.children, function (b, i) { b.style.height = k ? (12 + 64 * k * WAVE[i]) + 'px' : ''; }); };
-  var still = function () { if (!chain || !mic) return; mic.className = 'bigmic'; bars(0); if (time) time.style.visibility = 'hidden'; };
+  var still = function () { if (!mic) return; mic.className = 'bigmic'; bars(0); if (time) time.style.visibility = 'hidden'; };
   var toggle = function () {
-    if (state === 'rec') { tapped = true; state = 'check'; still(); mic.disabled = true; if (!chain) mic.textContent = '…'; rec.stop(); rec = null; return; }
+    if (state === 'rec') { tapped = true; state = 'check'; still(); mic.disabled = true; rec.stop(); rec = null; return; }
     if (state !== 'idle') return;
     if (window.speechSynthesis) speechSynthesis.cancel();   // or the mic records the answer being read
-    state = 'starting'; mic.disabled = true; if (!chain) mic.textContent = '…';
+    state = 'starting'; mic.disabled = true;
     var my = ++att; tapped = false;
-    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; if (chain) mic.className = 'bigmic rec'; else { mic.className = 'btn mic rec'; mic.textContent = '● Ti ascolto (tocca quando hai finito)'; } r.onAuto = function () { state = 'check'; mic.disabled = true; if (!chain) mic.textContent = '…'; rec = null; still(); }; },
+    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = 'bigmic rec'; r.onAuto = function () { state = 'check'; mic.disabled = true; rec = null; still(); }; },
       function (blob, heard) {
         if (my !== att || gone || state === 'manual' || !onLampo()) return;   // Mostra, «Non lo so» or drill left: mic off, no check
         var nothing = function () {
-          box.textContent = 'Non ho sentito niente. Riprova, oppure premi «Non lo so».';
-          if (told) { box.textContent = 'Non ho sentito niente.'; answer(); }
-          if (chain) { box.textContent = ''; if (told) answer(); }   // the mic button back is enough
+          box.textContent = ''; if (told) answer();   // the sound bars back are enough
           state = 'idle'; showMic();
         };
         if (heard === false && !tapped) return nothing();   // a tap on the button: the recording is checked even if it sounded silent
-        box.textContent = chain ? '…' : 'Controllo…';
+        box.textContent = '…';
         voiceCheck(f, blob, function (r) {
           if (my !== att || !onLampo()) return;
           if (!r.trascrizione) return nothing();
@@ -833,7 +827,7 @@ function lampoShow() {
         });
       },
       function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: chain ? 1500 : 2500, max: 30000, level: function (v, left) {
-        if (!chain || !mic) return;   // the bars follow your voice
+        if (!mic) return;   // the bars follow your voice
         bars(state === 'rec' ? Math.max(.08, Math.min(v, 40) / 40) : 0);
         // the time left before the mic closes: 10 s to start; once you speak, 1.5 s of silence
         if (time && state === 'rec') { time.style.visibility = 'visible'; time.firstChild.style.transform = 'scaleX(' + left + ')'; }
@@ -1687,7 +1681,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 132;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 133;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
