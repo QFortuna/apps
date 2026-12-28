@@ -128,8 +128,8 @@
   #voce .mic svg { width: 48px; height: 48px; }
   #voce .mic.due { --tinta: #0f7a3d; }
   #voce .mic.errore { --tinta: #a85a00; animation: scossa .4s; }
-  /* in ascolto il cubetto diventa rosso: l'alone segue la voce, la barretta è il tempo che resta */
-  #voce .mic.registra { --faccia: #e0262f; --lato: #ee6b72; color: #fff; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 0 0 0 calc(10px + var(--forza, 0) * 22px) rgba(224,38,47,.35); transition: box-shadow .08s; }
+  /* in ascolto il cubetto diventa rosso, con un alone fermo; la barretta è il tempo che resta */
+  #voce .mic.registra { --faccia: #e0262f; --lato: #ee6b72; color: #fff; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 0 0 0 12px rgba(224,38,47,.35); }
   #voce .mic.registra::before { content: ''; position: absolute; left: 8px; bottom: 7px; height: 6px; width: calc((100% - 16px) * var(--resto, 1)); background: #fff; }
   #voce .mic.attesa::before { content: ''; position: absolute; inset: 7px; border: 5px solid transparent; border-top-color: var(--tinta); border-right-color: var(--tinta); border-radius: 50%; animation: gira .9s linear infinite; }
   #voce .mic.attesa svg { width: 34px; height: 34px; }
@@ -302,20 +302,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=191"></script>
-  <script src="cards.js?v=191"></script>
-  <script src="render.js?v=191"></script>
-  <script src="gen.js?v=191"></script>
-  <script src="modi.js?v=191"></script>
-  <script src="grammatica.js?v=191"></script>
-  <script src="ripasso.js?v=191"></script>
-  <script src="spiegazioni.js?v=191"></script>
-  <script src="origini.js?v=191"></script>
-  <script src="libri.js?v=191"></script>
-  <script src="raccolta.js?v=191"></script>
-  <script src="voce.js?v=191"></script>
-  <script src="unisci.js?v=191"></script>
-  <script src="conto.js?v=191"></script>
-  <script src="app.js?v=191"></script>
+  <script src="catalogo.js?v=192"></script>
+  <script src="cards.js?v=192"></script>
+  <script src="render.js?v=192"></script>
+  <script src="gen.js?v=192"></script>
+  <script src="modi.js?v=192"></script>
+  <script src="grammatica.js?v=192"></script>
+  <script src="ripasso.js?v=192"></script>
+  <script src="spiegazioni.js?v=192"></script>
+  <script src="origini.js?v=192"></script>
+  <script src="libri.js?v=192"></script>
+  <script src="raccolta.js?v=192"></script>
+  <script src="voce.js?v=192"></script>
+  <script src="unisci.js?v=192"></script>
+  <script src="conto.js?v=192"></script>
+  <script src="app.js?v=192"></script>
 </body>
 </html>

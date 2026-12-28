@@ -6,6 +6,8 @@
   // Il microfono si chiude da solo: se non si comincia a parlare entro ATTESA, poi dopo SILENZIO senza voce. Parlando il
   // tempo torna pieno. SICUREZZA ferma comunque (rumore continuo); SENZA_MISURA vale se il volume non si può misurare.
   const ATTESA = 10000, SILENZIO = 1500, SICUREZZA = 60000, SENZA_MISURA = 20000; // ms
+  // La barra del tempo non scatta a ogni suono: le pause più brevi di CALMA non la muovono, e si riempie in RIEMPIE.
+  const CALMA = 400, RIEMPIE = 600; // ms
   const box = document.getElementById('voce'), pulsante = box.querySelector('button'), testo = box.querySelector('div');
   let carta = null;   // carta del gioco a video
   let reg = null;     // registrazione in corso: { rec, flusso, timer, g, annullata }
@@ -32,7 +34,6 @@
     pulsante.disabled = stato === 'attesa';
     pulsante.classList.toggle('due', fase === 2);
     ['attesa', 'registra', 'errore'].forEach(c => pulsante.classList.toggle(c, c === stato));
-    if (stato !== 'registra') pulsante.style.removeProperty('--forza');
     pulsante.dataset.parola = parola;
     pulsante.setAttribute('aria-label', detto); pulsante.title = detto;
   }
@@ -43,7 +44,7 @@
       ctx.createMediaStreamSource(r.flusso).connect(analisi);
     } catch (e) { analisi = null; }
     const inizio = Date.now();
-    let ultimo = 0;
+    let ultimo = 0, barra = 1, quando = Date.now();
     (function passo() {
       if (reg !== r) return;
       const misura = analisi && ctx.state === 'running';
@@ -52,12 +53,16 @@
         analisi.getByteTimeDomainData(dati);
         const forza = Math.sqrt(dati.reduce((s, x) => s + (x - 128) * (x - 128), 0) / dati.length) / 128;
         r.picco = Math.max(r.picco || 0, forza); r.misurato = true;
-        pulsante.style.setProperty('--forza', Math.min(1, forza * 6));
         if (forza > 0.03) r.parlato = Date.now();
       }
       const durata = !misura ? SENZA_MISURA : r.parlato ? SILENZIO : ATTESA, da = (misura && r.parlato) || inizio;
       const manca = Math.min(durata - (Date.now() - da), SICUREZZA - (Date.now() - inizio));
-      pulsante.style.setProperty('--resto', Math.max(0, Math.min(1, manca / durata)));
+      const zitto = misura && r.parlato ? (SILENZIO - (Date.now() - r.parlato)) / (SILENZIO - CALMA) : manca / durata;
+      const meta = Math.max(0, Math.min(1, zitto, manca / durata * (misura && r.parlato ? SILENZIO / (SILENZIO - CALMA) : 1)));
+      const ora = Date.now();
+      barra = meta > barra ? Math.min(meta, barra + (ora - quando) / RIEMPIE) : meta;
+      quando = ora;
+      pulsante.style.setProperty('--resto', barra);
       if (manca <= 0) return ferma();
       requestAnimationFrame(passo);
     })();
