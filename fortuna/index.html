@@ -22,7 +22,7 @@
   body { margin:0; background:var(--bg); color:var(--text); font:18px/1.5 'Google Sans Flex', 'Google Sans', system-ui, sans-serif; }
   button, input, textarea, select { font-family:inherit; }
   .wrap { max-width:720px; margin:0 auto; padding:16px; }
-  /* the tab bar lives at the bottom of the page: Quiz + Lampo centred, version and gear on the right; the counts stay on top */
+  /* the tab bar lives at the bottom of the page: Quiz and map centred, version and gear on the right; the counts stay on top */
   nav { position:fixed; left:0; right:0; bottom:0; z-index:3; background:var(--bg); border-top:1px solid var(--line); display:flex; justify-content:center; gap:8px; min-height:54px; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }   /* min-height: the buttons inside are absolutely positioned, with the Quiz tab hidden the bar would collapse */
   nav button { background:none; border:1px solid var(--line); color:var(--dim); padding:6px 14px; border-radius:999px; font-size:16px; font-weight:300; cursor:pointer; }
   nav button.on { color:var(--text); border-color:var(--accent); }
@@ -62,9 +62,6 @@
   .mic { font-size:18px; } .mic.rec { background:var(--bad); color:#fff; }
   .verdict { margin:10px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--line,#ccc); }
   .lampo-it { font-size:24px; line-height:1.35; margin:10px 0; font-weight:bold; }
-  .timer { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin:10px 0; }
-  .timer > div { height:100%; width:100%; background:var(--accent); transform-origin:left; animation:shrink linear forwards; }
-  @keyframes shrink { from { transform:scaleX(1); } to { transform:scaleX(0); } }
   /* options like in the Meduza quizzes: one rounded box, thin lines; after the answer a bar on the left and a mark on the right */
   .opts { border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:12px 0 8px; background:var(--bg); }
   .opt { display:block; position:relative; width:100%; text-align:left; background:none; color:var(--text); border:0; border-radius:0; padding:12px 44px 12px 18px; font:inherit; font-size:18px; cursor:pointer; text-transform:none; }   /* answers are text, not labels: capitals stay */
@@ -122,7 +119,6 @@
   html.eink .opt.ok::before { border-left:7px solid #000; } html.eink .opt.bad::before { border-left:7px dashed #000; }
   html.eink .fb.ok { border:3px solid #000; } html.eink .fb.bad { border:2px dashed #000; }
   html.eink .lbl { font-weight:700; text-decoration:none; }
-  html.eink .timer { background:#fff; border:1px solid #000; } html.eink .timer > div { background:#000; }
   html.eink #banner { background:#fff; color:#000; border:3px solid #000; }
   html.eink .mic.rec { background:#000; color:#fff; }
   html.eink .cn::before { content:'N\00a0'; } html.eink .cr::before { content:'R\00a0'; } html.eink .cd::before { content:'D\00a0'; }
@@ -252,24 +248,14 @@ function optButton(text) { return el('button', { class: 'opt' }, [el('span', { c
 
 // ---- quiz
 function startQuiz(auto) {
-  if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  LZ = null;
   if (!CFG.url || !CFG.secret) return showSettings();
   tab('quiz'); clear(); main.textContent = 'Carico…';
   call('apiSessione', [], function (s) {
     S = { items: s.items, i: 0, n: 0, cur: null, rep: false, again: [], first: 0, done: 0, wrong: [], mastered: [], info: s };
-    if (!s.items.length) return openLampo();   // quiz done (or nothing to review): Lampo, never the quiz screen again today
+    if (!s.items.length) return finish();   // quiz done (or nothing to review): never the quiz screen again today
     show();
   }, fail);
-}
-
-function nothing(s) {
-  clear(); document.getElementById('count').textContent = '';
-  main.appendChild(el('div', { class: 'q', text: 'Niente da ripassare oggi.' }));
-  if (s.prossima) main.appendChild(el('p', { class: 'dim', text: 'Prossimo ripasso: ' + fmt(s.prossima) + ' (' + s.quante + (s.quante === 1 ? ' regola' : ' regole') + ').' }));
-  else main.appendChild(el('p', { class: 'dim', text: 'Le regole nuove arrivano di notte, dagli errori di quello che scrivi.' }));
-  var rw = [el('button', { class: 'btn', text: '\u26a1 Lampo', on: function () { startLampo([]); } })];
-  if (ascUnlocked()) rw.push(el('button', { class: 'btn ghost', text: 'battute', on: function () { openAscolto(); } }));
-  main.appendChild(el('div', { class: 'row' }, rw));
 }
 
 // the run survives a refresh and moves between devices: saved locally and on the server (same day only), the newest save wins
@@ -279,7 +265,7 @@ function quizSave(done) {
     var st = { day: new Date().toDateString(), ts: Date.now() };
     if (done) st.done = true;
     else st = { v: 2, lim: RUN_RULE, n: S.n, day: st.day, ts: st.ts, items: S.items, again: (S.rep && S.cur ? [S.cur] : []).concat(S.again).map(function (x) { return S.items.indexOf(x); }), i: S.i, first: S.first, done: S.done,
-      wrong: S.wrong, mastered: S.mastered, info: S.info };
+      wrong: S.wrong, mastered: S.mastered, info: S.info, drill: S.drill };
     localStorage.setItem('quiz.corsa', JSON.stringify(st));
     api('quizSalva', { corsa: st }).catch(function () {});
   } catch (e) {}
@@ -294,7 +280,8 @@ function quizBest(cb) {
     var none = function () { if (err) fail(err, function () { main.textContent = 'Carico…'; quizBest(cb); }); else cb(null); };
     if (r && (!best || (r.ts || 0) > (best.ts || 0))) best = r;
     if (!best || best.day !== today || best.done || !best.items) return none();
-    if (best.v === 2 ? (best.i >= best.items.length && !best.again.length) : best.i >= best.items.length + best.again.length) return none();
+    if (best.drill) { /* a drill still to do */ }
+    else if (best.v === 2 ? (best.i >= best.items.length && !best.again.length) : best.i >= best.items.length + best.again.length) return none();
     if (best.lim !== RUN_RULE || (r && r.notte > (best.ts || 0))) return none();   // older than the rule or than the last night run: take a fresh one
     if (!best.i && !best.n) return none();   // nothing answered yet: take a fresh run from the server (it may have new limits or new rules)
     try { localStorage.setItem('quiz.corsa', JSON.stringify(best)); } catch (e) {}
@@ -305,13 +292,14 @@ function quizResume(d) {
   KEYS = null;
   var ag = d.again.map(function (k) { return d.items[k]; }), ii = d.i;
   if (d.v !== 2 && ii > d.items.length) { ag = ag.slice(ii - d.items.length); ii = d.items.length; }   // run saved by the old queue (wrong ones all at the end)
-  S = { items: d.items, i: ii, n: d.n || 0, cur: null, rep: false, again: ag, first: d.first, done: d.done, wrong: d.wrong, mastered: d.mastered, info: d.info };
-  tab('quiz'); show();
+  S = { items: d.items, i: ii, n: d.n || 0, cur: null, rep: false, again: ag, first: d.first, done: d.done, wrong: d.wrong, mastered: d.mastered, info: d.info, drill: d.drill || null };
+  tab('quiz'); if (S.drill) return quizDrill(); show();
 }
 // the Quiz tab: pick up the run in progress (here, or started on another device), else start a fresh one
 function openQuiz() {
   if (!CFG.url || !CFG.secret) return showSettings();
-  if (LZ) { clearTimeout(LZ.t); LZ = null; }   // leaving Lampo (the run is saved): otherwise the Lampo tab stays dead
+  LZ = null;
+  if (S && S.drill) return quizDrill();
   if (S && left()) { tab('quiz'); return show(); }
   tab('quiz'); clear(); main.textContent = 'Carico…';
   quizBest(function (d) { if (d) quizResume(d); else startQuiz(); });
@@ -353,7 +341,7 @@ function show() {
       c.appendChild(el('span', { class: 'c' + t[0], style: 'color:' + t[2] + ';font-weight:600;margin-left:' + (j ? 14 : 0) + 'px' + (cur === t[0] ? ';text-decoration:underline' : ''), title: t[3], text: String(t[1]) }));
     });
   })();
-  var answered = false, given = null, picked = null, hinted = false, wasOk = false;
+  var answered = false, given = null, picked = null, hinted = false, wasOk = false, missed = false;
   var micBtn = null;
   var body = el('div');
   var fbBox = el('div');
@@ -377,6 +365,7 @@ function show() {
     answered = true; given = givenText; wasOk = ok;
     if (!repeat) { it.voto = ok ? (hinted ? 2 : 3) : 1; if (ok) S.first++; else S.wrong.push(it.regola.nome); }
     if (!ok && !repeat) againAdd(it);
+    missed = !ok && !repeat;
     var fb = el('div', { class: 'fb ' + (ok ? 'ok' : 'bad') });
     if (q.tipo !== 'scelta') fb.appendChild(el('b', { class: ok ? 'ok' : 'bad', text: ok ? '\u2713 Giusto' : '\u2717 Non è giusto' }));   // for choices the labels sit on the options themselves
     if (!ok && q.tipo !== 'scelta') fb.appendChild(el('div', {}, ['Giusto: ', el('b', { text: q.risposte[0] })]));
@@ -461,14 +450,19 @@ function show() {
       };
       startPending(send, undo);
     } else if (noUndo || it.skip) send();
-    else {   // plain «avanti» / «facile»: the save waits a few seconds; a small «annulla» link brings the question back
+    else if (missed) {   // saved at once: the drill is next, there is no card to go back to
+      send();
+      S.drill = { id: it.regola.id, nome: it.regola.nome };
+    } else {   // plain «avanti» / «facile»: the save waits a few seconds; a small «annulla» link brings the question back
       var back = function () {
         if (!repeat) { it.voto = 0; if (wasOk) S.first--; else { S.wrong.pop(); againDel(it); } }
         S.i = snap.i; S.n = snap.n; S.again = snap.again.filter(function (x) { return x !== it; }); S.cur = it; S.rep = repeat; show();
       };
       startPending(send, back, true);
     }
-    S.n++; if (!repeat) S.i++; S.cur = null; show();
+    S.n++; if (!repeat) S.i++; S.cur = null;
+    if (S.drill) { quizSave(); return quizDrill(); }
+    show();
   }
 
   if (q.tipo === 'scelta') {
@@ -611,90 +605,58 @@ document.addEventListener('keydown', function (e) {
 
 function finish() {
   KEYS = null; quizSave(true);
-  return openLampo();   // quiz done: Lampo starts by itself
-  clear(); document.getElementById('count').textContent = '';
-  var n = S.items.length;
-  main.appendChild(el('div', { class: 'q', text: 'Fatto: ' + S.first + ' su ' + n + ' al primo colpo.' }));
-  if (S.wrong.length) main.appendChild(el('p', {}, ['Da rivedere domani: ', el('b', { text: S.wrong.join(' · ') })]));
-  setTimeout(function () {   // the last answers may still be on their way
-    if (S.mastered.length) main.appendChild(el('p', {}, ['Padroneggiate oggi: ', el('b', { text: S.mastered.join(' · ') })]));
-  }, 1500);
-  if (S.info && S.info.inAttesa) main.appendChild(el('p', { class: 'dim', text: 'Altre ' + S.info.inAttesa + ' regole aspettano: arrivano nei prossimi giorni.' }));
-  main.appendChild(el('div', { class: 'row' }, [
-    el('button', { class: 'btn', text: '\u26a1 Lampo', title: 'Dillo ad alta voce, veloce', on: function () { startLampo(S.items.map(function (x) { return x.regola.id; })); } })]));
+  try { localStorage.setItem('quiz.premio', new Date().toDateString()); } catch (e) {}
+  openAscolto();   // quiz -> Ascolto: the jokes are the reward
 }
 
-// ---- Lampo: the speed drill (after Petrov). A sentence in your language: say it aloud in Italian before the bar runs out,
-// then Space shows (and reads) the Italian; 1 = I said it right, 2 = wrong: it comes back at the end, and in the next runs until said right.
-var LAMPO_SECONDS = 7;
+// ---- the drill (after Petrov): right after a wrong answer, up to DRILL_MAX sentences on that rule, said aloud; then the quiz goes on.
+// All of them are Lampo sentences of the Worker, mixed two to one: transformations («frase → cosa cambiare», an Italian sentence
+// to change) and translations from your language. Progress is kept on the server (lampoVoto). The drill is not an FSRS review.
+var DRILL_MAX = 10;    // sentences in one drill
+var DRILL_STOP = 6;    // this many right at the first try, without a miss, end the drill
 var LZ = null;
-function startLampo(ids) {
-  KEYS = null; LZ = null; lampoForget(); tab('lampo');
+var ARROW = ' \u2192 ';   // splits a transformation: the sentence, then what to change
+var DRILL_RUN = 0;     // a drill still loading is dropped when you leave it
+function startDrill(rule, done) {
+  var run = ++DRILL_RUN;
+  KEYS = null; LZ = null; tab('lampo');
   clear(); document.getElementById('count').textContent = ''; main.textContent = 'Carico…';
-  call('apiLampo', [ids || []], function (r) {
-    clear();
-    if (!r.items.length) {
-      main.appendChild(el('div', { class: 'q', text: 'Ancora nessuna frase Lampo.' }));
-      main.appendChild(el('p', { class: 'dim', text: 'Arrivano di notte, insieme alle domande.' }));
-      return;
+  api('lampo', { regole: [rule.id] }).then(function (got) {
+    if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;   // you went to another tab meanwhile
+    var neu = [], old = [];
+    (got.items || []).forEach(function (x) {
+      if (x.regola.id !== rule.id) return;   // the Worker falls back to other rules when this one has none
+      var k = x.n.indexOf(ARROW);
+      if (k < 0) old.push(x);
+      else neu.push({ riga: x.riga, n: x.n, it: x.it, rule: rule.id, f: x.n.slice(0, k), c: x.n.slice(k + ARROW.length) });
+    });
+    var list = [];
+    while (list.length < DRILL_MAX && (neu.length || old.length)) {   // two transformations, then one translation
+      list = list.concat(neu.splice(0, 2), old.splice(0, 1)).slice(0, DRILL_MAX);
     }
-    LZ = { list: r.items, i: 0, ok: 0, n: r.items.length, back: [], ids: ids || [] };
+    if (!list.length) return done();
+    LZ = { list: list, i: 0, miss: false, rule: rule, done: done };
     lampoShow();
-  }, fail);
-}
-// the run survives a refresh: saved in localStorage (same day only), resumed from the Lampo tab or on load
-function lampoSave() {
-  try {
-    var u = [], idx = function (f) { var k = u.indexOf(f); if (k < 0) { u.push(f); k = u.length - 1; } return k; };
-    var list = LZ.list.map(idx), back = LZ.back.map(idx);
-    var st = { day: new Date().toDateString(), ts: Date.now(), u: u, list: list, back: back, i: LZ.i, ok: LZ.ok, n: LZ.n, ids: LZ.ids };
-    localStorage.setItem('quiz.lampo', JSON.stringify(st));
-    api('lampoSalva', { corsa: st }).catch(function () {});
-  } catch (e) {}
-}
-function lampoForget(done) {
-  try { localStorage.removeItem('quiz.lampo'); } catch (e) {}
-  // the server keeps the day's run too (other browsers resume it); a finished run is marked done so old local copies are ignored
-  api('lampoSalva', { corsa: done ? { day: new Date().toDateString(), done: true } : null }).catch(function () {});
-}
-function lampoRemote() {
-  return api('lampoLeggi', {}).then(function (d) {
-    return d && d.day === new Date().toDateString() ? d : null;
-  }, function () { return null; });
-}
-// the best saved run of today: local or server, whichever is further on; a run finished elsewhere wins over a stale local one
-function lampoBest(cb) {
-  var loc = lampoSaved();
-  lampoRemote().then(function (r) {
-    if (r && r.done) { try { localStorage.removeItem('quiz.lampo'); } catch (e) {} return cb(null); }
-    if (r && r.list && r.i < r.list.length && (!loc || r.i > loc.i)) { try { localStorage.setItem('quiz.lampo', JSON.stringify(r)); } catch (e) {} return cb(r); }
-    cb(loc);
+  }, function (e) {
+    if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;
+    banner('Lampo non disponibile: ' + e.message); done();
   });
 }
-function lampoSaved() {
-  try {
-    var d = JSON.parse(localStorage.getItem('quiz.lampo') || 'null');
-    if (!d || d.day !== new Date().toDateString() || d.i >= d.list.length) return null;
-    return d;
-  } catch (e) { return null; }
+function drillEnd() {
+  var done = LZ.done; LZ = null; done();
 }
-function lampoResume(d) {
-  KEYS = null; if (LZ) clearTimeout(LZ.t);
-  LZ = { list: d.list.map(function (k) { return d.u[k]; }), i: d.i, ok: d.ok, n: d.n, back: d.back.map(function (k) { return d.u[k]; }), ids: d.ids || [] };
-  tab('lampo'); lampoShow();
-}
-function openLampo() {
-  if (LZ) return;
-  main.textContent = 'Carico…'; tab('lampo');
-  lampoBest(function (d) { if (LZ) return; if (d) lampoResume(d); else startLampo([]); });
+// what was said against what is accepted: no punctuation, and a subject pronoun at the start or after «che» may be left out
+function said(t, rule) {
+  var x = norm(t).replace(/[.,;:!?…]/g, '').replace(/\s+/g, ' ').trim();
+  if (rule !== 'R0100') x = x.replace(/(^|\bche )(?:io|tu|lui|lei|noi|voi|loro) /g, '$1');
+  return x;
 }
 function lampoShow() {
   var f = LZ.list[LZ.i];
-  if (!f) return lampoEnd();
-  lampoSave();
+  if (!f || (!LZ.miss && LZ.i >= DRILL_STOP)) return drillEnd();
   clear(); main.classList.add('lampo');
   // the mode switch (🎤 voice / 👁 no voice) is in the bottom bar, next to the gear
-  var cnt = document.getElementById('count'); cnt.textContent = '';
+  var cnt = document.getElementById('count'); cnt.textContent = '⚡ ' + (LZ.i + 1) + ' / ' + LZ.list.length;
   var mb = document.getElementById('modeBtn');
   if (!mb) { mb = el('button', { id: 'modeBtn', title: 'Cambia modo: voce / senza voce' }); document.querySelector('nav').appendChild(mb); }
   mb.style.display = '';
@@ -703,24 +665,24 @@ function lampoShow() {
     try { localStorage.setItem('quiz.modo', CFG.senzaVoce ? 'voce' : 'testo'); } catch (e) {}
     LZ.noAuto = false; lampoShow();
   };
-  // same colours as the quiz: blue = sentences still to do, red = wrong ones coming back (the current one underlined)
-  var blu = Math.max(0, LZ.n - LZ.i), ros = LZ.list.length - LZ.n - Math.max(0, LZ.i - LZ.n), inRos = LZ.i >= LZ.n;
-  [[blu, '#4a90e2', !inRos], [ros, '#d9534f', inRos]].forEach(function (t) {
-    cnt.appendChild(el('span', { style: 'color:' + t[1] + ';font-weight:600;margin-left:12px' + (t[2] ? ';text-decoration:underline' : ''), text: String(t[0]) }));
-  });
-  main.appendChild(el('div', { class: 'lampo-n', text: f.n }));
+  main.appendChild(el('div', { class: 'dim', text: LZ.rule.nome }));
+  main.appendChild(el('div', { class: 'lampo-n', text: f.f || f.n }));
+  if (f.c) main.appendChild(el('div', {}, [el('span', { class: 'chip', style: 'font-size:18px', text: '→ ' + f.c })]));
   var box = el('div'), actions = el('div', { class: 'row' });
-  main.append(box, actions);
-  var state = 'idle', rec = null, mic = null;
-  // the sheet remembers the first-try misses; a miss comes back at the end of the run
+  main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
+  var state = 'idle', rec = null, mic = null, verdictOk = null;
   var record = function (ok) {
-    if (LZ.back.indexOf(f) < 0 && f.riga) call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
-    if (ok && LZ.back.indexOf(f) < 0) LZ.ok++;
-    if (!ok && LZ.list.indexOf(f, LZ.i + 1) < 0) { LZ.list.push(f); if (LZ.back.indexOf(f) < 0) LZ.back.push(f); }
+    call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
+    if (!ok) LZ.miss = true;
   };
   var gone = false, nextT = null;
-  var advance = function () { gone = true; clearTimeout(nextT); if (LZ && LZ.list[LZ.i] === f) { LZ.i++; lampoShow(); } };
-  var onLampo = function () { return !gone && LZ && LZ.list[LZ.i] === f && LZ && document.getElementById('tQuiz').className !== 'on' && document.getElementById('tSet').className !== 'on'; };
+  var advance = function () {
+    gone = true; clearTimeout(nextT);
+    if (!LZ || LZ.list[LZ.i] !== f) return;
+    if (verdictOk !== null) { record(verdictOk); verdictOk = null; }
+    LZ.i++; lampoShow();
+  };
+  var onLampo = function () { return !gone && LZ && LZ.list[LZ.i] === f && CUR_TAB === 'lampo'; };
   // manual way (no microphone, or the check failed): show the Italian and grade yourself
   var manual = function () {
     if (state === 'manual') return; state = 'manual';
@@ -729,8 +691,8 @@ function lampoShow() {
     box.appendChild(el('div', { class: 'lampo-it', text: f.it[0] }));
     if (f.it.length > 1) box.appendChild(el('div', { class: 'dim', text: f.it.slice(1).join(' \u00b7 ') }));
     actions.innerHTML = '';
-    actions.appendChild(el('button', { class: 'btn ghost', text: 'Sbagliato', on: function () { LZ.skipAuto = true; record(false); advance(); } }));
-    actions.appendChild(el('button', { class: 'btn', text: 'Detto giusto', on: function () { LZ.skipAuto = false; record(true); advance(); } }));
+    actions.appendChild(el('button', { class: 'btn ghost', text: 'Sbagliato', on: function () { record(false); advance(); } }));
+    actions.appendChild(el('button', { class: 'btn', text: 'Detto giusto', on: function () { record(true); advance(); } }));
   };
   var showMic = function (fallback) {
     actions.innerHTML = '';
@@ -742,14 +704,15 @@ function lampoShow() {
     if (state === 'rec') { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
     if (state !== 'idle') return;
     state = 'starting'; mic.disabled = true; mic.textContent = '…';
-    recStart(function (r) { if (state === 'manual') { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = 'btn mic rec'; mic.textContent = 'Fatto'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; }; },
+    recStart(function (r) { if (state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = 'btn mic rec'; mic.textContent = 'Fatto'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; }; },
       function (blob, heard) {
-        if (gone || state === 'manual') return;   // Mostra pressed: mic off, no check
+        if (gone || state === 'manual' || !onLampo()) return;   // Mostra pressed or drill left: mic off, no check
         if (heard === false) { box.textContent = 'Non ho sentito niente. Riprova.'; state = 'idle'; showMic(); return; }
         box.textContent = 'Controllo…';
         voiceCheck(f, blob, function (r) {
+          if (!onLampo()) return;
           if (!r.trascrizione) { box.textContent = 'Non ho sentito niente. Riprova.'; state = 'idle'; showMic(); return; }
-          state = 'done'; record(r.ok === true); LZ.skipAuto = r.ok !== true;
+          state = 'done'; verdictOk = r.ok === true;
           box.innerHTML = '';
           box.appendChild(el('div', { class: 'verdict' }, [
             el('div', { text: '“' + r.trascrizione + '”' }),
@@ -757,16 +720,18 @@ function lampoShow() {
             r.ok ? null : el('div', { class: 'lampo-it', text: f.it[0] }),   // the right answer only after a miss
             r.ok || f.it.length < 2 ? null : el('div', { class: 'dim', text: f.it.slice(1).join(' \u00b7 ') })]));   // other accepted variants, no label
           actions.innerHTML = '';
+          // a transformation is compared letter by letter: you can overrule it
+          if (!r.ok && f.c) actions.appendChild(el('button', { class: 'btn ghost', text: 'Era giusto', on: function () { verdictOk = true; advance(); } }));
           actions.appendChild(el('button', { class: 'btn', text: 'Avanti ›', on: advance }));
-          // hands-free: ✓ stays 1 s, ✗ 2 s, then the next sentence (the mic starts by itself)
-          if (r.ok) nextT = setTimeout(function () { if (onLampo()) advance(); }, 1000);   // a miss waits for you: Avanti / Enter / Space
+          // hands-free: ✓ stays 1 s, then the next sentence (the mic starts by itself); a miss waits for you
+          if (r.ok) nextT = setTimeout(function () { if (onLampo()) advance(); }, 1000);
         }, function (e) {
           box.textContent = 'Controllo vocale non riuscito: ' + e.message; state = 'idle'; showMic(true);
         });
       },
       function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); });
   };
-  if (f.riga && !CFG.senzaVoce && navigator.mediaDevices && window.MediaRecorder) { showMic(); if (!LZ.noAuto) setTimeout(function () { if (onLampo() && state === 'idle') toggle(); }, 150); }
+  if (!CFG.senzaVoce && navigator.mediaDevices && window.MediaRecorder) { showMic(); if (!LZ.noAuto) setTimeout(function () { if (onLampo() && state === 'idle') toggle(); }, 150); }
   else { state = 'idle'; actions.appendChild(el('button', { class: 'btn', text: 'Mostra', on: manual })); }
   LZ.keys = function (e) {
     var go = e.key === ' ' || e.key === 'Enter';
@@ -782,6 +747,10 @@ function lampoShow() {
       else manual();
     }
   };
+}
+// the drill inside the quiz: kept in S (and in the saved run) until it ends, so a reload or another tab does not lose it
+function quizDrill() {
+  startDrill(S.drill, function () { S.drill = null; tab('quiz'); show(); });
 }
 // ---- voice: record, turn into 16 kHz mono WAV (Gemini reads wav on every browser), send to the Worker, show transcript + verdict
 function recStart(onStart, onBlob, onErr, o) {
@@ -884,14 +853,12 @@ function toWav(blob) {
 }
 function voiceCheck(f, blob, onOk, onErr) {
   toWav(blob).then(function (b64) {
-    return api('lampoVoce', { riga: f.riga, n: f.n, audio: b64, mime: 'audio/wav' });
+    if (!f.c) return api('lampoVoce', { riga: f.riga, n: f.n, audio: b64, mime: 'audio/wav' });
+    return api('quizVoce', { audio: b64, mime: 'audio/wav' }).then(function (r) {   // a transformation: transcript only, checked here
+      var t = r.trascrizione, x = said(t, f.rule);
+      return { trascrizione: t, ok: f.it.some(function (a) { return said(a, f.rule) === x; }) };
+    });
   }).then(onOk, onErr);
-}
-function lampoEnd() {
-  lampoForget(true);
-  try { localStorage.setItem('quiz.premio', new Date().toDateString()); } catch (e) {}
-  LZ = null;
-  openAscolto();   // quiz -> Lampo -> Ascolto: the jokes are the reward, no extra buttons
 }
 // reads the Italian aloud with the voice of the browser (an Italian one if there is)
 function say(text) {
@@ -1072,7 +1039,7 @@ function schemaFold(regola) {
   return box;
 }
 function showRules() {
-  KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  KEYS = null; LZ = null;
   if (!CFG.url || !CFG.secret) return showSettings();
   tab('regole'); clear(); main.textContent = 'Carico…';
   loadSchemi(function () { call('apiRegole', [], function (list) {
@@ -1101,7 +1068,7 @@ function showRules() {
           row.appendChild(el('button', { class: 'link', text: 'Non era un errore', on: function () { if (confirm('Togliere per sempre questa regola?')) call('apiStato', [r.id, 'scartata'], showRules); } }));
         }
         if (hasScheme(r.id, r.nome)) box.appendChild(schemaView(r.id, r.nome, false, r.livello));
-        if (r.lampo) row.appendChild(el('button', { class: 'link', text: '\u26a1 Lampo (' + r.lampo + ')', title: 'Solo questa regola, tutte le sue frasi', on: function () { startLampo([r.id]); } }));
+        if (r.lampo) row.appendChild(el('button', { class: 'link', text: '\u26a1 Allena', title: 'Una serie di frasi su questa regola', on: function () { startDrill({ id: r.id, nome: r.nome }, showRules); } }));
         if (r.stato !== 'nuova' && r.stato !== 'in corso') {
           row.appendChild(el('button', { class: 'link', text: r.stato === 'padroneggiata' ? 'Ripassa oggi' : 'Rimetti nel ripasso', on: function () { call('apiStato', [r.id, 'in corso'], showRules); } }));
         }
@@ -1124,7 +1091,7 @@ function mapState(rs) {   // the weakest of the linked rules decides: red < blue
   return worst;
 }
 function showMap() {
-  KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  KEYS = null; LZ = null;
   if (!CFG.url || !CFG.secret) return showSettings();
   tab('map'); clear(); main.textContent = 'Carico…';
   loadSchemi(function () {
@@ -1193,11 +1160,11 @@ function ascSaveProg(p) { try { localStorage.setItem('quiz.asc', JSON.stringify(
 function ascUnlocked() { try { return localStorage.getItem('quiz.premio') === ascDay(); } catch (e) { return false; } }
 function ascAudio(stop) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} var a = document.getElementById('ascA'); if (a && stop) a.pause(); var m = document.getElementById('ascB'); if (m) m.pause(); }
 function openAscolto() {
-  if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  LZ = null;
   KEYS = null; tab('asc'); clear();
   if (!ascUnlocked() && !ASC.force) {
     main.appendChild(el('div', { class: 'q', text: 'Ascolto è il premio di oggi.' }));
-    main.appendChild(el('p', { class: 'dim', text: 'Finisci il quiz e il Lampo: poi arrivano le battute, da ascoltare e capire.' }));
+    main.appendChild(el('p', { class: 'dim', text: 'Finisci il quiz: poi arrivano le battute, da ascoltare e capire.' }));
     main.appendChild(el('div', { class: 'row' }, [el('button', { class: 'btn ghost', text: 'sblocca comunque', on: function () { ASC.force = true; openAscolto(); } })]));
     return;
   }
@@ -1437,7 +1404,7 @@ function rPicture(you) {
 }
 function showRitmo() {
   if (!CFG.secret) return showSettings();
-  KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  KEYS = null; LZ = null;
   tab('ritmo'); clear(); document.getElementById('count').textContent = '';
   main.textContent = 'Carico…';
   api('ritmoStat').then(function (rows) {
@@ -1494,7 +1461,7 @@ addEventListener('hashchange', function () { if (location.hash === '#ritmo') sho
 
 // ---- settings: Google sign-in (token for the userscript) and the native language. Kept in localStorage, never in the page address.
 function showSettings() {
-  KEYS = null; if (LZ) { clearTimeout(LZ.t); LZ = null; }
+  KEYS = null; LZ = null;
   tab('set'); clear();
   var xb = el('button', { class: 'link', text: '\u2715', title: 'Chiudi', style: 'position:absolute;right:10px;top:6px;font-size:24px;text-decoration:none;color:var(--text)', on: function () { if (CFG.url && CFG.secret) openQuiz(); } });   // cross on the top right, same as the gear
   main.style.position = 'relative'; main.appendChild(xb);
@@ -1608,7 +1575,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 126;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 127;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
@@ -1626,13 +1593,13 @@ var QUIZ_VER = 126;   // Claude bumps this on every change to this page (version
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 loadSchemi(function () {});
-// on load: finish the quiz first (resume or fresh run); Lampo only when there is nothing left to review
+// on load: finish the quiz first (resume or fresh run)
 var SAVED_TAB = ''; try { SAVED_TAB = sessionStorage.getItem('quiz.tab') || ''; } catch (e) {}
 if (CFG.url && CFG.secret && location.hash === '#ritmo') showRitmo();
 else if (CFG.url && CFG.secret && SAVED_TAB === 'map') showMap();
 else if (CFG.url && CFG.secret && SAVED_TAB === 'set') showSettings();
 else if (CFG.url && CFG.secret) {
-  quizBest(function (qz) {   // the quiz always comes first: Lampo only when there is nothing left to review
+  quizBest(function (qz) {
     if (qz) quizResume(qz);
     else startQuiz('auto');
   });
