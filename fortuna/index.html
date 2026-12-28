@@ -68,7 +68,14 @@
   .timebar i { width:180px; height:6px; border-radius:6px; background:var(--bad); transition:transform .1s linear; }
   html.eink .timebar i { background:#000; }
   .swap { display:inline-block; padding:4px 14px; border-radius:10px; background:#5b6cff; color:#fff; font-size:24px; font-weight:600; }
-  .said { font-size:22px; font-weight:600; margin-top:14px; } .said.ok { font-size:40px; color:#2e9e5b; }
+  .dots { display:flex; justify-content:center; align-items:center; gap:7px; height:20px; font-size:13px; line-height:1; color:var(--dim); }
+  .dots .ok { color:var(--ok); } .dots .bad { color:var(--bad); font-weight:700; } .dots .now { font-size:19px; }
+  .mark { font-size:54px; font-weight:700; line-height:1.1; margin-top:10px; } .mark.ok, .mine.ok, .good { color:var(--ok); } .mark.bad, .mine.bad { color:var(--bad); }
+  .mine { font-size:22px; font-weight:600; margin-top:6px; } .good { font-size:24px; font-weight:700; margin-top:10px; }
+  html.eink .mine.bad { text-decoration:line-through; }
+  .wait { display:flex; justify-content:center; gap:10px; margin:30px 0; } .wait i { width:12px; height:12px; border-radius:12px; background:var(--dim); animation:wait 1s infinite ease-in-out; }
+  .wait i:nth-child(2) { animation-delay:.15s; } .wait i:nth-child(3) { animation-delay:.3s; }
+  @keyframes wait { 0%, 100% { opacity:.25; transform:scale(.7); } 50% { opacity:1; transform:scale(1.1); } }
   .link.small { flex-basis:100%; font-size:13px; }
   .mic { font-size:18px; } .mic.rec { background:var(--bad); color:#fff; }
   .verdict { margin:10px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--line,#ccc); }
@@ -647,7 +654,7 @@ function startDrill(rule, done) {
       list = list.concat(neu.splice(0, 2), old.splice(0, 1)).slice(0, DRILL_MAX);
     }
     if (!list.length) return done();
-    LZ = { list: list, i: 0, miss: false, rule: rule, done: done };
+    LZ = { list: list, res: [], i: 0, miss: false, rule: rule, done: done };
     lampoShow();
   }, function (e) {
     if (run !== DRILL_RUN || CUR_TAB !== 'lampo') return;
@@ -734,6 +741,15 @@ function lampoShow() {
     try { localStorage.setItem('quiz.modo', CFG.senzaVoce ? 'voce' : 'testo'); } catch (e) {}
     LZ.noAuto = false; lampoShow();
   };
+  var dots = el('div', { class: 'dots' });
+  var paint = function () {
+    dots.textContent = '';
+    LZ.list.forEach(function (x, i) {   // the shape tells too, not only the colour
+      var r = LZ.res[i];
+      dots.appendChild(el('span', { class: (r === true ? 'ok' : r === false ? 'bad' : '') + (i === LZ.i ? ' now' : ''), text: r === true ? '\u25cf' : r === false ? '\u2715' : '\u25cb' }));
+    });
+  };
+  paint(); main.appendChild(dots);
   if (chain) main.append.apply(main, chainCard(f));
   else {
     main.appendChild(el('div', { class: 'dim', text: LZ.rule.nome }));
@@ -745,7 +761,17 @@ function lampoShow() {
   var state = 'idle', rec = null, mic = null, verdictOk = null, told = false, att = 0, tapped = false, time = null;
   var record = function (ok) {
     call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
+    LZ.res[LZ.i] = ok;
     if (!ok) LZ.miss = true;
+  };
+  // the verdict: a big ✓ or ✕, what you said in the same colour, and after a miss the right sentence in green
+  var verdict = function (ok, mine, why) {
+    box.innerHTML = '';
+    var cls = ok === true ? ' ok' : ok === false ? ' bad' : '';
+    box.appendChild(el('div', { class: 'mark' + cls, text: ok === true ? '\u2713' : ok === false ? '\u2715' : '?' }));
+    if (mine) box.appendChild(el('div', { class: 'mine' + cls, text: mine }));
+    if (ok !== true) box.appendChild(el('div', { class: 'good', text: (f.c === '*' ? 'es. ' : '') + f.it[0] }));
+    if (why && ok === false) box.appendChild(el('div', { class: 'dim', text: why }));
   };
   var gone = false, nextT = null;
   var advance = function () {
@@ -782,7 +808,8 @@ function lampoShow() {
   // you don't know what to say: the answer is shown and read aloud, you may repeat it; it counts as a miss
   var tell = function () {
     att++; if (rec) { rec.stop(); rec = null; }
-    told = true; verdictOk = false; state = 'idle'; box.innerHTML = ''; answer(); say(f.it[0]);
+    told = true; verdictOk = false; state = 'idle'; verdict(false); say(f.it[0]);
+    LZ.res[LZ.i] = false; paint();
     showMic();
   };
   var bars = function (k) { Array.prototype.forEach.call(mic.children, function (b, i) { b.style.height = k ? (12 + 64 * k * WAVE[i]) + 'px' : ''; }); };
@@ -797,38 +824,25 @@ function lampoShow() {
       function (blob, heard) {
         if (my !== att || gone || state === 'manual' || !onLampo()) return;   // Mostra, «Non lo so» or drill left: mic off, no check
         var nothing = function () {
-          box.textContent = ''; if (told) answer();   // the sound bars back are enough
+          if (told) verdict(false); else box.textContent = '';   // the sound bars back are enough
           state = 'idle'; showMic();
         };
         if (heard === false && !tapped) return nothing();   // a tap on the button: the recording is checked even if it sounded silent
-        box.textContent = '…';
+        box.innerHTML = ''; box.appendChild(el('div', { class: 'wait', title: 'Controllo' }, [el('i'), el('i'), el('i')])); actions.innerHTML = '';   // checking: not yet a result
         voiceCheck(f, blob, function (r) {
           if (my !== att || !onLampo()) return;
           if (!r.trascrizione) return nothing();
           if (told) {   // the repetition only tells you how it went, the miss stays
-            box.innerHTML = ''; box.appendChild(el('div', { text: '“' + r.trascrizione + '” ' + (r.ok ? '✓' : '✗') })); answer();
-            state = 'idle'; showMic(); return;
+            verdict(r.ok, r.trascrizione, r.spiegazione); state = 'idle'; showMic(); return;
           }
-          state = 'done'; verdictOk = r.ok === true;
-          box.innerHTML = '';
-          if (chain) {   // right: the next one comes at once; wrong: the right sentence for a moment
-            box.appendChild(el('div', { class: r.ok ? 'said ok' : 'said', text: r.ok ? '\u2713' : f.it[0] }));
-            actions.innerHTML = '';
-            if (!r.ok) actions.appendChild(el('button', { class: 'link small', text: 'Era giusto', title: r.trascrizione, on: function () { verdictOk = true; advance(); } }));
-            nextT = setTimeout(function () { if (onLampo()) advance(); }, r.ok ? 500 : 2500);
-            return;
-          }
-          box.appendChild(el('div', { class: 'verdict' }, [
-            el('div', { text: '“' + r.trascrizione + '”' }),
-            el('div', { style: 'margin-top:6px;font-size:1.5em;line-height:1.2', text: r.ok ? '✓' : '✗' }),
-            r.ok ? null : el('div', { class: 'lampo-it', text: f.it[0] }),   // the right answer only after a miss
-            r.ok || f.it.length < 2 ? null : el('div', { class: 'dim', text: f.it.slice(1).join(' \u00b7 ') })]));   // other accepted variants, no label
+          state = 'done'; verdictOk = r.ok;   // null: the judge did not answer, nothing is recorded
+          LZ.res[LZ.i] = r.ok === null ? undefined : r.ok; paint();
+          verdict(r.ok, r.trascrizione, r.spiegazione);
           actions.innerHTML = '';
-          // a transformation is compared letter by letter: you can overrule it
-          if (!r.ok && f.c) actions.appendChild(el('button', { class: 'btn ghost', text: 'Era giusto', on: function () { verdictOk = true; advance(); } }));
+          // right: a second, then the next one by itself; otherwise it stays until you tap
+          if (r.ok) { nextT = setTimeout(function () { if (onLampo()) advance(); }, 1200); return; }
+          if (f.c) actions.appendChild(el('button', { class: 'link small', text: 'Era giusto', on: function () { verdictOk = true; advance(); } }));
           actions.appendChild(el('button', { class: 'btn', text: 'Avanti ›', on: advance }));
-          // hands-free: ✓ stays 1 s, then the next sentence (the mic starts by itself); a miss waits for you
-          if (r.ok) nextT = setTimeout(function () { if (onLampo()) advance(); }, 1000);
         }, function (e) {
           if (my !== att || !onLampo()) return;
           box.textContent = 'Controllo vocale non riuscito: ' + e.message; state = 'idle'; showMic(true);
@@ -969,8 +983,8 @@ function voiceCheck(f, blob, onOk, onErr) {
       // a transformation: a stored answer passes at once, any other wording is judged by Gemini
       var t = r.trascrizione, x = said(t, f.rule);
       if (!t || f.it.some(function (a) { return said(a, f.rule) === x; })) return { trascrizione: t, ok: !!t };
-      return api('trasfGiudica', { riga: f.riga, n: f.n, detto: t }).then(function (v) { return { trascrizione: t, ok: v.ok === true }; },
-        function () { return { trascrizione: t, ok: false }; });   // no judge: «Era giusto» is there
+      return api('trasfGiudica', { riga: f.riga, n: f.n, detto: t }).then(function (v) { return { trascrizione: t, ok: v.ok === true, spiegazione: f.c === '*' ? v.spiegazione : '' }; },
+        function () { return { trascrizione: t, ok: null }; });   // no judge: a «?», and «Era giusto» is there
     });
   }).then(onOk, onErr);
 }
@@ -1689,7 +1703,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 134;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 135;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
