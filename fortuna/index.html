@@ -655,16 +655,19 @@ function startDrill(rule, done) {
   });
 }
 // Chains: one sentence, the part that goes is in [brackets] and the cue takes its place; a cue «+word» is only added.
-// Your answer is the next sentence, so a chain starts where no other answer leads.
-function isChain(x) { return !!x.c && (x.f.indexOf('[') >= 0 || x.c.charAt(0) === '+'); }   // a translation has no cue
+// Your answer is the next sentence, so a chain starts where no other answer leads. A cue «=…» is a hint for a one-step
+// exercise; «*» is an open question about you, which closes the series.
+function isChain(x) { return !!x.c && (x.f.indexOf('[') >= 0 || '+=*'.indexOf(x.c.charAt(0)) >= 0); }   // a translation has no cue
 function drillChains(neu) {
   var bare = function (t) { return t.replace(/[\[\]]/g, ''); };
-  var all = neu.filter(isChain), from = {}, led = {}, list = [];
+  var open = neu.filter(function (x) { return x.c === '*'; })[0];
+  var all = neu.filter(function (x) { return isChain(x) && x.c !== '*'; }), from = {}, led = {}, list = [];
   all.forEach(function (x) { from[bare(x.f)] = x; led[x.it[0]] = true; });
   all.filter(function (x) { return !led[bare(x.f)]; }).forEach(function (x) {
     if (list.length >= CHAIN_MAX) return;
     for (var first = true; x && list.indexOf(x) < 0; x = from[x.it[0]], first = false) { x.head = first; list.push(x); }
   });
+  if (list.length && open) list.push(open);
   return list;
 }
 function chainCard(f) {
@@ -672,8 +675,9 @@ function chainCard(f) {
   f.f.split(/\[([^\]]*)\]/).forEach(function (part, i) {
     if (part) line.appendChild(i % 2 ? el('s', { style: 'opacity:.45', text: part }) : document.createTextNode(part));
   });
-  var add = f.c.charAt(0) === '+';
-  return [line, el('div', {}, [el('span', { class: 'swap', text: add ? '+ ' + f.c.slice(1) : f.c })])];
+  if (f.c === '*') return [line];
+  var k = f.c.charAt(0), cue = k === '+' ? '+ ' + f.c.slice(1) : k === '=' ? f.c.slice(1) : f.c;
+  return [line, el('div', {}, [el('span', { class: 'swap', text: cue })])];
 }
 // the short cue of a transformation («al plurale», «zaino», «di te: …») as a full command
 function drillOrder(c) {
@@ -714,7 +718,11 @@ function said(t, rule) {
 function lampoShow() {
   var f = LZ.list[LZ.i];
   var chain = !!f && isChain(f);
-  if (!f || (!LZ.miss && LZ.i >= DRILL_STOP && (!chain || f.head))) return drillEnd();
+  if (f && !LZ.miss && LZ.i >= DRILL_STOP && f.c !== '*' && (!chain || f.head)) {   // enough: jump to the open question, if any
+    var last = LZ.list[LZ.list.length - 1];
+    if (last.c === '*') { LZ.i = LZ.list.length - 1; f = last; chain = true; } else f = null;
+  }
+  if (!f) return drillEnd();
   clear(); main.classList.add('lampo');
   // the mode switch (🎤 voice / 👁 no voice) is in the bottom bar, next to the gear
   var cnt = document.getElementById('count'); cnt.textContent = '⚡ ' + (LZ.i + 1) + ' / ' + LZ.list.length;
@@ -1681,7 +1689,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 133;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 134;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
