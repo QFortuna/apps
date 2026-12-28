@@ -124,16 +124,20 @@
   #voce nav a span { display: none; }
   #voce .nei { bottom: 190px; right: 18px; }
   #voce .cerca { bottom: 118px; right: 18px; }
-  /* il microfono non è un cubetto: sette barre del suono, area di tocco alta 104 */
-  #voce .mic, #voce .mic:active { bottom: 140px; left: calc(50% - 90px); width: 180px; height: 104px; padding: 0; gap: 7px; border: 0; border-radius: 0; background: none; box-shadow: none; translate: none; -webkit-tap-highlight-color: transparent; }
-  #voce .mic i { flex: none; width: 9px; height: 12px; border-radius: 9px; background: #9aa3b2; transition: height .1s linear; }
-  #voce .mic.registra i { background: #d9534f; }
-  #voce .mic.attesa { opacity: .45; cursor: default; }
-  #voce .mic.errore { animation: scossa .4s; }
-  /* sotto le barre, solo in ascolto: il tempo che resta, si accorcia dai due lati verso il centro */
-  #voce .mic.registra::after { content: ''; position: absolute; left: 0; bottom: 4px; width: 180px; height: 6px; border-radius: 6px; background: #d9534f; transform: scaleX(var(--resto, 1)); transition: transform .1s linear; }
+  #voce .mic { --tinta: #26356b; bottom: 150px; left: calc(50% - 46px); width: 84px; height: 84px; padding: 0; color: var(--tinta); }
+  #voce .mic svg { width: 48px; height: 48px; }
+  #voce .mic.due { --tinta: #0f7a3d; }
+  #voce .mic.errore { --tinta: #a85a00; animation: scossa .4s; }
+  /* in ascolto il cubetto diventa rosso: l'alone segue la voce, la barretta è il tempo che resta */
+  #voce .mic.registra { --faccia: #e0262f; --lato: #ee6b72; color: #fff; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 0 0 0 calc(10px + var(--forza, 0) * 22px) rgba(224,38,47,.35); transition: box-shadow .08s; }
+  #voce .mic.registra::before { content: ''; position: absolute; left: 8px; bottom: 7px; height: 6px; width: calc((100% - 16px) * var(--resto, 1)); background: #fff; }
+  #voce .mic.attesa::before { content: ''; position: absolute; inset: 7px; border: 5px solid transparent; border-top-color: var(--tinta); border-right-color: var(--tinta); border-radius: 50%; animation: gira .9s linear infinite; }
+  #voce .mic.attesa svg { width: 34px; height: 34px; }
+  #voce .mic::after { content: attr(data-parola); position: absolute; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border: 1px solid #fff8; border-radius: 2px; background: var(--tinta); color: #fff; font-size: 14px; white-space: nowrap; }
+  #voce .mic.registra::after { background: var(--tinta); }
+  @keyframes gira { to { transform: rotate(360deg); } }
   @keyframes scossa { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
-  @media (prefers-reduced-motion: reduce) { #voce .mic.errore { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #voce .mic, #voce .mic.attesa::before { animation: none; } }
   /* esito e spiegazione: dentro la carta, al posto dei cubetti (posizione e misura le dà voce.js) */
   #lettura { position: fixed; display: flex; flex-direction: column; justify-content: center; z-index: 4; text-transform: none; }
   #lettura[hidden] { display: none; }
@@ -192,7 +196,7 @@
     #voce nav a { right: 12px; }
     #voce .nei { bottom: auto; top: calc(50% - 66px); }
     #voce .cerca { bottom: auto; top: calc(50% + 12px); }
-    #voce .mic, #voce .mic:active { bottom: auto; top: calc(50% - 60px); }
+    #voce .mic { bottom: auto; top: calc(50% - 50px); }
   }
   /* telefono in orizzontale, in gioco: la carta prende tutta l'altezza; a sinistra la legenda dei colori,
      a destra una colonna con i pulsanti e, in fondo, il contatore */
@@ -301,20 +305,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=188"></script>
-  <script src="cards.js?v=188"></script>
-  <script src="render.js?v=188"></script>
-  <script src="gen.js?v=188"></script>
-  <script src="modi.js?v=188"></script>
-  <script src="grammatica.js?v=188"></script>
-  <script src="ripasso.js?v=188"></script>
-  <script src="spiegazioni.js?v=188"></script>
-  <script src="origini.js?v=188"></script>
-  <script src="libri.js?v=188"></script>
-  <script src="raccolta.js?v=188"></script>
-  <script src="voce.js?v=188"></script>
-  <script src="unisci.js?v=188"></script>
-  <script src="conto.js?v=188"></script>
-  <script src="app.js?v=188"></script>
+  <script src="catalogo.js?v=189"></script>
+  <script src="cards.js?v=189"></script>
+  <script src="render.js?v=189"></script>
+  <script src="gen.js?v=189"></script>
+  <script src="modi.js?v=189"></script>
+  <script src="grammatica.js?v=189"></script>
+  <script src="ripasso.js?v=189"></script>
+  <script src="spiegazioni.js?v=189"></script>
+  <script src="origini.js?v=189"></script>
+  <script src="libri.js?v=189"></script>
+  <script src="raccolta.js?v=189"></script>
+  <script src="voce.js?v=189"></script>
+  <script src="unisci.js?v=189"></script>
+  <script src="conto.js?v=189"></script>
+  <script src="app.js?v=189"></script>
 </body>
 </html>
