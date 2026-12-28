@@ -7,7 +7,7 @@
 //   GET  /i/<id>  -> l'immagine
 //   POST /voto   { id, v: 1 | -1 }
 //   POST /tieni  { id }  qualcuno l'ha vinta: il file non si cancella più
-//   di notte (cron "* 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta, uno al minuto
+//   di notte (cron "30-59 23 * * *", ora UTC) la quota rimasta riempie i modi di dire senza un'immagine pronta
 // Chi vota meno non la rivede (lo ricorda il telefono); con due meno più dei più sparisce per tutti.
 
 // Variabile BASE: cartella pubblica da cui si leggono worker/scene.js e worker/stili.js (come fa il Worker "makebreak").
@@ -129,15 +129,22 @@ async function sfoltisci(env, modo, id) {
   for (const r of altre.slice(0, Math.max(0, altre.length + 1 - PER_MODO))) await cancella(env, r.id);
 }
 
-// Di notte: un'immagine per un modo di dire che non ne ha nessuna mai mostrata. Solo chiavi Gemini gratuite.
+// Di notte, nell'ultima mezz'ora della quota: fino a 3 al minuto, per i modi di dire senza un'immagine mai mostrata.
+// Solo chiavi Gemini gratuite. In uso "giorno|mancano" (giorno UTC) resta quanti ne mancano: lo legge chi riempie il resto.
 async function colma(env) {
   const oggi = new Date().toISOString().slice(0, 10);
-  if (await env.DB.prepare('SELECT n FROM uso WHERE giorno = ?1').bind(oggi + '|finita').first()) return;
+  const scrivi = n => env.DB.prepare('INSERT INTO uso (giorno, n) VALUES (?1, ?2) ON CONFLICT(giorno) DO UPDATE SET n = ?2').bind(oggi + '|mancano', n).run();
+  const finita = () => env.DB.prepare('SELECT n FROM uso WHERE giorno = ?1').bind(oggi + '|finita').first();
   const pronte = new Set((await env.DB.prepare('SELECT DISTINCT modo FROM immagini WHERE nascosta = 0 AND tenute = 0').all()).results.map(r => r.modo));
   const mancano = [...(await leggi(env.BASE)).scene.keys()].filter(m => !pronte.has(m));
-  if (!mancano.length) return;
-  const modo = A_CASO(mancano), id = await disegna(env, modo, true);
-  if (id) await sfoltisci(env, modo, id);
+  await scrivi(mancano.length);
+  for (let k = 0; k < 3 && mancano.length && !(await finita()); k++) {
+    const modo = A_CASO(mancano), id = await disegna(env, modo, true);
+    if (!id) continue;
+    mancano.splice(mancano.indexOf(modo), 1);
+    await scrivi(mancano.length);
+    await sfoltisci(env, modo, id);
+  }
 }
 
 // A sorte, più spesso quelle con più voti.
