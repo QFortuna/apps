@@ -59,7 +59,9 @@
   .chip { display:inline-block; font-size:13px; color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:1px 10px; margin-right:6px; }
   .q { font-family:'Google Sans', system-ui, sans-serif; font-size:20px; font-weight:600; margin:12px 0 16px; }
   .lampo-n { font-size:24px; line-height:1.35; margin:14px 0; }
-  .btn.mic.big { width:72px; height:72px; border-radius:50%; font-size:30px; padding:0; }
+  .btn.mic.big { width:72px; height:72px; border-radius:50%; font-size:30px; padding:0; background:var(--line); transition:transform .1s linear, box-shadow .1s linear; }
+  .btn.mic.big.rec { background:var(--bad); }   /* grey at rest, red while it listens: blue is for the cue only */
+  html.eink .btn.mic.big { background:#fff; border:2px solid #000; } html.eink .btn.mic.big.rec { background:#000; }
   .swap { display:inline-block; padding:4px 14px; border-radius:10px; background:#5b6cff; color:#fff; font-size:24px; font-weight:600; }
   .said { font-size:22px; font-weight:600; margin-top:14px; } .said.ok { font-size:40px; color:#2e9e5b; }
   .link.small { flex-basis:100%; font-size:13px; }
@@ -772,12 +774,12 @@ function lampoShow() {
     showMic();
   };
   var toggle = function () {
-    if (state === 'rec') { tapped = true; state = 'check'; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
+    if (state === 'rec') { tapped = true; state = 'check'; mic.style.transform = mic.style.boxShadow = ''; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
     if (state !== 'idle') return;
     if (window.speechSynthesis) speechSynthesis.cancel();   // or the mic records the answer being read
     state = 'starting'; mic.disabled = true; mic.textContent = '…';
     var my = ++att; tapped = false;
-    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = chain ? 'btn mic big rec' : 'btn mic rec'; mic.textContent = chain ? '\ud83c\udfa4' : '● Ti ascolto (tocca quando hai finito)'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; }; },
+    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = chain ? 'btn mic big rec' : 'btn mic rec'; mic.textContent = chain ? '\ud83c\udfa4' : '● Ti ascolto (tocca quando hai finito)'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; mic.style.transform = mic.style.boxShadow = ''; }; },
       function (blob, heard) {
         if (my !== att || gone || state === 'manual' || !onLampo()) return;   // Mostra, «Non lo so» or drill left: mic off, no check
         var nothing = function () {
@@ -820,7 +822,12 @@ function lampoShow() {
           box.textContent = 'Controllo vocale non riuscito: ' + e.message; state = 'idle'; showMic(true);
         });
       },
-      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: chain ? 1200 : 2500, max: 30000 });
+      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: chain ? 1200 : 2500, max: 30000, level: function (v) {
+        if (!chain || !mic) return;   // the button swells with your voice
+        var k = state === 'rec' ? Math.min(v, 40) / 40 : 0;
+        mic.style.transform = 'scale(' + (1 + k * 0.35) + ')';
+        mic.style.boxShadow = '0 0 0 ' + Math.round(k * 18) + 'px rgba(217,83,79,.28)';
+      } });
   };
   if (!CFG.senzaVoce && navigator.mediaDevices && window.MediaRecorder) { showMic(); if (!LZ.noAuto) setTimeout(function () { if (onLampo() && state === 'idle') toggle(); }, 150); }
   else { state = 'idle'; actions.appendChild(el('button', { class: 'btn', text: 'Mostra', on: manual })); }
@@ -864,6 +871,7 @@ function recStart(onStart, onBlob, onErr, o) {
       timer = setInterval(function () {
         an.getByteTimeDomainData(buf);
         var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i] - 128));
+        if (o && o.level) o.level(mx);
         var now = Date.now();
         if (mx > 6) { heard = true; last = now; }
         if (o && ctx.state !== 'running') { heard = true; last = now; }   // silence cannot be measured: send what was recorded
@@ -1669,7 +1677,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 130;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 131;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
