@@ -670,7 +670,13 @@
     return { figure: archivio[KEY], modi: archivio[KEY_MODI], stati, raccolta: RACCOLTA.tutto(),
       scelte: { modi: [modi, q.modi || 0], libere: [libere, q.libere || 0], nome: [nome, q.nome || 0] } };
   }
-  RACCOLTA.quandoCambia(() => conto.salva());
+  RACCOLTA.quandoCambia(() => {
+    conto.salva();
+    // un'immagine vinta o tolta: i numeri già a video seguono
+    if (!pagina.hidden) mostraRaccolta();
+    const vinte = fine.querySelector('.vinte-titolo');
+    if (vinte) vinte.textContent = 'Le immagini che hai vinto: ' + RACCOLTA.elenco(Date.parse(run.d)).length;
+  });
   const conto = CONTO.avvia({
     raccogli: () => ({ id: mioId, dati: locali() }),
     accesso: () => { conNome(); if (!fine.hidden) disegnaFine(); },
@@ -695,7 +701,7 @@
       if (cambiato && !fine.hidden) disegnaFine(); // il nome salvato nell'account è arrivato
       if (cambiato) aggiornaTempo();
       if (!pagina.hidden) {
-        if (cambiato) { interruttori(); statistiche(); }
+        if (cambiato) { interruttori(); statistiche(); mostraRaccolta(); }
         if (cambiato || primo) classifica(); // classifica() manda anche i risultati
         return;
       }
@@ -725,8 +731,16 @@
     document.getElementById('racc').replaceChildren(voci.length ? RACCOLTA.griglia(voci)
       : nodo('div', 'dim', 'Vuota. Ogni risposta giusta nei modi di dire ti fa vincere un\u2019immagine.'));
   }
+  // Il tempo passato nelle impostazioni a giro in corso non conta (sul risultato di fine turno ci pensa continua()).
+  let inPagina = 0;
   function impostazioni(aperte) {
     if (pagina.hidden !== aperte) return;
+    if (aperte) inPagina = tStart && fine.hidden ? Date.now() : 0;
+    else if (inPagina) {
+      const pausa = Date.now() - inPagina, g = giochi && giochi[cur];
+      inPagina = 0; tStart += pausa; tCard += pausa;
+      if (g && g.visto) g.visto += pausa;
+    }
     pagina.hidden = !aperte;
     if (aperte) mostraRaccolta();
     tempoEl.classList.toggle('on', aperte);
