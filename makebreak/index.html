@@ -114,25 +114,28 @@
      sul bordo destro, il microfono da solo */
   #voce { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 5; text-transform: none; pointer-events: none; }
   #voce[hidden] { display: none; }
-  #voce button, #voce nav a { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; border: 2px solid #26356b; border-radius: 28px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px #0006; }
+  /* sono cubetti del gioco: faccia piatta, fianco destro più chiaro in prospettiva, bordo scuro; il colore è quello del
+     legno, che nella legenda non vuol dire niente; toccati, rientrano */
+  #voce button, #voce nav a { --faccia: #e9cd97; --lato: #f8e7c2; --bordo: #4a2c10; position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bordo); border-radius: 2px; background: var(--faccia); color: #3a2510; font: 700 17px "Google Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 12px 10px 14px #0007; }
+  #voce button:active, #voce nav a:active { translate: 6px 2px; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4.5px 2.58px 0 var(--bordo), 4px 4px 8px #0007; }
   #voce button[hidden], #voce nav a[hidden] { display: none; }
   #voce .spiega { top: 12px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; white-space: nowrap; }
   #voce .avanti { bottom: 52px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; }
   #voce nav a { right: 8px; width: 52px; height: 52px; font-size: 22px; font-weight: 400; }
   #voce nav a span { display: none; }
-  #voce .nei { bottom: 186px; }
-  #voce .cerca { bottom: 116px; }
-  #voce .mic { bottom: 138px; left: calc(50% - 42px); width: 84px; height: 84px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #26356b; color: #fff; }
-  #voce .mic svg { width: 44px; height: 44px; }
-  #voce .mic.due { background: #0f7a3d; }
-  #voce .mic.errore { background: #b86a00; animation: scossa .4s; }
-  #voce .mic.registra { background: #e0262f; box-shadow: 0 0 0 calc(8px + var(--forza, 0) * 20px) rgba(224,38,47,.35), 0 4px 14px #0006; transition: box-shadow .08s; }
-  #voce .mic::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; pointer-events: none; -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
-  #voce .mic.registra::before { background: conic-gradient(#fff calc(var(--resto, 1) * 360deg), transparent 0); }
-  #voce .mic.attesa::before { background: conic-gradient(#fff, transparent 75%); animation: gira .9s linear infinite; }
-  #voce .mic::after { content: attr(data-parola); position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 10px; background: #26356b; color: #fff; font-size: 14px; white-space: nowrap; }
-  #voce .mic.due::after { background: #0f7a3d; }
-  #voce .mic.errore::after { background: #b86a00; }
+  #voce .nei { bottom: 190px; right: 18px; }
+  #voce .cerca { bottom: 118px; right: 18px; }
+  #voce .mic { --tinta: #26356b; bottom: 150px; left: calc(50% - 46px); width: 84px; height: 84px; padding: 0; color: var(--tinta); }
+  #voce .mic svg { width: 48px; height: 48px; }
+  #voce .mic.due { --tinta: #0f7a3d; }
+  #voce .mic.errore { --tinta: #a85a00; animation: scossa .4s; }
+  /* in ascolto il cubetto diventa rosso: l'alone segue la voce, la barretta è il tempo che resta */
+  #voce .mic.registra { --faccia: #e0262f; --lato: #ee6b72; color: #fff; box-shadow: 1px 0.35px 0 var(--lato), 2px 0.70px 0 var(--lato), 3px 1.05px 0 var(--lato), 4px 1.40px 0 var(--lato), 5px 1.75px 0 var(--lato), 6px 2.10px 0 var(--lato), 7px 2.45px 0 var(--lato), 8px 2.80px 0 var(--lato), 9px 3.15px 0 var(--lato), 10.5px 4.67px 0 var(--bordo), 0 0 0 calc(10px + var(--forza, 0) * 22px) rgba(224,38,47,.35); transition: box-shadow .08s; }
+  #voce .mic.registra::before { content: ''; position: absolute; left: 8px; bottom: 7px; height: 6px; width: calc((100% - 16px) * var(--resto, 1)); background: #fff; }
+  #voce .mic.attesa::before { content: ''; position: absolute; inset: 7px; border: 5px solid transparent; border-top-color: var(--tinta); border-right-color: var(--tinta); border-radius: 50%; animation: gira .9s linear infinite; }
+  #voce .mic.attesa svg { width: 34px; height: 34px; }
+  #voce .mic::after { content: attr(data-parola); position: absolute; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border: 1px solid #fff8; border-radius: 2px; background: var(--tinta); color: #fff; font-size: 14px; white-space: nowrap; }
+  #voce .mic.registra::after { background: var(--tinta); }
   @keyframes gira { to { transform: rotate(360deg); } }
   @keyframes scossa { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
   @media (prefers-reduced-motion: reduce) { #voce .mic, #voce .mic.attesa::before { animation: none; } }
@@ -181,11 +184,11 @@
   /* in orizzontale stanno in una colonna a destra */
   @media (orientation: landscape) {
     #voce { left: auto; right: calc(env(safe-area-inset-right) + 8px); width: min(250px, 30vw); }
-    #voce .spiega, #voce .avanti { left: 0; right: 0; transform: none; min-width: 0; }
+    #voce .spiega, #voce .avanti { left: 0; right: 12px; transform: none; min-width: 0; }
     #voce .spiega { top: 8px; }
     #voce .avanti { bottom: 8px; }
-    #voce nav a { right: 0; }
-    #voce .nei { bottom: auto; top: calc(50% - 64px); }
+    #voce nav a { right: 12px; }
+    #voce .nei { bottom: auto; top: calc(50% - 66px); }
     #voce .cerca { bottom: auto; top: calc(50% + 12px); }
     #voce .mic { bottom: auto; top: calc(50% - 50px); }
   }
@@ -286,20 +289,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=173"></script>
-  <script src="cards.js?v=173"></script>
-  <script src="render.js?v=173"></script>
-  <script src="gen.js?v=173"></script>
-  <script src="modi.js?v=173"></script>
-  <script src="grammatica.js?v=173"></script>
-  <script src="ripasso.js?v=173"></script>
-  <script src="spiegazioni.js?v=173"></script>
-  <script src="origini.js?v=173"></script>
-  <script src="libri.js?v=173"></script>
-  <script src="raccolta.js?v=173"></script>
-  <script src="voce.js?v=173"></script>
-  <script src="unisci.js?v=173"></script>
-  <script src="conto.js?v=173"></script>
-  <script src="app.js?v=173"></script>
+  <script src="catalogo.js?v=174"></script>
+  <script src="cards.js?v=174"></script>
+  <script src="render.js?v=174"></script>
+  <script src="gen.js?v=174"></script>
+  <script src="modi.js?v=174"></script>
+  <script src="grammatica.js?v=174"></script>
+  <script src="ripasso.js?v=174"></script>
+  <script src="spiegazioni.js?v=174"></script>
+  <script src="origini.js?v=174"></script>
+  <script src="libri.js?v=174"></script>
+  <script src="raccolta.js?v=174"></script>
+  <script src="voce.js?v=174"></script>
+  <script src="unisci.js?v=174"></script>
+  <script src="conto.js?v=174"></script>
+  <script src="app.js?v=174"></script>
 </body>
 </html>
