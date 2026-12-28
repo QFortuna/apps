@@ -642,6 +642,32 @@ function startDrill(rule, done) {
     banner('Lampo non disponibile: ' + e.message); done();
   });
 }
+// the short cue of a transformation («al plurale», «zaino», «di te: …») as a full command
+function drillOrder(c) {
+  var m, cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  if (/^al (plurale|singolare|passato|futuro)/.test(c)) return 'Metti la frase ' + c;
+  if ((m = c.match(/^negazione(.*)$/))) return 'Fai la frase negativa' + m[1];
+  if ((m = c.match(/^domanda(.*)$/))) return 'Fai la domanda' + m[1];
+  if ((m = c.match(/^risposta negativa(.*)$/))) return 'Rispondi di no' + m[1];
+  if ((m = c.match(/^risposta(.*)$/))) return 'Rispondi alla domanda' + m[1];
+  if ((m = c.match(/^di te(.*)$/))) return 'Parla di te' + m[1];
+  if ((m = c.match(/^catena:(.*)$/))) return 'Continua la storia:' + m[1];
+  if ((m = c.match(/^pronome(.*)$/))) return 'Usa un pronome al posto del nome' + m[1];
+  if ((m = c.match(/^imperativo(.*)$/))) return 'Dillo come un ordine' + m[1];
+  if (/^(usa|unisci|correggi|aggiungi|scambia|chiedi|chiami|leggi|pensi|fai) /.test(c) || /^(usa|unisci|aggiungi|correggi):/.test(c)) return cap(c);
+  if ((m = c.match(/^(aggettivo|nome): (.*)$/))) return 'Usa il ' + (m[1] === 'nome' ? 'nome' : 'aggettivo') + ': ' + m[2];
+  if (/^avverbio/.test(c)) return 'Usa l’' + c;
+  if (/^il contrario/.test(c)) return 'Usa ' + c;
+  if (/^(obbligo|permesso|desiderio)/.test(c)) return 'Esprimi ' + c;
+  if ((m = c.match(/^negativa(.*)$/))) return 'Fai la frase negativa' + m[1];
+  if (c === 'di\': scusa al professore') return 'Chiedi scusa al professore';
+  if (/^scelta:/.test(c)) return 'Unisci con «o»';
+  if (/^(gentile)$/.test(c)) return 'Dillo in modo gentile';
+  if (/^(a un|a uno|a una|con il Lei)/.test(c)) return 'Dillo ' + c;
+  if (/…/.test(c) && /«/.test(c)) return 'Comincia così: ' + c.replace(/^(fatto|quindi): /, '');
+  if (/^«|^con |^senza$/.test(c)) return 'Ridilla usando ' + (c === 'senza' ? '«senza»' : c.replace(/^con /, ''));
+  return 'Rifai la frase con: ' + c;
+}
 function drillEnd() {
   var done = LZ.done; LZ = null; done();
 }
@@ -667,12 +693,16 @@ function lampoShow() {
   };
   main.appendChild(el('div', { class: 'dim', text: LZ.rule.nome }));
   main.appendChild(el('div', { class: 'lampo-n', text: f.f || f.n }));
-  if (f.c) main.appendChild(el('div', {}, [el('span', { class: 'chip', style: 'font-size:18px', text: '→ ' + f.c })]));
+  if (f.c) main.appendChild(el('div', {}, [el('span', { class: 'chip', style: 'font-size:18px', text: '→ ' + drillOrder(f.c) })]));
+  main.appendChild(el('div', { class: 'dim', text: (f.c ? 'Cambia la frase come chiesto' : 'Traduci in italiano') + (CFG.senzaVoce ? ', poi premi «Mostra».' : ' e dilla ad alta voce.') }));
+  var learnt = false; try { learnt = localStorage.getItem('quiz.drillex') === 'si'; } catch (e) {}
+  if (f.c && !learnt) main.appendChild(el('div', { class: 'dim', text: 'Esempio: «Arriva alle tre.» → Fai la domanda con «a che ora» → tu dici: «A che ora arriva?»' }));
   var box = el('div'), actions = el('div', { class: 'row' });
   main.append(box, actions, el('div', { class: 'row' }, [el('button', { class: 'link', text: 'Salta la serie', on: function () { gone = true; clearTimeout(nextT); if (rec) rec.stop(); drillEnd(); } })]));
-  var state = 'idle', rec = null, mic = null, verdictOk = null;
+  var state = 'idle', rec = null, mic = null, verdictOk = null, told = false, att = 0, tapped = false;
   var record = function (ok) {
     call('apiLampoVoto', [f.riga, f.n, ok], null, function () {});
+    if (ok && f.c) try { localStorage.setItem('quiz.drillex', 'si'); } catch (e) {}
     if (!ok) LZ.miss = true;
   };
   var gone = false, nextT = null;
@@ -696,22 +726,44 @@ function lampoShow() {
   };
   var showMic = function (fallback) {
     actions.innerHTML = '';
-    mic = el('button', { class: 'btn mic', text: 'Parla', on: toggle });
+    mic = el('button', { class: 'btn mic', text: told ? 'Ripeti' : 'Parla', on: toggle });
     actions.appendChild(mic);
+    actions.appendChild(told ? el('button', { class: 'btn', text: 'Avanti ›', on: advance }) : el('button', { class: 'btn ghost', text: 'Non lo so', on: tell }));
     if (fallback === true) actions.appendChild(el('button', { class: 'link', style: 'flex-basis:100%', text: 'Mostra', on: manual }));   // voice mode: only the mic button, Mostra just if the mic fails
   };
+  var answer = function () {
+    box.appendChild(el('div', { class: 'lampo-it', text: f.it[0] }));
+    if (f.it.length > 1) box.appendChild(el('div', { class: 'dim', text: f.it.slice(1).join(' \u00b7 ') }));
+  };
+  // you don't know what to say: the answer is shown and read aloud, you may repeat it; it counts as a miss
+  var tell = function () {
+    att++; if (rec) { rec.stop(); rec = null; }
+    told = true; verdictOk = false; state = 'idle'; box.innerHTML = ''; answer(); say(f.it[0]);
+    showMic();
+  };
   var toggle = function () {
-    if (state === 'rec') { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
+    if (state === 'rec') { tapped = true; state = 'check'; mic.disabled = true; mic.textContent = '…'; rec.stop(); rec = null; return; }
     if (state !== 'idle') return;
+    if (window.speechSynthesis) speechSynthesis.cancel();   // or the mic records the answer being read
     state = 'starting'; mic.disabled = true; mic.textContent = '…';
-    recStart(function (r) { if (state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = 'btn mic rec'; mic.textContent = 'Fatto'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; }; },
+    var my = ++att; tapped = false;
+    recStart(function (r) { if (my !== att || state === 'manual' || gone) { r.onAuto = function () {}; r.stop(); return; } rec = r; state = 'rec'; mic.disabled = false; mic.className = 'btn mic rec'; mic.textContent = '● Ti ascolto (tocca quando hai finito)'; r.onAuto = function () { state = 'check'; mic.disabled = true; mic.textContent = '…'; rec = null; }; },
       function (blob, heard) {
-        if (gone || state === 'manual' || !onLampo()) return;   // Mostra pressed or drill left: mic off, no check
-        if (heard === false) { box.textContent = 'Non ho sentito niente. Riprova.'; state = 'idle'; showMic(); return; }
+        if (my !== att || gone || state === 'manual' || !onLampo()) return;   // Mostra, «Non lo so» or drill left: mic off, no check
+        var nothing = function () {
+          box.textContent = 'Non ho sentito niente. Riprova, oppure premi «Non lo so».';
+          if (told) { box.textContent = 'Non ho sentito niente.'; answer(); }
+          state = 'idle'; showMic();
+        };
+        if (heard === false && !tapped) return nothing();   // a tap on the button: the recording is checked even if it sounded silent
         box.textContent = 'Controllo…';
         voiceCheck(f, blob, function (r) {
-          if (!onLampo()) return;
-          if (!r.trascrizione) { box.textContent = 'Non ho sentito niente. Riprova.'; state = 'idle'; showMic(); return; }
+          if (my !== att || !onLampo()) return;
+          if (!r.trascrizione) return nothing();
+          if (told) {   // the repetition only tells you how it went, the miss stays
+            box.innerHTML = ''; box.appendChild(el('div', { text: '“' + r.trascrizione + '” ' + (r.ok ? '✓' : '✗') })); answer();
+            state = 'idle'; showMic(); return;
+          }
           state = 'done'; verdictOk = r.ok === true;
           box.innerHTML = '';
           box.appendChild(el('div', { class: 'verdict' }, [
@@ -726,10 +778,11 @@ function lampoShow() {
           // hands-free: ✓ stays 1 s, then the next sentence (the mic starts by itself); a miss waits for you
           if (r.ok) nextT = setTimeout(function () { if (onLampo()) advance(); }, 1000);
         }, function (e) {
+          if (my !== att || !onLampo()) return;
           box.textContent = 'Controllo vocale non riuscito: ' + e.message; state = 'idle'; showMic(true);
         });
       },
-      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); });
+      function (msg) { LZ.noAuto = true; state = 'idle'; showMic(true); banner(msg); }, { wait: 10000, quiet: 2500, max: 30000 });
   };
   if (!CFG.senzaVoce && navigator.mediaDevices && window.MediaRecorder) { showMic(); if (!LZ.noAuto) setTimeout(function () { if (onLampo() && state === 'idle') toggle(); }, 150); }
   else { state = 'idle'; actions.appendChild(el('button', { class: 'btn', text: 'Mostra', on: manual })); }
@@ -1575,7 +1628,7 @@ function startPending(send, undo, plain) {
   PEND = { send: send, box: box, t: setTimeout(flushPending, 6000) };
 }
 var MODO_VOCE = '🎤', MODO_TESTO = '👁';   // mode icons
-var QUIZ_VER = 127;   // Claude bumps this on every change to this page (version +1); no time shown
+var QUIZ_VER = 128;   // Claude bumps this on every change to this page (version +1); no time shown
 (function () {
   var v = document.getElementById('ver');
   v.textContent = 'v. ' + QUIZ_VER;
