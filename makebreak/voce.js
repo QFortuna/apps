@@ -218,7 +218,6 @@
       return [p];
     }
     const righe = [riga('', (v.r.vicino && !v.r.giusto ? 'Quasi. ' : '') + v.r.motivo)];
-    if (v.r.pagata) righe.unshift(riga('titoletto', 'Attenzione, adesso si usa la chiave di pagamento.'));
     return righe;
   }
   // Sotto la linea: la frase e il suo significato, giusti o sbagliati, tutti uguali per stile e grandezza.
