@@ -158,10 +158,8 @@ export default {
         }
         const id = await nuovoDisegno(req, env, modo);
         if (id) return rispondi({ id });
-        // finiti i disegni di oggi: una mai vista, poi una già vista
-        const restanti = await tutte();
-        const mai = restanti.filter(r => !viste.has(r.id));
-        const scelta = scegli(mai.length ? mai : restanti);
+        // finiti i disegni di oggi: solo una che questa persona non ha mai visto, se no nessuna
+        const scelta = scegli((await tutte()).filter(r => !viste.has(r.id)));
         return rispondi(scelta ? { id: scelta, finite: true } : { finite: true });
       }
       if (via === '/tieni') {

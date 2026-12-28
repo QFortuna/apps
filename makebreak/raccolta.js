@@ -69,6 +69,8 @@
 
   root.RACCOLTA = {
     aggiungi, togli, elenco, griglia, mostra, tutto: leggi,
+    // tutto ciò che si è già visto di un modo di dire, anche su un altro apparecchio (e le tolte)
+    di: modo => Object.entries(leggi()).filter(([, x]) => x[0] === modo).map(([id]) => id),
     applica(d) { if (d) scrivi(d); },
     quandoCambia(f) { cambiata = f; },
   };

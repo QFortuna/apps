@@ -107,7 +107,7 @@
   async function chiedi(g, nuova) {
     if (!nuova) g.immagine = { avviso: 'Disegno un\u2019immagine nuova\u2026' };
     try {
-      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60), viste: viste(), nuova });
+      const d = await spedisci('/scegli', { modo: g.frase, no: scartate().slice(-60), viste: [...new Set(viste().concat(RACCOLTA.di(g.frase).slice(-100)))], nuova });
       if (!d.id) return messaggio(g, 'Per oggi niente disegni nuovi.');
       const img = new Image(); img.src = URL_IMMAGINI + '/i/' + d.id; // scaricata subito
       await img.decode();
