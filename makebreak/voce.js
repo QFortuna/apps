@@ -32,6 +32,8 @@
     compito.hidden = !testo;
     compito.textContent = testo; compito.classList.toggle('due', fase === 2);
   }
+  // su Android la cancellazione dell'eco apre il microfono «da telefonata», che su certi telefoni registra quasi silenzio
+  const MICROFONO = /Android/i.test(navigator.userAgent) ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : true;
   function ascolta(r, ctx) {
     let analisi = null, dati = null;
     if (ctx) try {
@@ -172,7 +174,7 @@
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     stato(g, 'attesa');
     let flusso;
-    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: MICROFONO }); }
     catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'Per dire la frase serve il microfono.'); }
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
@@ -380,7 +382,7 @@
     const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
     aggiorna(g, { fase: 'attesa', r: null, spiega: false });
     let flusso;
-    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: MICROFONO }); }
     catch (e) { spegni(); fine(); return aggiorna(g, { fase: 'pronto', errore: 'Non posso usare il microfono: dai il permesso al sito.' }); }
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     // nel frattempo si è cambiata carta o aperte le impostazioni
