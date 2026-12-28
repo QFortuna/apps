@@ -174,14 +174,25 @@
   #voce button.registra { background: #e0262f; color: #fff; }
   /* in orizzontale i pulsanti vanno di lato */
   @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } }
-  /* telefono in orizzontale, in gioco: la carta prende tutta l'altezza; a destra una colonna con i pulsanti
-     e, in fondo, il contatore */
+  /* telefono in orizzontale, in gioco: la carta prende tutta l'altezza; a sinistra la legenda dei colori,
+     a destra una colonna con i pulsanti e, in fondo, il contatore */
   @media (orientation: landscape) and (max-height: 520px) {
-    body:not(.casa):not(.impostazioni):not(.fine) #stage { margin-right: 200px; }
-    body:not(.casa):not(.impostazioni):not(.fine) footer { position: fixed; right: calc(env(safe-area-inset-right) + 8px); bottom: env(safe-area-inset-bottom); width: 190px; padding: 2px 0 6px; }
-    #voce { top: 0; bottom: calc(env(safe-area-inset-bottom) + 40px); right: calc(env(safe-area-inset-right) + 8px); width: 190px; justify-content: center; gap: 6px; }
-    #voce nav { flex-direction: column; align-self: stretch; gap: 6px; }
-    #voce > button, #voce nav button, #voce nav a { padding: 8px 10px; text-align: center; }
+    body:not(.casa):not(.impostazioni):not(.fine) #stage { margin-right: 174px; padding: 6px; }
+    body:not(.casa):not(.impostazioni):not(.fine) footer { position: fixed; right: calc(env(safe-area-inset-right) + 8px); bottom: env(safe-area-inset-bottom); width: 162px; padding: 2px 0 6px; gap: 4px; font-size: 11px; }
+    body:not(.casa):not(.impostazioni):not(.fine) footer > * { padding-left: 4px; padding-right: 4px; font-size: 11px; }
+    #stage .legenda { flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 8px; top: 0; bottom: 0; left: 4px; right: auto; width: 92px; font-size: 12px; }
+    #voce { top: 0; bottom: calc(env(safe-area-inset-bottom) + 40px); right: calc(env(safe-area-inset-right) + 8px); width: 162px; justify-content: center; gap: 6px; }
+    #voce section, #voce section.breve { width: 100%; }
+    #voce section b { white-space: nowrap; }
+    #voce section.breve p { min-width: 0; overflow: hidden; }
+    #voce section.breve { justify-content: center; gap: 6px; padding: 2px 8px; }
+    #voce section.compito { padding: 8px 10px; font-size: 15px; }
+    #voce nav { align-self: stretch; gap: 6px; }
+    #voce > button, #voce nav button, #voce nav a { padding: 8px 6px; text-align: center; }
+    #voce nav button { flex: 1 0 100%; }
+    #voce nav a { width: 46px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; font-weight: 400; }
+    #voce nav a span { display: none; }
+    #voce nav a[hidden] { display: none; }
   }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
@@ -269,20 +280,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=169"></script>
-  <script src="cards.js?v=169"></script>
-  <script src="render.js?v=169"></script>
-  <script src="gen.js?v=169"></script>
-  <script src="modi.js?v=169"></script>
-  <script src="grammatica.js?v=169"></script>
-  <script src="ripasso.js?v=169"></script>
-  <script src="spiegazioni.js?v=169"></script>
-  <script src="origini.js?v=169"></script>
-  <script src="libri.js?v=169"></script>
-  <script src="raccolta.js?v=169"></script>
-  <script src="voce.js?v=169"></script>
-  <script src="unisci.js?v=169"></script>
-  <script src="conto.js?v=169"></script>
-  <script src="app.js?v=169"></script>
+  <script src="catalogo.js?v=170"></script>
+  <script src="cards.js?v=170"></script>
+  <script src="render.js?v=170"></script>
+  <script src="gen.js?v=170"></script>
+  <script src="modi.js?v=170"></script>
+  <script src="grammatica.js?v=170"></script>
+  <script src="ripasso.js?v=170"></script>
+  <script src="spiegazioni.js?v=170"></script>
+  <script src="origini.js?v=170"></script>
+  <script src="libri.js?v=170"></script>
+  <script src="raccolta.js?v=170"></script>
+  <script src="voce.js?v=170"></script>
+  <script src="unisci.js?v=170"></script>
+  <script src="conto.js?v=170"></script>
+  <script src="app.js?v=170"></script>
 </body>
 </html>
