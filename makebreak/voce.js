@@ -18,19 +18,19 @@
     const p = pausa; pausa = null;
     p.dopo(Date.now() - p.inizio);
   }
-  // Grafica dell'ascolto: barrette che si muovono con la voce e conto alla rovescia.
-  const onda = document.createElement('section'), barre = document.createElement('p'), resto = document.createElement('i'), secondi = document.createElement('b');
-  onda.hidden = true;
-  for (let i = 0; i < 15; i++) barre.appendChild(document.createElement('span'));
-  onda.append(barre, resto, secondi);
-  box.insertBefore(onda, pulsante);
-  // Che cosa fare adesso, scritto ogni volta che tocca alla voce: blu per la frase, verde per il significato.
-  const compito = document.createElement('section');
-  compito.className = 'compito'; compito.hidden = true; compito.setAttribute('aria-live', 'polite');
-  box.insertBefore(compito, onda);
-  function chiedo(testo, fase) {
-    compito.hidden = !testo;
-    compito.textContent = testo; compito.classList.toggle('due', fase === 2);
+  // Un solo pulsante, a forma di microfono, dice tutto con il colore e il movimento: blu = di' la frase, verde = spiega
+  // il significato, rosso = ascolto (l'alone segue la voce, l'anello è il tempo che resta), rotellina = controllo,
+  // ambra = riprova. Sotto, una parola sola. La frase intera resta per chi usa il lettore di schermo (aria-label).
+  const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5zm6.5-3.500a1 1 0 0 0-2 0 4.500 4.500 0 0 1-9 0 1 1 0 0 0-2 0 6.500 6.500 0 0 0 5.500 6.420V20H8.500a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.580A6.500 6.500 0 0 0 18.500 11z"/></svg>';
+  pulsante.type = 'button'; pulsante.className = 'mic'; pulsante.innerHTML = MIC; pulsante.setAttribute('aria-live', 'polite');
+  // stato: '' (pronto), 'attesa', 'registra', 'errore'; fase 1 = la frase, 2 = il significato
+  function microfonoMostra(fase, stato, parola, detto) {
+    pulsante.disabled = stato === 'attesa';
+    pulsante.classList.toggle('due', fase === 2);
+    ['attesa', 'registra', 'errore'].forEach(c => pulsante.classList.toggle(c, c === stato));
+    if (stato !== 'registra') pulsante.style.removeProperty('--forza');
+    pulsante.dataset.parola = parola;
+    pulsante.setAttribute('aria-label', detto); pulsante.title = detto;
   }
   function ascolta(r, ctx) {
     let analisi = null, dati = null;
@@ -38,20 +38,18 @@
       analisi = ctx.createAnalyser(); analisi.fftSize = 512; dati = new Uint8Array(analisi.fftSize);
       ctx.createMediaStreamSource(r.flusso).connect(analisi);
     } catch (e) { analisi = null; }
-    const inizio = Date.now(), storia = Array(barre.children.length).fill(0);
+    const inizio = Date.now();
     let ultimo = 0;
     (function passo() {
       if (reg !== r) return;
       const massimo = r.frase ? MASSIMO_FRASE : MASSIMO, manca = Math.max(0, massimo - (Date.now() - inizio));
-      secondi.textContent = Math.ceil(manca / 1000) + ' s';
-      resto.style.width = 100 * manca / massimo + '%';
+      pulsante.style.setProperty('--resto', manca / massimo);
       if (analisi && ctx.state === 'running' && Date.now() - ultimo > 60) {
         ultimo = Date.now();
         analisi.getByteTimeDomainData(dati);
         const forza = Math.sqrt(dati.reduce((s, x) => s + (x - 128) * (x - 128), 0) / dati.length) / 128;
         r.picco = Math.max(r.picco || 0, forza); r.misurato = true;
-        storia.shift(); storia.push(Math.min(1, forza * 6));
-        [...barre.children].forEach((b, i) => { b.style.height = 4 + 34 * storia[i] + 'px'; });
+        pulsante.style.setProperty('--forza', Math.min(1, forza * 6));
         if (forza > 0.03) r.parlato = Date.now();
         else if (r.frase && r.parlato && Date.now() - r.parlato > SILENZIO) return ferma();
       }
@@ -61,17 +59,18 @@
 
   // Esito e spiegazione stanno dentro la carta, al posto dei cubetti; sotto: microfono, spiegazione, avanti.
   const fila = document.createElement('nav'), libro = document.createElement('button'), avanti = document.createElement('button');
-  libro.type = avanti.type = 'button'; avanti.textContent = 'Avanti \u25B6';
+  libro.type = avanti.type = 'button';
+  libro.className = 'spiega'; avanti.className = 'avanti'; avanti.textContent = 'Avanti \u25B6';
   // sul telefono in orizzontale di questi due resta solo l'emoji: il nome è in uno <span> che lì sparisce
   function etichetta(a, emoji, nome) {
     const s = document.createElement('span');
     s.textContent = ' ' + nome; a.append(emoji, s); a.setAttribute('aria-label', nome); a.title = nome;
   }
   const nei = document.createElement('a');
-  nei.target = '_blank'; nei.rel = 'noopener'; etichetta(nei, '\uD83D\uDCDA', 'Nei libri');
+  nei.className = 'nei'; nei.target = '_blank'; nei.rel = 'noopener'; etichetta(nei, '\uD83D\uDCDA', 'Nei libri');
   // chi vuole leggere altro sul significato lo cerca in Google
   const cerca = document.createElement('a');
-  cerca.target = '_blank'; cerca.rel = 'noopener'; etichetta(cerca, '\uD83D\uDD0E', 'Google');
+  cerca.className = 'cerca'; cerca.target = '_blank'; cerca.rel = 'noopener'; etichetta(cerca, '\uD83D\uDD0E', 'Google');
   fila.append(pulsante, libro, nei, cerca, avanti); box.appendChild(fila);
   const lettura = document.createElement('aside');
   lettura.id = 'lettura'; lettura.hidden = true;
@@ -132,23 +131,17 @@
     spedisci('/voto', { id: i.id, v: -1 }).catch(() => {});
     chiedi(g, true); // al suo posto una nuova, subito
   });
-  // La frase a voce: avviso quando non si è capito. g.frase_voce = { fase, avviso, giro }.
-  const avviso = document.createElement('section');
-  avviso.className = 'avviso'; avviso.hidden = true; avviso.setAttribute('aria-live', 'polite');
-  box.insertBefore(avviso, fila);
+  // La frase a voce. g.frase_voce = { fase, avviso, giro }; avviso = la parola sotto il microfono quando non va.
   let prova = () => false, negato = false;
   const inOrdine = () => !!carta && carta.esito === null;
   function disegnaOrdine() {
     const v = carta.frase_voce;
     libro.hidden = nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
     pulsante.hidden = !microfono;
-    pulsante.disabled = v.fase === 'controllo' || v.fase === 'attesa';
-    pulsante.classList.toggle('registra', v.fase === 'registra');
-    pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
-      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 Di\u2019 la frase';
-    chiedo('Di\u2019 la frase o tocca i cubetti in ordine', 1);
-    onda.hidden = v.fase !== 'registra'; onda.classList.add('breve');
-    avviso.hidden = !v.avviso; avviso.textContent = v.avviso || '';
+    const occupato = v.fase === 'controllo' || v.fase === 'attesa';
+    microfonoMostra(1, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.avviso ? 'errore' : '',
+      occupato ? '\u2026' : (v.fase !== 'registra' && v.avviso) || 'Frase',
+      v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Di\u2019 la frase o tocca i cubetti in ordine');
     requestAnimationFrame(spazio);
   }
   function stato(g, fase, testo) {
@@ -157,15 +150,15 @@
   }
   async function mandaFrase(g, blob, giro, finito) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-    let testo = 'Non ho capito: riprova o tocca i cubetti.';
+    let testo = 'Riprova';
     try {
       const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
         body: JSON.stringify({ solo: 'frase', modo: g.frase, audio: await base64(blob), mime: blob.type }) });
       const d = await r.json();
       if (giro !== g.frase_voce.giro) return; // intanto si è toccato un cubetto
       if (r.ok && g === carta && prova(d.testo, finito)) return;
-      if (!r.ok && r.status !== 422) testo = 'La voce ora non funziona: tocca i cubetti.';
-    } catch (e) { testo = 'La voce ora non funziona: tocca i cubetti.'; }
+      if (!r.ok && r.status !== 422) testo = 'Cubetti';
+    } catch (e) { testo = 'Cubetti'; }
     finally { clearTimeout(timer); }
     if (giro === g.frase_voce.giro) stato(g, 'pronto', testo);
   }
@@ -178,7 +171,7 @@
     stato(g, 'attesa');
     let flusso;
     try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'Per dire la frase serve il microfono.'); }
+    catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'No mic'); }
     const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
     if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
     const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
@@ -284,7 +277,8 @@
       } else {
         // una volta alzata, per questa carta resta lì: non balla quando finisce l'ascolto
         const misure = innerWidth + 'x' + innerHeight, prima = carta && carta.su && carta.su[0] === misure ? carta.su[1] : 0;
-        const su = Math.max(prima, Math.min(c.bottom + sotto_carta + 8 - v.top, c.top - 8));
+        const alti = [pulsante, nei, cerca, avanti].filter(e => !e.hidden).map(e => e.getBoundingClientRect().top);
+        const su = Math.max(prima, Math.min(c.bottom + sotto_carta + 8 - Math.min(innerHeight, ...alti), c.top - 8));
         if (carta) carta.su = [misure, su];
         if (su > 0) sposta('0 ' + -su + 'px');
       }
@@ -296,13 +290,13 @@
   function disegna() {
     if (!carta) return;
     if (inOrdine()) return disegnaOrdine();
-    avanti.hidden = false; avviso.hidden = true; onda.classList.remove('breve');
+    avanti.hidden = false;
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
     const spiegabile = !!(window.SPIEGAZIONI && SPIEGAZIONI[carta.frase]);
-    pulsante.disabled = v.fase === 'controllo' || v.fase === 'attesa';
-    pulsante.classList.toggle('registra', v.fase === 'registra');
-    pulsante.textContent = v.fase === 'registra' ? '\u25A0 Ho finito' : v.fase === 'controllo' ? 'Controllo\u2026'
-      : v.fase === 'attesa' ? 'Microfono\u2026' : '\uD83C\uDFA4 ' + (v.errore ? 'Riprova' : 'Spiega');
+    const occupato = v.fase === 'controllo' || v.fase === 'attesa';
+    microfonoMostra(2, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.errore ? 'errore' : '',
+      occupato ? '\u2026' : v.errore && v.fase !== 'registra' ? 'Riprova' : 'Significato',
+      v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Spiega il significato');
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
     pulsante.hidden = !microfono || !!v.r || !!v.spiega; // letta la spiegazione, non si risponde più
     // aperta la spiegazione non si torna indietro; durante il controllo si aspetta il giudizio
@@ -324,7 +318,6 @@
       sotto.hidden = !sotto.firstChild;
     }
     lettura.hidden = !vista;
-    chiedo(v.r || v.errore || v.spiega || v.fase === 'controllo' ? '' : 'Ora spiega il significato', 2);
     const i = vista === 'esito' && !v.errore && v.r && v.r.giusto ? carta.immagine : null;
     figura.hidden = !i;
     alto.classList.toggle('con-figura', !!i);
@@ -334,7 +327,6 @@
       figura.classList.toggle('attesa', !i.id);
       if (i.id) { segnaVista(i.id); RACCOLTA.aggiungi(i.id, carta.frase); if (foto.src !== i.src) foto.src = i.src; su.setAttribute('aria-pressed', i.voto === 1); }
     }
-    onda.hidden = v.fase !== 'registra';
     requestAnimationFrame(spazio); // dopo che la carta è stata ridisegnata
   }
   libro.addEventListener('click', e => {

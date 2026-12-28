@@ -110,26 +110,32 @@
   .giro span:last-child { text-align: right; }
   .giro { display: grid; grid-template-columns: 76px 1fr 44px; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 6px; }
   .pista i { display: block; height: 12px; border: 1px solid #26356b; }
-  #voce { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 56px); transform: translateX(-50%); width: min(560px, 94vw); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5; text-transform: none; pointer-events: none; }
+  /* i pulsanti del gioco dei modi di dire, lontani tra loro: «Spiegazione» in cima, «Avanti» in fondo, libri e Google
+     sul bordo destro, il microfono da solo */
+  #voce { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 5; text-transform: none; pointer-events: none; }
   #voce[hidden] { display: none; }
-  #voce section { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 190px; padding: 8px 12px; border-radius: 14px; background: #f3e2c4; color: #3a2510; box-shadow: 0 4px 14px #0006; }
-  #voce section[hidden] { display: none; }
-  #voce section.breve { flex-direction: row; width: auto; padding: 2px 14px; gap: 10px; }
-  #voce section.breve p { height: 40px; }
-  #voce section.breve i { display: none; }
-  #voce section.compito { width: auto; max-width: 100%; padding: 9px 16px; background: #26356b; color: #fff; font: 700 17px "Google Sans", system-ui, sans-serif; text-align: center; }
-  #voce section.compito.due { background: #0f7a3d; }
-  #voce section.avviso { width: auto; max-width: 100%; font: 700 14px "Google Sans", system-ui, sans-serif; text-align: center; }
-  #voce section p { display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; margin: 0; }
-  #voce section span { width: 6px; height: 4px; border-radius: 3px; background: #e0262f; transition: height .08s; }
-  #voce section i { align-self: flex-start; height: 5px; width: 100%; border-radius: 3px; background: #26356b; }
-  #voce section b { font: 700 14px "Google Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-  #voce button { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0006; }
-  #voce nav a { pointer-events: auto; border: 2px solid #26356b; border-radius: 24px; padding: 10px 20px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; text-decoration: none; box-shadow: 0 4px 14px #0006; }
-  #voce nav a[hidden] { display: none; }
-  #voce nav button, #voce nav a { padding: 10px 16px; }
-  #voce nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  #voce button[hidden] { display: none; }
+  #voce button, #voce nav a { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; border: 2px solid #26356b; border-radius: 28px; background: #e6e9f6; color: #14204a; font: 700 16px "Google Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px #0006; }
+  #voce button[hidden], #voce nav a[hidden] { display: none; }
+  #voce .spiega { top: 12px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; white-space: nowrap; }
+  #voce .avanti { bottom: 52px; left: 50%; transform: translateX(-50%); min-width: 190px; height: 52px; }
+  #voce nav a { right: 8px; width: 52px; height: 52px; font-size: 22px; font-weight: 400; }
+  #voce nav a span { display: none; }
+  #voce .nei { bottom: 186px; }
+  #voce .cerca { bottom: 116px; }
+  #voce .mic { bottom: 138px; left: calc(50% - 42px); width: 84px; height: 84px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #26356b; color: #fff; }
+  #voce .mic svg { width: 44px; height: 44px; }
+  #voce .mic.due { background: #0f7a3d; }
+  #voce .mic.errore { background: #b86a00; animation: scossa .4s; }
+  #voce .mic.registra { background: #e0262f; box-shadow: 0 0 0 calc(8px + var(--forza, 0) * 20px) rgba(224,38,47,.35), 0 4px 14px #0006; transition: box-shadow .08s; }
+  #voce .mic::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; pointer-events: none; -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+  #voce .mic.registra::before { background: conic-gradient(#fff calc(var(--resto, 1) * 360deg), transparent 0); }
+  #voce .mic.attesa::before { background: conic-gradient(#fff, transparent 75%); animation: gira .9s linear infinite; }
+  #voce .mic::after { content: attr(data-parola); position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 10px; background: #26356b; color: #fff; font-size: 14px; white-space: nowrap; }
+  #voce .mic.due::after { background: #0f7a3d; }
+  #voce .mic.errore::after { background: #b86a00; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @keyframes scossa { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+  @media (prefers-reduced-motion: reduce) { #voce .mic, #voce .mic.attesa::before { animation: none; } }
   /* esito e spiegazione: dentro la carta, al posto dei cubetti (posizione e misura le dà voce.js) */
   #lettura { position: fixed; display: flex; flex-direction: column; justify-content: center; z-index: 4; text-transform: none; }
   #lettura[hidden] { display: none; }
@@ -171,9 +177,18 @@
   #lettura .sotto .emoji { margin: 0 0 0 .3em; }
   #lettura .sotto .si { color: #0f7a3d; }
   #lettura .sotto .no { color: #c0182f; }
-  #voce button.registra { background: #e0262f; color: #fff; }
   /* in orizzontale i pulsanti vanno di lato */
-  @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } }
+  /* in orizzontale stanno in una colonna a destra */
+  @media (orientation: landscape) {
+    #voce { left: auto; right: calc(env(safe-area-inset-right) + 8px); width: min(250px, 30vw); }
+    #voce .spiega, #voce .avanti { left: 0; right: 0; transform: none; min-width: 0; }
+    #voce .spiega { top: 8px; }
+    #voce .avanti { bottom: 8px; }
+    #voce nav a { right: 0; }
+    #voce .nei { bottom: auto; top: calc(50% - 64px); }
+    #voce .cerca { bottom: auto; top: calc(50% + 12px); }
+    #voce .mic { bottom: auto; top: calc(50% - 50px); }
+  }
   /* telefono in orizzontale, in gioco: la carta prende tutta l'altezza; a sinistra la legenda dei colori,
      a destra una colonna con i pulsanti e, in fondo, il contatore */
   @media (orientation: landscape) and (max-height: 520px) {
@@ -181,18 +196,9 @@
     body:not(.casa):not(.impostazioni):not(.fine) footer { position: fixed; right: calc(env(safe-area-inset-right) + 8px); bottom: env(safe-area-inset-bottom); width: 162px; padding: 2px 0 6px; gap: 4px; font-size: 11px; }
     body:not(.casa):not(.impostazioni):not(.fine) footer > * { padding-left: 4px; padding-right: 4px; font-size: 11px; }
     #stage .legenda { flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 8px; top: 0; bottom: 0; left: 4px; right: auto; width: 92px; font-size: 12px; }
-    #voce { top: 0; bottom: calc(env(safe-area-inset-bottom) + 40px); right: calc(env(safe-area-inset-right) + 8px); width: 162px; justify-content: center; gap: 6px; }
-    #voce section, #voce section.breve { width: 100%; }
-    #voce section b { white-space: nowrap; }
-    #voce section.breve p { min-width: 0; overflow: hidden; }
-    #voce section.breve { justify-content: center; gap: 6px; padding: 2px 8px; }
-    #voce section.compito { padding: 8px 10px; font-size: 15px; }
-    #voce nav { align-self: stretch; gap: 6px; }
-    #voce > button, #voce nav button, #voce nav a { padding: 8px 6px; text-align: center; }
-    #voce nav button { flex: 1 0 100%; }
-    #voce nav a { width: 46px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; font-weight: 400; }
-    #voce nav a span { display: none; }
-    #voce nav a[hidden] { display: none; }
+    #voce { width: 162px; }
+    /* con la colonna dei pulsanti, contatore e tasti del piè di pagina vanno sotto la legenda, a sinistra */
+    body:not(.casa):not(.impostazioni):not(.fine):has(#voce:not([hidden])) footer { display: flex; flex-direction: column; align-items: center; left: calc(env(safe-area-inset-left) + 4px); right: auto; width: 92px; }
   }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
@@ -280,20 +286,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=172"></script>
-  <script src="cards.js?v=172"></script>
-  <script src="render.js?v=172"></script>
-  <script src="gen.js?v=172"></script>
-  <script src="modi.js?v=172"></script>
-  <script src="grammatica.js?v=172"></script>
-  <script src="ripasso.js?v=172"></script>
-  <script src="spiegazioni.js?v=172"></script>
-  <script src="origini.js?v=172"></script>
-  <script src="libri.js?v=172"></script>
-  <script src="raccolta.js?v=172"></script>
-  <script src="voce.js?v=172"></script>
-  <script src="unisci.js?v=172"></script>
-  <script src="conto.js?v=172"></script>
-  <script src="app.js?v=172"></script>
+  <script src="catalogo.js?v=173"></script>
+  <script src="cards.js?v=173"></script>
+  <script src="render.js?v=173"></script>
+  <script src="gen.js?v=173"></script>
+  <script src="modi.js?v=173"></script>
+  <script src="grammatica.js?v=173"></script>
+  <script src="ripasso.js?v=173"></script>
+  <script src="spiegazioni.js?v=173"></script>
+  <script src="origini.js?v=173"></script>
+  <script src="libri.js?v=173"></script>
+  <script src="raccolta.js?v=173"></script>
+  <script src="voce.js?v=173"></script>
+  <script src="unisci.js?v=173"></script>
+  <script src="conto.js?v=173"></script>
+  <script src="app.js?v=173"></script>
 </body>
 </html>
