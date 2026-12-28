@@ -174,6 +174,15 @@
   #voce button.registra { background: #e0262f; color: #fff; }
   /* in orizzontale i pulsanti vanno di lato */
   @media (orientation: landscape) { #voce { left: auto; right: 8px; transform: none; width: min(250px, 30vw); } }
+  /* telefono in orizzontale, in gioco: la carta prende tutta l'altezza; a destra una colonna con i pulsanti
+     e, in fondo, il contatore */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body:not(.casa):not(.impostazioni):not(.fine) #stage { margin-right: 200px; }
+    body:not(.casa):not(.impostazioni):not(.fine) footer { position: fixed; right: calc(env(safe-area-inset-right) + 8px); bottom: env(safe-area-inset-bottom); width: 190px; padding: 2px 0 6px; }
+    #voce { top: 0; bottom: calc(env(safe-area-inset-bottom) + 40px); right: calc(env(safe-area-inset-right) + 8px); width: 190px; justify-content: center; gap: 6px; }
+    #voce nav { flex-direction: column; align-self: stretch; gap: 6px; }
+    #voce > button, #voce nav button, #voce nav a { padding: 8px 10px; text-align: center; }
+  }
   #padr .pista { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   #padr .pista i { border: 0; }
   .nome { display: block; font-weight: 700; margin-bottom: 4px; }
@@ -260,20 +269,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=162"></script>
-  <script src="cards.js?v=162"></script>
-  <script src="render.js?v=162"></script>
-  <script src="gen.js?v=162"></script>
-  <script src="modi.js?v=162"></script>
-  <script src="grammatica.js?v=162"></script>
-  <script src="ripasso.js?v=162"></script>
-  <script src="spiegazioni.js?v=162"></script>
-  <script src="origini.js?v=162"></script>
-  <script src="libri.js?v=162"></script>
-  <script src="raccolta.js?v=162"></script>
-  <script src="voce.js?v=162"></script>
-  <script src="unisci.js?v=162"></script>
-  <script src="conto.js?v=162"></script>
-  <script src="app.js?v=162"></script>
+  <script src="catalogo.js?v=163"></script>
+  <script src="cards.js?v=163"></script>
+  <script src="render.js?v=163"></script>
+  <script src="gen.js?v=163"></script>
+  <script src="modi.js?v=163"></script>
+  <script src="grammatica.js?v=163"></script>
+  <script src="ripasso.js?v=163"></script>
+  <script src="spiegazioni.js?v=163"></script>
+  <script src="origini.js?v=163"></script>
+  <script src="libri.js?v=163"></script>
+  <script src="raccolta.js?v=163"></script>
+  <script src="voce.js?v=163"></script>
+  <script src="unisci.js?v=163"></script>
+  <script src="conto.js?v=163"></script>
+  <script src="app.js?v=163"></script>
 </body>
 </html>
