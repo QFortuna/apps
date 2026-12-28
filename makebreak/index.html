@@ -141,7 +141,7 @@
   /* esito e spiegazione: dentro la carta, al posto dei cubetti (posizione e misura le dà voce.js) */
   #lettura { position: fixed; display: flex; flex-direction: column; justify-content: center; z-index: 4; text-transform: none; }
   #lettura[hidden] { display: none; }
-  #lettura .alto { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+  #lettura .alto { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
   #lettura .testo { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 4px 1.6em; color: #2b1a08; font-weight: 400; line-height: 1.35; text-align: center; user-select: text; -webkit-user-select: text; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent); mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent); }
   #lettura div::-webkit-scrollbar { display: none; }
   /* immagine per ricordare: a destra del testo, la carta non cambia misura */
@@ -149,7 +149,7 @@
   #lettura .alto.con-figura .testo { flex: 1; min-width: 0; max-height: 100%; }
   #lettura figure { flex: none; position: relative; margin: 0; height: 100%; max-height: 100%; aspect-ratio: 1; max-width: 55%; align-self: center; }
   #lettura figure[hidden] { display: none; }
-  #lettura .alto.con-spiega figure { max-width: 45%; } /* la spiegazione è lunga: al testo va più posto */
+  #lettura .alto figure { max-width: 45%; } /* la spiegazione è lunga: al testo va più posto */
   #lettura figure img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; cursor: zoom-in; }
   #lettura figure p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; display: flex; justify-content: space-between; padding: 0; }
   /* il voto: solo le mani, senza riquadro; l'ombra le stacca dal disegno, quella votata si ingrandisce con un alone verde */
@@ -165,7 +165,10 @@
   #grande::backdrop { background: rgba(0,0,0,.85); }
   #grande img { display: block; width: min(94vw, 94vh, 640px); height: auto; border-radius: 14px; }
   #lettura p { margin: 0 0 .5em; }
-  #lettura .sapere { display: block; margin-top: .3em; padding: .4em 0; color: #14204a; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+  #lettura .ancora { position: absolute; bottom: 0; transform: translateX(-50%); width: 46px; height: 26px; padding: 0; border: 2px solid #4a2c10; border-radius: 13px; background: #f8e7c2; color: #4a2c10; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px #0006; animation: invita 1s ease-in-out infinite alternate; }
+  #lettura .ancora[hidden] { display: none; }
+  @keyframes invita { to { translate: 0 -5px; } }
+  @media (prefers-reduced-motion: reduce) { #lettura .ancora { animation: none; } }
   #lettura .si, #lettura .no, #lettura .quasi { font-size: 1.15em; font-weight: 700; }
   #lettura .si { color: #0b6b33; }
   #lettura .no { color: #b0102a; }
@@ -301,20 +304,20 @@
     <button id="tempo" type="button" aria-label="Impostazioni"><span class="orologio"></span></button>
   </footer>
   <noscript>Serve JavaScript per mostrare le carte.</noscript>
-  <script src="catalogo.js?v=185"></script>
-  <script src="cards.js?v=185"></script>
-  <script src="render.js?v=185"></script>
-  <script src="gen.js?v=185"></script>
-  <script src="modi.js?v=185"></script>
-  <script src="grammatica.js?v=185"></script>
-  <script src="ripasso.js?v=185"></script>
-  <script src="spiegazioni.js?v=185"></script>
-  <script src="origini.js?v=185"></script>
-  <script src="libri.js?v=185"></script>
-  <script src="raccolta.js?v=185"></script>
-  <script src="voce.js?v=185"></script>
-  <script src="unisci.js?v=185"></script>
-  <script src="conto.js?v=185"></script>
-  <script src="app.js?v=185"></script>
+  <script src="catalogo.js?v=186"></script>
+  <script src="cards.js?v=186"></script>
+  <script src="render.js?v=186"></script>
+  <script src="gen.js?v=186"></script>
+  <script src="modi.js?v=186"></script>
+  <script src="grammatica.js?v=186"></script>
+  <script src="ripasso.js?v=186"></script>
+  <script src="spiegazioni.js?v=186"></script>
+  <script src="origini.js?v=186"></script>
+  <script src="libri.js?v=186"></script>
+  <script src="raccolta.js?v=186"></script>
+  <script src="voce.js?v=186"></script>
+  <script src="unisci.js?v=186"></script>
+  <script src="conto.js?v=186"></script>
+  <script src="app.js?v=186"></script>
 </body>
 </html>
