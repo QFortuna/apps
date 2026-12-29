@@ -9,9 +9,9 @@
 
 import { idDiSessione } from './conto.js';
 
-const GIOCHI = ['figure', 'modi'], MIN_T = 120; // un turno di 20 carte, mai sotto i 2 minuti
+const GIOCHI = ['figure', 'modi'];
+const MIN_T = { figure: 100, modi: 120 }; // secondi minimi di un turno di 20 carte (figure: 20 carte da 5 secondi)
 const MAX_GIRI = 200, MAX_GIOCATORI = 1000, CARTE = 20;
-const MAX_RAPIDE = 2; // figure: carte passate in meno di 5 secondi ("rapide", contate dall'app) oltre le quali il turno non vale
 
 // figure: vince il più veloce; modi di dire: più frasi giuste, poi il più veloce
 export const meglio = (a, b) => b.giuste - a.giuste || a.t - b.t;
@@ -47,7 +47,7 @@ export async function classifica(req, env, rispondi) {
     const { results } = await env.DB.prepare('SELECT g.id, p.nome, g.d, g.t, g.giuste FROM giri g JOIN giocatori p ON p.id = g.id JOIN conti c ON c.id = g.id WHERE g.gioco = ?1 ORDER BY g.d').bind(gioco + CARTE).all();
     const out = classificaDa(results, q.get('id'));
     const t = Number(q.get('t')), giuste = Number(q.get('giuste'));
-    if (Number(q.get('carte')) === CARTE && t >= MIN_T) out.confronto = confrontoDa(results, q.get('id'), { t, giuste });
+    if (Number(q.get('carte')) === CARTE && t >= MIN_T[gioco]) out.confronto = confrontoDa(results, q.get('id'), { t, giuste });
     return rispondi(out);
   }
   let dati;
@@ -70,8 +70,8 @@ export async function classifica(req, env, rispondi) {
   if (GIOCHI.includes(gioco) && Array.isArray(dati.giri)) {
     for (const r of dati.giri.slice(0, MAX_GIRI)) {
       const d = Date.parse(r?.d), t = Number(r?.t), giuste = gioco === 'modi' ? Number(r?.giuste) : 0;
-      if (!(d <= Date.now() + 86_400_000) || !(t >= MIN_T && t <= 86400) || r.carte !== CARTE || !Number.isInteger(giuste) || giuste < 0 || giuste > CARTE) continue;
-      if (gioco === 'figure' && !(Number.isInteger(r.rapide) && r.rapide >= 0 && r.rapide <= MAX_RAPIDE)) continue;
+      if (!(d <= Date.now() + 86_400_000) || !(t >= MIN_T[gioco] && t <= 86400) || r.carte !== CARTE || !Number.isInteger(giuste) || giuste < 0 || giuste > CARTE) continue;
+      if (gioco === 'figure' && r.rapide !== 0) continue; // in classifica solo turni senza carte sotto i 5 secondi (le conta l'app)
       lavori.push(env.DB.prepare('INSERT OR IGNORE INTO giri (id, gioco, d, t, giuste) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, gioco + CARTE, new Date(d).toISOString(), t, giuste));
     }
   }

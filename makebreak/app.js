@@ -19,10 +19,12 @@
   // 21-40, 41-60), timed on its own; a turn left half way, or done in less than MIN_RUN seconds (cards only flipped through),
   // does not count. The button shows the best counted game of the game type that is switched on.
   const CONTA = 20, MIN_RUN = 120, KEY = 'mb-runs', KEY_MODI = 'mb-runs-modi';
-  // Senza modi di dire una figura non si costruisce in meno di RAPIDA secondi: un turno con più di MAX_RAPIDE carte
-  // così è stato solo sfogliato, anche se poi il totale supera MIN_RUN. Resta salvato, ma non conta.
-  const RAPIDA = 5, MAX_RAPIDE = 2;
-  const vale = (p, figure) => p.t >= MIN_RUN && (!figure || p.rapide <= MAX_RAPIDE);
+  // Senza modi di dire una carta passata in meno di RAPIDA secondi (soglia provvisoria) non conta: il resto del turno sì.
+  // Un turno a cui manca una carta non entra in media, migliore e classifica, così il tempo mancante non fa record;
+  // lì non c'è più il minimo di MIN_RUN. Coi modi di dire vale il turno intero, di almeno MIN_RUN secondi.
+  const RAPIDA = 5;
+  const intero = (p, figure) => figure ? !p.rapide : p.t >= MIN_RUN;
+  const inElenco = (p, figure) => figure ? p.rapide <= CONTA / 2 : p.t >= MIN_RUN; // sfogliato per più di metà: nascosto
   let tStart = 0, tCard = 0, run = null;
   const carica = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const archivio = { [KEY]: carica(KEY), [KEY_MODI]: carica(KEY_MODI) };
@@ -35,10 +37,10 @@
   const tempoEl = document.getElementById('tempo'), orologio = tempoEl.querySelector('.orologio');
   tempoEl.title = 'Impostazioni';
   // Le statistiche guardano gli ultimi 7 turni validi del gioco acceso (un turno ogni CONTA carte, vedi partite()).
-  const ultimePartite = () => [].concat(...archivio[modi ? KEY_MODI : KEY].map(partite)).filter(p => vale(p, !modi)).slice(-7);
+  const ultimePartite = () => [].concat(...archivio[modi ? KEY_MODI : KEY].map(partite)).filter(p => inElenco(p, !modi)).slice(-7);
   const piuVeloce = a => a.length ? Math.min(...a.map(r => r.t)) : 0;
   function aggiornaTempo() {
-    orologio.textContent = fmt(piuVeloce(ultimePartite()));
+    orologio.textContent = fmt(piuVeloce(ultimePartite().filter(p => intero(p, !modi))));
   }
   // Progresso e ripasso dei modi di dire: per ognuno lo stato FSRS (vedi ripasso.js), tenuto su questo apparecchio.
   const KEY_STATI = 'mb-fsrs';
@@ -277,7 +279,7 @@
   const turno = () => partite(run)[run.c.length / CONTA - 1]; // quello appena finito
   function confronta() {
     const mia = fermo, p = turno();
-    if (!vale(p, !giochi)) return;
+    if (!intero(p, !giochi)) return;
     const gioco = giochi ? 'modi' : 'figure';
     invia().then(() => fetch(SERVER + '?gioco=' + gioco + '&id=' + mioId + '&carte=' + CONTA + '&t=' + p.t + '&giuste=' + (giochi ? p.giuste : 0), { cache: 'no-store' }))
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -286,8 +288,9 @@
       .then(c => { if (fermo === mia && !fine.hidden) { esitoFine = { c }; scriviConfronto(); } });
   }
   function fraseConfronto() {
-    if (turno().t < MIN_RUN) return 'Sotto i ' + MIN_RUN / 60 + ' minuti il turno non conta per la classifica, quindi non lo confronto.';
-    if (!vale(turno(), !giochi)) return 'Troppe carte passate in meno di ' + RAPIDA + ' secondi: senza costruire le figure il turno non conta.';
+    const p = turno();
+    if (!intero(p, !giochi)) return giochi ? 'Sotto i ' + MIN_RUN / 60 + ' minuti il turno non conta per la classifica, quindi non lo confronto.'
+      : 'Carte sotto i ' + RAPIDA + ' secondi, non contate: ' + p.rapide + '. Il turno non va in classifica.';
     if (!esitoFine) return 'Confronto con gli altri\u2026';
     const c = esitoFine.c;
     if (!c) return 'Il confronto con gli altri non \u00e8 disponibile. Controlla la rete.';
@@ -301,7 +304,7 @@
     const p = turno(), dentro = !!conto.sessione(), n = run.c.length / CONTA, ultimo = run.c.length >= CARDS.length;
     const scheda = nodo('div', 'card'), numeri = nodo('div', 'numeri');
     scheda.append(nodo('div', 'q', 'Il ' + ['primo', 'secondo', 'terzo'][n - 1] + ' turno \u00e8 finito!'), numeri);
-    riquadri(numeri, [['il tuo tempo, ' + CONTA + ' carte', fmt(p.t)]].concat(giochi ? [['frasi giuste su ' + CONTA, String(p.giuste)]] : []));
+    riquadri(numeri, [['il tuo tempo, ' + (giochi ? CONTA : CONTA - p.rapide) + ' carte', fmt(giochi ? p.t : p.tBuone)]].concat(giochi ? [['frasi giuste su ' + CONTA, String(p.giuste)]] : []));
     scheda.append(nodo('p', 'confronto', fraseConfronto()));
     const vinte = RACCOLTA.elenco(Date.parse(run.d));
     if (vinte.length) scheda.append(nodo('p', 'vinte-titolo', 'Le immagini che hai vinto: ' + vinte.length), RACCOLTA.griglia(vinte));
@@ -316,7 +319,7 @@
       i.addEventListener('change', () => { if (i.value.trim()) cambiaNome(i.value).then(() => { if (!fine.hidden) disegnaFine(); }); });
       etichetta.appendChild(i);
       scheda.append(etichetta, nodo('div', 'dim', 'Il nome e il risultato migliore li vede chiunque apra il gioco.'));
-    } else if (vale(p, !giochi)) scheda.append(nodo('p', 'dim', 'In classifica come ' + nome + '.'));
+    } else if (intero(p, !giochi)) scheda.append(nodo('p', 'dim', 'In classifica come ' + nome + '.'));
     const tasti = nodo('div', 'tasti'), si = nodo('button', 'cubetto', 'Continua'), no = nodo('button', 'basta', 'Basta cos\u00ec');
     si.type = no.type = 'button'; si.setAttribute('aria-pressed', 'true');
     si.addEventListener('click', continua);
@@ -578,21 +581,41 @@
   function statistiche() {
     progresso();
     document.getElementById('tTitolo').textContent = 'Ultimi 7 turni, ' + (modi ? 'con i' : 'senza') + ' modi di dire';
-    const sette = ultimePartite(), ultimi = sette.slice().reverse();
-    const n = sette.length;
-    riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(sette.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
-      ['ultimo', n ? fmt(sette[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(sette)) : '\u2014'],
-      ['secondi a carta', n ? (sette.reduce((s, r) => s + r.t, 0) / (n * CONTA)).toFixed(1) : '\u2014']]);
-    document.getElementById('tNota').textContent = 'Un turno sono ' + CONTA + ' carte. Sotto i ' + MIN_RUN / 60 + ' minuti non conta.' + (modi ? '' : ' Non conta nemmeno se pi\u00f9 di ' + MAX_RAPIDE + ' carte passano in meno di ' + RAPIDA + ' secondi.');
-    const lungo = Math.max(1, ...ultimi.map(r => r.t));
+    const sette = ultimePartite(), ultimi = sette.slice().reverse(), buoni = sette.filter(p => intero(p, !modi)), n = buoni.length;
+    // le carte che contano: senza modi di dire si scartano le svelte
+    const carte = [].concat(...sette.map(p => p.tempi)).filter(c => modi || c[1] >= RAPIDA);
+    const perCarta = a => a.length ? (a.reduce((s, c) => s + c[1], 0) / a.length).toFixed(1) : '\u2014';
+    riquadri(document.getElementById('tNumeri'), [['media', n ? fmt(buoni.reduce((s, r) => s + r.t, 0) / n) : '\u2014'],
+      ['ultimo', n ? fmt(buoni[n - 1].t) : '\u2014'], ['migliore', n ? fmt(piuVeloce(buoni)) : '\u2014'],
+      ['secondi a carta', perCarta(carte)]]);
+    document.getElementById('tNota').textContent = 'Un turno sono ' + CONTA + ' carte. ' + (modi ? 'Sotto i ' + MIN_RUN / 60 + ' minuti non conta.'
+      : 'Una carta sotto i ' + RAPIDA + ' secondi non conta, e il suo turno resta fuori da media, migliore e classifica.');
+    gradi(modi ? [] : carte, perCarta);
+    const tempo = r => modi ? r.t : r.tBuone;
+    const lungo = Math.max(1, ...ultimi.map(tempo));
     document.getElementById('giri').replaceChildren(...ultimi.map(r => {
-      const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
-      barra.style.width = Math.max(3, 100 * r.t / lungo) + '%'; barra.style.background = MB.COL.B;
+      const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista'), tutto = intero(r, !modi);
+      barra.style.width = Math.max(3, 100 * tempo(r) / lungo) + '%'; barra.style.background = tutto ? MB.COL.B : 'var(--line)';
       pista.append(barra);
-      riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(r.t)));
+      riga.append(nodo('span', '', giorno(r.d)), pista, nodo('span', '', fmt(tempo(r)) + (tutto ? '' : ' \u00b7 ' + (CONTA - r.rapide))));
       return riga;
     }));
     if (!ultimi.length) document.getElementById('giri').textContent = 'Ancora nessun turno di ' + CONTA + ' carte.';
+    else if (ultimi.some(r => !intero(r, !modi))) document.getElementById('giri').append(nodo('div', 'dim', 'In grigio i turni incompleti, con il numero di carte contate.'));
+  }
+  // Senza modi di dire: secondi a carta per grado di difficolt\u00e0. Il mazzo ha 20 carte per grado, in ordine di numero.
+  function gradi(carte, perCarta) {
+    const dove = document.getElementById('gradi');
+    if (!carte.length) return dove.replaceChildren();
+    const gruppi = [1, 2, 3].map(g => carte.filter(c => Math.ceil(c[0] / (CARDS.length / 3)) === g));
+    const media = a => a.length ? a.reduce((s, c) => s + c[1], 0) / a.length : 0, lungo = Math.max(1, ...gruppi.map(media));
+    dove.replaceChildren(nodo('h2', '', 'Secondi a carta, per difficolt\u00e0'), ...gruppi.map((a, i) => {
+      const riga = nodo('div', 'giro'), barra = nodo('i', ''), pista = nodo('div', 'pista');
+      barra.style.width = 100 * media(a) / lungo + '%'; barra.style.background = MB.COL.B;
+      pista.append(barra);
+      riga.append(nodo('span', '', ['facile', 'media', 'difficile'][i]), pista, nodo('span', '', perCarta(a) + ' s'));
+      return riga;
+    }));
   }
   // Classifica: nome e giri completi vanno nel database, solo se si è scritto un nome.
   // Il codice a caso distingue i telefoni; il server ne ricava la classifica e la storia dei record.
@@ -613,6 +636,7 @@
       const carte = r.c.slice(i, i + CONTA);
       tutte.push({ d: new Date(Date.parse(r.d) + Math.round(somma(r.c.slice(0, i)) * 1000)).toISOString(), // quando è cominciato
         t: Math.round(somma(carte) * 10) / 10, carte: CONTA, rapide: carte.filter(c => c[1] < RAPIDA).length,
+        tBuone: Math.round(somma(carte.filter(c => c[1] >= RAPIDA)) * 10) / 10, tempi: carte,
         giuste: carte.every(c => c[2] !== undefined) ? carte.reduce((s, c) => s + c[2], 0) : undefined });
     }
     return tutte;
@@ -623,8 +647,8 @@
     return Promise.all(['figure', 'modi'].map(gioco => {
       const figure = gioco === 'figure';
       const giri = [].concat(...archivio[figure ? KEY : KEY_MODI].map(partite))
-        .filter(r => vale(r, figure) && (figure || r.giuste !== undefined))
-        .slice(-200).map(r => Object.assign(r, { giuste: figure ? 0 : r.giuste }));
+        .filter(r => intero(r, figure) && (figure || r.giuste !== undefined))
+        .slice(-200).map(r => ({ d: r.d, t: r.t, carte: r.carte, rapide: r.rapide, giuste: figure ? 0 : r.giuste }));
       return manda({ gioco, giri });
     })).catch(() => {});
   }
@@ -644,7 +668,7 @@
         if (mia !== richiesta) return;
         dove.replaceChildren(...righe.map(r => riga(r, r.posto + '.')));
         storia.replaceChildren(...storico.map(r => riga(r, giorno(r.d))));
-        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta un turno di ' + CONTA + ' carte, di almeno ' + MIN_RUN / 60 + ' minuti.';
+        if (!righe.length) dove.textContent = storia.textContent = 'Ancora nessuno. Conta un turno di ' + CONTA + ' carte, ' + (modi ? 'di almeno ' + MIN_RUN / 60 + ' minuti.' : 'nessuna sotto i ' + RAPIDA + ' secondi.');
       })
       .catch(() => { if (mia === richiesta) dove.textContent = 'Classifica non disponibile. Controlla la rete.'; });
   }
