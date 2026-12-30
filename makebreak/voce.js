@@ -1,6 +1,5 @@
-// La voce nel gioco dei modi di dire. Prima: la frase si può dire invece di toccare i cubetti (le due strade sono
-// aperte insieme, il primo tocco spegne l'ascolto). Poi, composta la frase, l'app ascolta la spiegazione (finché si
-// parla, o «Ho finito»); il Worker trascrive e dice se il senso è giusto.
+// La voce nel gioco dei modi di dire: composta la frase toccando i cubetti, l'app ascolta la spiegazione (finché si parla,
+// o «Ho finito»); il Worker trascrive e dice se il senso è giusto.
 (function () {
   const URL_WORKER = 'https://makebreak.qfortuna-quiz.workers.dev/';
   // Il microfono si chiude da solo: se non si comincia a parlare entro ATTESA, poi dopo SILENZIO senza voce. Parlando il
@@ -24,15 +23,14 @@
     const p = pausa; pausa = null;
     p.dopo(Date.now() - p.inizio);
   }
-  // Un solo pulsante, a forma di microfono, dice tutto con il colore e il movimento: blu = di' la frase, verde = spiega
+  // Un solo pulsante, a forma di microfono, dice tutto con il colore e il movimento: verde = spiega
   // il significato, rosso = ascolto (l'alone segue la voce, l'anello è il tempo che resta), rotellina = controllo,
   // ambra = riprova. Sotto, una parola sola. La frase intera resta per chi usa il lettore di schermo (aria-label).
   const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5zm6.5-3.500a1 1 0 0 0-2 0 4.500 4.500 0 0 1-9 0 1 1 0 0 0-2 0 6.500 6.500 0 0 0 5.500 6.420V20H8.500a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.580A6.500 6.500 0 0 0 18.500 11z"/></svg>';
   pulsante.type = 'button'; pulsante.className = 'mic'; pulsante.innerHTML = MIC; pulsante.setAttribute('aria-live', 'polite');
-  // stato: '' (pronto), 'attesa', 'registra', 'errore'; fase 1 = la frase, 2 = il significato
-  function microfonoMostra(fase, stato, parola, detto) {
+  // stato: '' (pronto), 'attesa', 'registra', 'errore'
+  function microfonoMostra(stato, parola, detto) {
     pulsante.disabled = stato === 'attesa';
-    pulsante.classList.toggle('due', fase === 2);
     ['attesa', 'registra', 'errore'].forEach(c => pulsante.classList.toggle(c, c === stato));
     pulsante.dataset.parola = parola;
     pulsante.setAttribute('aria-label', detto); pulsante.title = detto;
@@ -155,64 +153,14 @@
     spedisci('/voto', { id: i.id, v: -1 }).catch(() => {});
     chiedi(g, true); // al suo posto una nuova, subito
   });
-  // La frase a voce. g.frase_voce = { fase, avviso, giro }; avviso = la scritta sotto il microfono quando non va.
-  let prova = () => false, negato = false;
+  // Mentre si compone la frase non si ascolta: il microfono resta invisibile ma tiene il posto, così la carta non si
+  // sposta quando compare.
+  let mostrato = '';
   const inOrdine = () => !!carta && carta.esito === null;
   function disegnaOrdine() {
-    const v = carta.frase_voce;
     nei.hidden = cerca.hidden = avanti.hidden = true; lettura.hidden = true; sotto.hidden = true; mostrato = '';
-    pulsante.hidden = !microfono;
-    const occupato = v.fase === 'controllo' || v.fase === 'attesa';
-    microfonoMostra(1, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.avviso ? 'errore' : '',
-      occupato ? '\u2026' : (v.fase !== 'registra' && v.avviso) || 'Frase',
-      v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Di\u2019 la frase o tocca i cubetti in ordine');
+    pulsante.hidden = !microfono; pulsante.style.visibility = 'hidden';
     requestAnimationFrame(spazio);
-  }
-  function stato(g, fase, testo) {
-    Object.assign(g.frase_voce, { fase, avviso: testo || '' });
-    if (g === carta && inOrdine()) disegnaOrdine();
-  }
-  async function mandaFrase(g, blob, giro, finito) {
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-    let testo = 'Riprova';
-    try {
-      const r = await fetch(URL_WORKER, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
-        body: JSON.stringify({ solo: 'frase', modo: g.frase, audio: await base64(blob), mime: blob.type }) });
-      const d = await r.json();
-      if (giro !== g.frase_voce.giro) return; // intanto si è toccato un cubetto
-      if (r.ok && g === carta && prova(d.testo, finito)) return;
-      // si fa vedere che cosa si è sentito: così si capisce se ha sbagliato chi parla o il microfono
-      if (r.ok && d.testo) testo = 'Ho sentito: \u00AB' + (d.testo.length > 80 ? d.testo.slice(0, 80) + '\u2026' : d.testo) + '\u00BB';
-      else if (r.status === 422) testo = 'Non ho sentito niente';
-      else if (!r.ok) testo = 'Cubetti';
-    } catch (e) { testo = 'Cubetti'; }
-    finally { clearTimeout(timer); }
-    if (giro === g.frase_voce.giro) stato(g, 'pronto', testo);
-  }
-  async function registraFrase(g) {
-    const giro = ++g.frase_voce.giro;
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    let ctx = null;
-    try { ctx = new Audio(); ctx.resume().catch(() => {}); } catch (e) {}
-    const spegni = () => { if (ctx) ctx.close().catch(() => {}); ctx = null; };
-    stato(g, 'attesa');
-    let flusso;
-    try { flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { spegni(); negato = true; return stato(g, 'pronto', 'No mic'); }
-    const chiudi = () => { flusso.getTracks().forEach(t => t.stop()); spegni(); };
-    if (giro !== g.frase_voce.giro || g !== carta || !inOrdine() || box.hidden || reg) { chiudi(); return stato(g, 'pronto'); }
-    const pezzi = [], rec = new MediaRecorder(flusso, { audioBitsPerSecond: 32000 });
-    const r = reg = { rec, flusso, g, frase: true, inizio: Date.now(), annullata: false, timer: setTimeout(() => ferma(), SICUREZZA) };
-    rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
-    rec.onstop = () => {
-      chiudi();
-      // tocco arrivato prima, oppure silenzio: non si manda niente
-      if (r.annullata || (r.misurato && r.picco < 0.03)) return stato(g, 'pronto');
-      mandaFrase(g, new Blob(pezzi, { type: rec.mimeType }), giro, r.parlato || Date.now());
-    };
-    rec.start();
-    stato(g, 'registra');
-    ascolta(r, ctx);
   }
 
   const riga = (classe, t) => { const e = document.createElement('p'); e.className = classe; e.textContent = t; return e; };
@@ -314,16 +262,15 @@
     }
     misura();
   }
-  let mostrato = '';
   const microfono = !!(navigator.mediaDevices && window.MediaRecorder);
   function disegna() {
     if (!carta) return;
     if (inOrdine()) return disegnaOrdine();
-    avanti.hidden = false;
+    avanti.hidden = false; pulsante.style.visibility = '';
     const v = carta.voce || (carta.voce = { fase: 'pronto' });
     const spiegabile = !!(window.SPIEGAZIONI && SPIEGAZIONI[carta.frase]);
     const occupato = v.fase === 'controllo' || v.fase === 'attesa';
-    microfonoMostra(2, v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.errore ? 'errore' : '',
+    microfonoMostra(v.fase === 'registra' ? 'registra' : occupato ? 'attesa' : v.errore ? 'errore' : '',
       occupato ? '\u2026' : v.errore && v.fase !== 'registra' ? 'Riprova' : 'Significato',
       v.fase === 'registra' ? 'Ho finito' : occupato ? 'Controllo' : 'Spiega il significato');
     // una risposta sola: dopo il giudizio niente microfono; resta solo se il controllo non è riuscito
@@ -430,13 +377,13 @@
     const r = reg; reg = null;
     clearTimeout(r.timer);
     r.annullata = !!annulla;
-    if (!annulla) { if (r.frase) stato(r.g, 'controllo'); else aggiorna(r.g, { fase: 'controllo' }); }
+    if (!annulla) aggiorna(r.g, { fase: 'controllo' });
     r.rec.stop();
   }
   pulsante.addEventListener('click', e => {
     e.stopPropagation(); pulsante.blur();
     if (!carta) return;
-    if (reg) ferma(); else if (inOrdine()) registraFrase(carta); else registra(carta);
+    if (reg) ferma(); else if (!inOrdine()) registra(carta);
   });
 
   window.VOCE = {
@@ -449,23 +396,12 @@
       const fase = carta.voce && carta.voce.fase;
       return fase === 'attesa' || fase === 'controllo' || Date.now() - giudicato < DOPPIA;
     },
-    // g = carta da comporre; componi(testo) applica la frase detta e risponde se si è capita
-    ordine(g, componi) {
+    // g = carta da comporre
+    ordine(g) {
       if (!microfono) { box.hidden = true; return; }
-      if (reg && reg.g !== g) ferma(true);
-      finePausa();
-      const nuova = !g.frase_voce;
-      if (nuova) g.frase_voce = { fase: 'pronto', giro: 0 };
-      carta = g; prova = componi; box.hidden = false; lettura.hidden = true; disegnaOrdine();
-      // si ascolta da soli una volta per carta, finché non si è toccato niente
-      if (nuova && !negato && !g.scelti.length) registraFrase(g);
-    },
-    // primo tocco su un cubetto: la voce non conta più
-    taccio() {
-      if (!carta || !inOrdine()) return;
-      carta.frase_voce.giro++;
       if (reg) ferma(true);
-      stato(carta, 'pronto');
+      finePausa();
+      carta = g; box.hidden = false; lettura.hidden = true; disegnaOrdine();
     },
     // g = carta del gioco già risolta; dopo(ms) toglie dal cronometro il tempo della spiegazione
     mostra(g, dopo) {
@@ -474,6 +410,6 @@
       carta = g; dopoPausa = dopo; box.hidden = false; disegna();
       if (nuova) { registra(g); if (g.esito) chiedi(g); } // l'immagine compare solo a frase e significato giusti
     },
-    nascondi() { if (grande.open) grande.close(); if (carta && carta.frase_voce) carta.frase_voce = { fase: 'pronto', giro: carta.frase_voce.giro + 1 }; ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; misura(); }
+    nascondi() { if (grande.open) grande.close(); ferma(true); finePausa(); carta = null; box.hidden = true; lettura.hidden = true; misura(); }
   };
 })();

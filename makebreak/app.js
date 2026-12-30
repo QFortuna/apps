@@ -164,14 +164,7 @@
     const g = giochi && giochi[cur];
     if (!g) return VOCE.nascondi();
     if (g.esito === null) g.visto = g.visto || Date.now();
-    if (g.esito === null) return VOCE.ordine(g, (testo, quando) => {
-      const posti = giochi && giochi[cur] === g && g.esito === null && MODI.ordine(g.modo, g.parole, testo);
-      if (!posti) return false;
-      g.scelti = posti; g.aiuto = false;
-      composta(g, quando);
-      stage.classList.remove('nuova'); draw();
-      return true;
-    });
+    if (g.esito === null) return VOCE.ordine(g);
     const giro = run; // il tempo si toglie solo al giro in cui si è parlato
     VOCE.mostra(g, ms => { if (run === giro && tStart) { tStart += ms; tCard += ms; } });
   }
@@ -184,7 +177,6 @@
   function aiuto() {
     clearTimeout(attesa);
     const g = giochi && giochi[cur];
-    if (navigator.mediaDevices && window.MediaRecorder) return; // con il microfono lo scrive voce.js, sotto la carta
     if (!g || g.esito !== null || g.scelti.length) return;
     if (!haGiocato()) g.aiuto = true;
     else if (!g.aiuto) attesa = setTimeout(() => {
@@ -470,10 +462,9 @@
 
   // Gioco dei modi di dire: si toccano i cubetti nell'ordine delle parole. Un secondo tocco toglie la parola.
   // Detta l'ultima, si vede se è giusto; il tocco dopo porta alla carta seguente.
-  // Frase composta, con i tocchi o a voce.
-  // quando = l'istante in cui si è finito di dire la frase (senza l'attesa della trascrizione).
-  function composta(g, quando) {
-    const tempo = (quando || Date.now()) - g.visto;
+  // Frase composta.
+  function composta(g) {
+    const tempo = Date.now() - g.visto;
     g.esito = MODI.giusta(g.modo, g.scelti.map(i => g.parole[i]));
     g.prima = stati[g.frase];
     // ms = quanto è durata la spiegazione detta
@@ -486,7 +477,6 @@
     const b = el && el.closest('[data-p]'), scritta = g.aiuto;
     g.aiuto = false; // al primo tocco la scritta sparisce (a chi è nuovo resta finché non sceglie un cubetto)
     if (!b) { if (scritta) { stage.classList.remove('nuova'); draw(); } return; }
-    VOCE.taccio();
     const p = +b.getAttribute('data-p'), k = g.scelti.indexOf(p);
     if (k >= 0) g.scelti.splice(k, 1); else g.scelti.push(p);
     if (g.scelti.length === g.modo.length) composta(g);
